@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { HeroBlock } from '../../lib/data';
+import { roles } from '../../lib/home';
 
 interface Props { data: HeroBlock }
 
@@ -9,21 +10,61 @@ const { data } = Astro.props;
 const videoSrc = (data.image as any)?.videoSrc as string | undefined;
 const videoUrl = (data.image as any)?.videoUrl as string | undefined;
 const imgSrc = data.image?.src;
+
+// The name is set one letter per span so the letters can rise in turn. A
+// visually hidden copy holds the whole name, so a screen reader reads one name
+// and not ten letters. Not aria-label: some readers ignore it on a heading.
+const words = (data.headline ?? '').split(/\s+/).filter(Boolean);
+let n = 0;
 ---
 
-<section class="column">
+<section class="hero" data-loop>
+  <div class="over">
   {data.headline && (
-    <h1 data-tina-field={tinaField(data, 'headline')}>{data.headline}</h1>
+    <h1 data-tina-field={tinaField(data, 'headline')}>
+      <span class="sr-only">{data.headline}</span>
+      {words.map((word) => (
+        <span class="word" aria-hidden="true">
+          {[...word].map((ch) => (
+            <span class="ch" style={`--i:${n++}`}>{ch}</span>
+          ))}
+        </span>
+      ))}
+      <svg class="ink in" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true">
+        <path pathLength="1" d="M3 12 C 60 3, 120 17, 190 9 S 330 4, 397 11" />
+      </svg>
+    </h1>
   )}
 
-  {data.tagline && (
-    <p
-      data-tina-field={tinaField(data, 'tagline')}
-      class="tagline mt-3 whitespace-pre-line"
-    >
-      {data.tagline}
+  <div class="intro">
+    <p class="native gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</p>
+
+    {data.tagline && (
+      <p
+        data-tina-field={tinaField(data, 'tagline')}
+        class="tagline whitespace-pre-line"
+      >
+        {data.tagline}
+      </p>
+    )}
+
+    <!-- The list is read once by a screen reader. The moving copy is hidden from it. -->
+    <p class="roles">
+      <span>I am a</span>
+      <span class="sr-only">{roles.join(', ')}.</span>
+      <span class="reel" aria-hidden="true">
+        <span class="track">
+          {[...roles, roles[0]].map((r) => <span>{r}</span>)}
+        </span>
+      </span>
     </p>
-  )}
+
+    <div class="actions">
+      <a class="btn" href="/about">Read my story</a>
+      <a class="btn ghost" href="/tea">Have a tea with me</a>
+    </div>
+  </div>
+  </div>
 
   {videoSrc && (
     <figure class="hero-media" data-tina-field={tinaField(data, 'image')}>
@@ -50,7 +91,11 @@ const imgSrc = data.image?.src;
         aria-label="Turn sound on"
       >
         <span class="chip" aria-hidden="true">
-          <span class="dot"></span>
+          <svg class="speaker" viewBox="0 0 20 16" width="15" height="12">
+            <path class="cone" d="M1 5.5h3.5L9 1.5v13l-4.5-4H1z" />
+            <path class="wave" d="M12.5 5a4.2 4.2 0 0 1 0 6M15 2.5a8 8 0 0 1 0 11" />
+            <path class="mute" d="M12.5 5.5l5 5m0-5l-5 5" />
+          </svg>
           <span class="chip-label">click</span>
         </span>
       </button>
@@ -82,11 +127,200 @@ const imgSrc = data.image?.src;
 </section>
 
 <style>
+  /*
+    The hero is the video, edge to edge, with the name set on it.
+
+    Everything sits in one grid cell. Wide screens: the video fills the cell
+    and the name, the words and the buttons stand on its lower left, on the
+    same left edge as the header. Phones: only the name stands on the video,
+    and the words move below it onto the page, so the face is never covered.
+    .over is display: contents on a phone for that reason: its two children
+    become grid items of their own.
+  */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero .hero-media {
+    grid-area: 1 / 1;
+    margin: 0;
+    border-radius: 0;
+    background: var(--night);
+  }
+  .hero .hero-media :is(video, iframe, img) {
+    width: 100%;
+    height: min(72svh, 125vw);
+    aspect-ratio: auto;
+    object-fit: cover;
+    /* The clip is 3:2. A wide screen crops it in height, so the crop comes
+       off the water at the bottom, never off his head. */
+    object-position: center top;
+  }
+  /* A scrim under the words. On top of the video, under the sound button. */
+  .hero .hero-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(8, 14, 20, 0.82), rgba(8, 14, 20, 0.25) 45%, transparent 70%);
+    pointer-events: none;
+  }
+  /* The words own the lower left now, so the chip moves to the top right. */
+  .hero .chip {
+    top: max(14px, env(safe-area-inset-top));
+    right: var(--gutter);
+    bottom: auto;
+  }
+
+  .over { display: contents; }
+
+  h1 {
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: start;
+    position: relative;
+    z-index: 2;
+    margin: 0 var(--gutter) 22px;
+    font-size: clamp(76px, 23vw, 132px);
+    font-weight: 500;
+    line-height: 0.84;
+    letter-spacing: -0.045em;
+    color: #fffaf0;
+    /* Balance would re-break a name that is broken on purpose. */
+    text-wrap: nowrap;
+    /* The name does not take the tap. The sound button under it does. */
+    pointer-events: none;
+  }
+  .word {
+    display: block;
+    overflow: clip;
+    /* Room for the g and the S to swing without being clipped. */
+    overflow-clip-margin: 0.2em;
+    padding-bottom: 0.2em;
+    margin-bottom: -0.06em;
+  }
+  .ch {
+    display: inline-block;
+    animation: rise 900ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 55ms + 80ms);
+  }
+  @keyframes rise {
+    from { translate: 0 1.05em; rotate: 7deg; }
+  }
+  h1 .ink path { transition-delay: 800ms; stroke-width: 4; }
+
+  .intro {
+    grid-area: 2 / 1;
+    display: grid;
+    gap: 12px;
+    margin: 28px var(--gutter) 0;
+    animation: settle 800ms var(--ease-out) 620ms both;
+  }
+  @keyframes settle {
+    from { opacity: 0; translate: 0 12px; }
+  }
+
+  .native {
+    margin: 0;
+    font-size: 20px;
+    color: var(--accent);
+  }
+
   .tagline {
+    margin: 0;
     font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.6;
+    font-size: clamp(19px, 1.7vw, 23px);
+    line-height: 1.5;
     color: var(--ink-2);
+    max-width: 30em;
+  }
+
+  /* One line that changes its ending. The reel is one line tall and the track
+     steps up through it, holding on each role. */
+  .roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.35em;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.7vw, 23px);
+    line-height: 1.5;
+  }
+  .reel {
+    display: inline-block;
+    height: 1lh;
+    overflow: hidden;
+  }
+  .track {
+    display: grid;
+    font-style: italic;
+    color: var(--sea);
+    animation: reel 15s var(--ease-in-out) infinite;
+  }
+  .track span { height: 1lh; white-space: nowrap; }
+  @keyframes reel {
+    0%, 16% { translate: 0 0; }
+    20%, 36% { translate: 0 -1lh; }
+    40%, 56% { translate: 0 -2lh; }
+    60%, 76% { translate: 0 -3lh; }
+    80%, 96% { translate: 0 -4lh; }
+    100% { translate: 0 -5lh; }
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  /* Two lines at every width. On one line the name ran across the figure in
+     the video. Stacked, it stays in the left third and he stays clear. */
+  @media (min-width: 560px) {
+    h1 { font-size: clamp(96px, 11.5vw, 190px); }
+  }
+
+  @media (min-width: 900px) {
+    .hero .hero-media :is(video, iframe, img) {
+      height: clamp(520px, 86svh, 62vw);
+    }
+    .hero .hero-media::after {
+      background:
+        linear-gradient(to top, rgba(8, 14, 20, 0.86), rgba(8, 14, 20, 0.35) 48%, transparent 78%),
+        linear-gradient(to right, rgba(8, 14, 20, 0.45), transparent 60%);
+    }
+    /* A real box again: the frame, standing on the bottom of the video. */
+    .over {
+      grid-area: 1 / 1;
+      align-self: end;
+      display: grid;
+      width: 100%;
+      max-width: var(--frame);
+      margin-inline: auto;
+      padding-bottom: clamp(36px, 5vw, 64px);
+      z-index: 2;
+      pointer-events: none;
+    }
+    h1 { margin-bottom: 6px; }
+    /* Held to the left third for the same reason as the name. Links and
+       buttons take their own clicks. The rest falls through to the sound
+       button. */
+    .intro {
+      margin-top: 26px;
+      max-width: max(340px, 29vw);
+    }
+    .intro :is(a, button) { pointer-events: auto; }
+    .native { color: var(--gold); }
+    .tagline { color: rgba(255, 250, 240, 0.86); }
+    .roles { color: #fffaf0; }
+    .track { color: #8fd6e6; }
+    .actions :global(.btn) { background: #fffaf0; color: #14110c; }
+    .actions :global(.btn:hover) { background: var(--gold); }
+    .actions :global(.btn.ghost) {
+      background: transparent;
+      color: #fffaf0;
+      box-shadow: inset 0 0 0 1.5px rgba(255, 250, 240, 0.85);
+    }
+    .actions :global(.btn.ghost:hover) { background: #fffaf0; color: #14110c; }
   }
 
   /* The video sits in the column like a figure, not a billboard.
@@ -228,17 +462,25 @@ const imgSrc = data.image?.src;
     opacity: 0.7;
   }
 
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.5);
-    transition: background 0.18s ease, box-shadow 0.18s ease;
+  /*
+    The chip says only "click", so the speaker says what the click is for.
+    A cross when the sound is off, waves and green when it is on: the state
+    reads from the shape and the word, not from the colour alone.
+  */
+  .speaker {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: color 0.18s ease;
   }
-  .sound-toggle[aria-pressed='true'] .dot {
-    background: #8fe3b8;
-    box-shadow: 0 0 0 3px rgba(143, 227, 184, 0.25);
-  }
+  .speaker .cone { fill: currentColor; stroke: none; }
+  .speaker .wave { display: none; }
+  .sound-toggle[aria-pressed='true'] .speaker { color: #8fe3b8; }
+  .sound-toggle[aria-pressed='true'] .wave { display: inline; }
+  .sound-toggle[aria-pressed='true'] .mute { display: none; }
 
   /* Touch has no hover to reveal it, so show it at full strength. */
   @media (hover: none) {
@@ -389,7 +631,7 @@ const imgSrc = data.image?.src;
         button.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
         // The chip invites rather than narrates - it never says "sound". State
         // still reads two ways without relying on colour: the words differ,
-        // and the dot goes green. The aria-label above stays explicit, so
+        // and the speaker goes green. The aria-label above stays explicit, so
         // screen readers are told plainly what the control does.
         swapLabel(on ? 'click again' : 'click');
 

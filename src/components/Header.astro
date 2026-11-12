@@ -58,13 +58,13 @@ const isActive = (href: string) => {
 <!-- Persist across swaps so the nav does not flash on every navigation. The
      directive has to sit on the element: putting it on <Header> in Base.astro
      emitted no marker at all. -->
-<header class="column pt-10 pb-8" transition:persist>
+<header class="wide pt-8 pb-8" transition:persist>
   <a href="/" class="wordmark" aria-label="Home">
     <HarkLogo trackEyes={true} className="size-8" />
     <span class="serif">{header?.name ?? 'Tales of Hark'}</span>
   </a>
 
-  <div class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+  <div class="links mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
     <nav aria-label="Primary" class="contents">
       {nav.map((item) => {
         const href = item.href ?? '#';
@@ -125,6 +125,11 @@ const isActive = (href: string) => {
         const h = u.pathname.replace(/\/+$/, '') || '/';
         const on = h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
         a.classList.toggle('is-active', on);
+        // On a phone the links scroll sideways. Bring the current one into
+        // view. scrollLeft, not scrollIntoView, which can also move the page.
+        if (on && a.parentElement && a.parentElement.scrollWidth > a.parentElement.clientWidth) {
+          a.parentElement.scrollLeft = a.offsetLeft - a.parentElement.clientWidth / 2 + a.offsetWidth / 2;
+        }
         if (on) a.setAttribute('aria-current', 'page');
         else a.removeAttribute('aria-current');
       }
@@ -148,19 +153,52 @@ const isActive = (href: string) => {
     letter-spacing: -0.015em;
   }
 
+  /*
+    From 900px the wordmark and the links share one row. Below that the links
+    wrap under the wordmark as before, so the toggle notes further down still
+    hold at every width.
+  */
+  @media (min-width: 900px) {
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+    header .links {
+      margin-top: 0;
+      column-gap: 22px;
+    }
+    header :global([data-theme-toggle]) {
+      margin-inline-start: 14px !important;
+    }
+  }
+
+  /* The face tips when the wordmark is hovered, and dips when it is pressed. */
+  .wordmark :global(.hark-logo) {
+    transition: rotate 500ms var(--ease-out), scale 140ms var(--ease-out);
+  }
+  .wordmark:hover :global(.hark-logo) { rotate: -10deg; }
+  .wordmark:active :global(.hark-logo) { scale: 0.92; }
+
+  /*
+    The underline is a gold stroke that grows from the left. On the current
+    page it is already drawn. background-size, not a pseudo-element, so it
+    follows the word when the row wraps.
+  */
   .nav {
     font-size: 15px;
     color: var(--ink-3);
     text-decoration: none;
-    transition: color 0.15s ease;
+    background: linear-gradient(var(--gold), var(--gold)) no-repeat 10px calc(100% - 9px) / 0 2px;
+    transition: color 0.15s ease, background-size 320ms var(--ease-out);
   }
-  .nav:hover { color: var(--accent); }
+  .nav:hover { color: var(--ink); }
+  .nav:hover,
   .nav.is-active {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
+    background-size: calc(100% - 20px) 2px;
   }
+  .nav.is-active { color: var(--ink); }
 
   /* The toggle is furniture, so it keeps a nav link's weight and baseline. */
   header :global(button) {
@@ -215,5 +253,50 @@ const isActive = (href: string) => {
       column edge instead of its padding box.
     */
     margin-inline-start: auto !important;
+  }
+
+  /*
+    Below 900px the header was 200px tall on a phone: a wordmark row and 2
+    wrapped rows of links. Now it is 2 rows. The toggle goes up beside the
+    wordmark, and the links sit on one line that scrolls sideways, with a fade
+    on the right edge to show there is more.
+
+    .links dissolves here too, so the wordmark, the toggle and the nav are all
+    items of the header grid. The nav gets its box back, because a row that
+    scrolls needs one.
+  */
+  @media (max-width: 899px) {
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      padding-top: 18px;
+      padding-bottom: 10px;
+    }
+    header .links { display: contents; }
+    header :global([data-theme-toggle]) {
+      grid-area: 1 / 2;
+      margin-block: 0;
+    }
+    header nav.contents {
+      grid-area: 2 / 1 / 3 / -1;
+      /* The script reads each link's offsetLeft against this box. */
+      position: relative;
+      display: flex;
+      gap: 20px;
+      /* Runs to the screen edges, so a link can scroll under the thumb and
+         not stop dead at the gutter. */
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      white-space: nowrap;
+      mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 48px), transparent);
+    }
+    header nav.contents::-webkit-scrollbar { display: none; }
+    /* The row is the full 44px tall here, so the links do not need the
+       negative margin that .tap uses to hide its padding. */
+    header .nav { margin-block: 0; flex: none; }
   }
 </style>

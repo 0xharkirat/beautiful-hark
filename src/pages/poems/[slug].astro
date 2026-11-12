@@ -26,7 +26,12 @@ if (!data) return new Response('Not Found', { status: 404 });
 const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
 ---
 
-<Base title={data.title ?? 'Poem'} description={`A poem — ${data.title}`}>
+<Base
+  title={data.title ?? 'Poem'}
+  description={`A poem by Hark Singh: ${data.title}`}
+  type="article"
+  published={data.date}
+>
   <TinaIsland
     name="poem"
     wrapper={islands.poem.wrapper}

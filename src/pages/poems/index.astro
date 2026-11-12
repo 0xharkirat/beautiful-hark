@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
 import { listPoems } from '../../lib/data';
 
 const poems = await listPoems();
@@ -11,15 +12,18 @@ const shortDate = (d?: string | null) =>
   title="Poems"
   description="Small poems, mostly written in the morning. Some in English, some in Gurmukhi."
 >
-  <div class="column">
-    <h1>Poems</h1>
+  <div class="wide">
+    <header class="masthead">
+      <h1 class="display">Poems</h1>
+      <Photo name="hark-listen" sizes="260px" eager />
+    </header>
 
-    <ul class="mt-10 flex flex-col gap-5">
+    <ul class="rows poems">
       {poems.map((p) => {
         const pa = (p.language ?? '').toLowerCase() === 'punjabi';
         return (
           <li>
-            <a href={`/poems/${p._sys.filename}`} class="entry">
+            <a href={`/poems/${p._sys.filename}`} class="row">
               <span class:list={['title', pa ? 'gurmukhi' : 'serif']}>
                 {p.title}
               </span>
@@ -33,19 +37,16 @@ const shortDate = (d?: string | null) =>
 </Base>
 
 <style>
-  .entry {
-    display: grid;
-    gap: 2px;
-    text-decoration: none;
+  .poems { margin-top: clamp(32px, 5vw, 64px); }
+  /* Two columns from 900px. The top rule moves to each row, or the second
+     column would start without one. */
+  @media (min-width: 900px) {
+    .poems {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 56px;
+      border-top: 0;
+    }
+    .poems :global(.row) { border-top: 1px solid var(--rule); border-bottom: 0; }
   }
-  .entry .title {
-    font-size: 18px;
-    line-height: 1.35;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
-  }
-  .entry:hover .title { text-decoration-color: var(--accent); }
 </style>

@@ -16,9 +16,11 @@ interface Props {
   type?: 'website' | 'article';
   published?: string | null;
   jsonLd?: Record<string, unknown>[];
+  /** Keep the page out of search engines. */
+  noindex?: boolean;
 }
 
-const { title, description, image, wide = false, type, published, jsonLd } = Astro.props;
+const { title, description, image, wide = false, type, published, jsonLd, noindex } = Astro.props;
 const config = (await getGlobal()).data?.global ?? null;
 ---
 
@@ -32,6 +34,7 @@ const config = (await getGlobal()).data?.global ?? null;
       type={type}
       published={published}
       jsonLd={jsonLd}
+      noindex={noindex}
     />
   </head>
   <body class="min-h-dvh flex flex-col">

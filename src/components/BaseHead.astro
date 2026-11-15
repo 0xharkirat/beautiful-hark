@@ -16,6 +16,8 @@ interface Props {
 	published?: string | null;
 	/** Extra JSON-LD nodes for this page, added to the Person and WebSite. */
 	jsonLd?: Record<string, unknown>[];
+	/** A page that search engines must not list, such as the design page. */
+	noindex?: boolean;
 }
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
@@ -27,6 +29,7 @@ const {
 	type = 'website',
 	published,
 	jsonLd = [],
+	noindex = false,
 } = Astro.props;
 
 const site = Astro.site ?? new URL(Astro.url.origin);
@@ -64,6 +67,7 @@ const graph = {
 </script>
 
 <!-- Global Metadata -->
+{noindex && <meta name="robots" content="noindex, nofollow" />}
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

@@ -10,14 +10,13 @@ import { islands } from '../lib/islands';
 
 const home = await getPage('home');
 const data = home.data?.page;
-const posts = (await listPosts()).slice(0, 4);
-const poems = (await listPoems()).slice(0, 3);
+const allPosts = await listPosts();
+const allPoems = await listPoems();
+const posts = allPosts.slice(0, 4);
+const poems = allPoems.slice(0, 3);
 const tea = (await getTea()).data?.tea;
 
-const shortDate = (d?: string | null) =>
-  d
-    ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: '2-digit' })
-    : '';
+const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '');
 ---
 
 <Base
@@ -170,40 +169,44 @@ const shortDate = (d?: string | null) =>
   <section class="wide shelf">
     {posts.length > 0 && (
       <div class="writing">
-        <h2 data-reveal>Writing</h2>
-        <ul class="rows">
+        <div class="section-head" data-reveal>
+          <h2>Writing <span class="kicker">{allPosts.length}</span></h2>
+          <a href="/posts">All writing</a>
+        </div>
+        <ul class="index">
           {posts.map((p, i) => (
             <li data-reveal style={`--i:${i}`}>
-              <a href={`/posts/${p._sys.filename}`} class="row">
-                <span class="serif title">{p.title}</span>
-                <span class="meta">{shortDate(p.date)}</span>
+              <a href={`/posts/${p._sys.filename}`}>
+                <span class="title">{p.title}</span>
+                <span class="kicker">{year(p.date)}</span>
               </a>
             </li>
           ))}
         </ul>
-        <a href="/posts" class="btn ghost">All writing</a>
       </div>
     )}
 
     {poems.length > 0 && (
       <div class="poems">
-        <h2 data-reveal>Poems</h2>
-        <ul class="rows">
+        <div class="section-head" data-reveal>
+          <h2>Poems <span class="kicker">{allPoems.length}</span></h2>
+          <a href="/poems">All poems</a>
+        </div>
+        <ul class="index">
           {poems.map((p, i) => {
             const pa = (p.language ?? '').toLowerCase() === 'punjabi';
             return (
               <li data-reveal style={`--i:${i}`}>
-                <a href={`/poems/${p._sys.filename}`} class="row">
-                  <span class:list={['title', pa ? 'gurmukhi' : 'serif']}>
+                <a href={`/poems/${p._sys.filename}`}>
+                  <span class:list={['title', { gurmukhi: pa }]}>
                     {p.title}
                   </span>
-                  <span class="meta">{shortDate(p.date)}</span>
+                  <span class="kicker">{year(p.date)}</span>
                 </a>
               </li>
             );
           })}
         </ul>
-        <a href="/poems" class="btn ghost">All poems</a>
       </div>
     )}
   </section>
@@ -367,8 +370,7 @@ const shortDate = (d?: string | null) =>
     aspect-ratio: 4 / 5;
     object-fit: cover;
     object-position: 50% 12%;
-    border-radius: 18px;
-    box-shadow: 14px 14px 0 var(--gold);
+    border-radius: var(--corner);
   }
   .hi p {
     margin: 18px 0 0;
@@ -391,7 +393,7 @@ const shortDate = (d?: string | null) =>
     height: auto;
     aspect-ratio: 1;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: var(--corner);
   }
   .strip li:nth-child(2) { translate: 0 10px; }
   @media (min-width: 900px) {
@@ -482,11 +484,9 @@ const shortDate = (d?: string | null) =>
   .place {
     display: inline-block;
     margin-bottom: 8px;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 13px;
-    color: var(--on-night);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--on-night) 35%, transparent);
+    font-family: var(--font-mono);
+    font-size: var(--type-1);
+    color: color-mix(in oklab, var(--on-night) 70%, transparent);
   }
   .stop h3 {
     font-size: clamp(22px, 2.6vw, 30px);
@@ -508,9 +508,8 @@ const shortDate = (d?: string | null) =>
     margin-top: 10px;
     padding: 6px 6px 22px;
     background: #fbf8f1;
-    border-radius: 2px;
+    border-radius: var(--corner);
     rotate: -3deg;
-    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6);
     transition: rotate 500ms var(--ease-out), scale 500ms var(--ease-out);
   }
   li:nth-child(odd) .snap { rotate: 3deg; }
@@ -544,7 +543,7 @@ const shortDate = (d?: string | null) =>
     flex-direction: column;
     gap: 12px;
     padding: clamp(22px, 3vw, 34px);
-    border-radius: 18px;
+    border-radius: var(--corner);
     overflow: hidden;
     background: var(--raised);
     box-shadow: inset 0 0 0 1px var(--rule);
@@ -570,7 +569,7 @@ const shortDate = (d?: string | null) =>
     bottom: 12px;
     padding: 6px 14px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--corner);
     font: inherit;
     font-size: 13px;
     color: #fff;
@@ -603,17 +602,15 @@ const shortDate = (d?: string | null) =>
   .stack {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 4px 16px;
     margin: 4px 0 0;
     padding: 0;
     list-style: none;
   }
   .stack li {
-    padding: 4px 12px;
-    border-radius: 999px;
     font-family: var(--font-mono);
-    font-size: 13px;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--on-night) 30%, transparent);
+    font-size: var(--type-1);
+    color: color-mix(in oklab, var(--on-night) 70%, transparent);
   }
   .code :global(.link) { text-decoration-color: currentColor; }
   .code :global(.link:hover) { color: var(--gold); }
@@ -735,7 +732,7 @@ const shortDate = (d?: string | null) =>
     position: relative;
     margin: 0;
     overflow: hidden;
-    border-radius: 14px;
+    border-radius: var(--corner);
     background: var(--raised);
   }
   .wall :global(img),
@@ -760,6 +757,14 @@ const shortDate = (d?: string | null) =>
 
   /* ── Writing and poems ── */
 
+  /* The large h2 rule of this page must not reach a section head. */
+  .section-head h2 {
+    font-size: var(--type-3);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
   .shelf {
     display: grid;
     gap: clamp(56px, 8vw, 96px);
@@ -767,7 +772,9 @@ const shortDate = (d?: string | null) =>
   @media (min-width: 900px) {
     .shelf { grid-template-columns: 7fr 4fr; }
   }
-  .shelf .rows { margin: clamp(20px, 3vw, 32px) 0 28px; }
+  /* A row here has a title and a year, with no note between them. */
+  .shelf :global(.index a) { grid-template-columns: minmax(0, 1fr) 5ch; }
+  .shelf :global(.index .title) { grid-column: auto; }
 
   /* ── Tea ── */
 
@@ -776,7 +783,7 @@ const shortDate = (d?: string | null) =>
     gap: 28px;
     align-items: center;
     padding: clamp(28px, 5vw, 64px);
-    border-radius: 24px;
+    border-radius: var(--corner);
     background: color-mix(in oklab, var(--sea) 13%, var(--raised));
   }
   .tea :global(.you) {
@@ -785,7 +792,7 @@ const shortDate = (d?: string | null) =>
     aspect-ratio: 4 / 5;
     object-fit: cover;
     object-position: 50% 10%;
-    border-radius: 16px;
+    border-radius: var(--corner);
     rotate: 3deg;
   }
   @media (min-width: 720px) {

@@ -1,26 +1,114 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/newsreader';
-@import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/noto-sans-gurmukhi';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Metric-matched Arial fallback so the Inter swap doesn't reflow (CLS). */
+/*
+  Geist, the font pack from Vercel (SIL Open Font License). The `geist`
+  package is made for Next.js, so the site loads its font files directly.
+
+  Geist Serif has 1 weight and no italic. Its weight range is declared as
+  100 to 900 so that a browser does not draw a false bold. An italic is the
+  upright letters slanted by the browser.
+
+  The shape of the dots in Geist Serif is the ELSH axis of its variable
+  font: 0 round, 25 square, 50 triangle, 100 heart. Set --serif-shape.
+*/
 @font-face {
-  font-family: 'Inter Fallback';
-  src: local('Arial');
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
-  line-gap-override: 0%;
-  size-adjust: 107.12%;
+  font-family: 'Geist';
+  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Italic[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Italic[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Serif';
+  src: url('../../node_modules/geist/dist/fonts/geist-serif/GeistSerifVF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --serif-shape: 25;
+}
+
+/*
+  The design system. The right angle is the signature: the serif has the
+  square shape, and each surface has square corners. /design shows each token
+  and each part.
+
+  The names do not start with --text-, --spacing- or --radius-, because
+  Tailwind owns those names.
+*/
+:root {
+  /* Type: 8 sizes, and 1 fluid size for a page title. */
+  --type-1: 12px;
+  --type-2: 13px;
+  --type-3: 15px;
+  --type-4: 16px;
+  --type-5: 18px;
+  --type-6: 22px;
+  --type-7: 30px;
+  --type-8: 44px;
+  --type-display: clamp(56px, 11vw, 160px);
+  /* A very large name is tight and light. Geist Serif has 1 weight, 400. */
+  --display-tracking: -0.04em;
+  --display-leading: 0.92;
+
+  /* Space: 9 steps on a 4 px base. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* Corners: square. Round is only for a drawing of a round thing. */
+  --corner: 0;
+  --corner-round: 50%;
+
+  /* Lines are the only depth cue. The site has no shadows. */
+  --line: 1px solid var(--rule);
+  --line-strong: 2px solid var(--ink);
+
+  /* Motion: a press, a state change, a move. The 2 curves are below. */
+  --time-1: 140ms;
+  --time-2: 240ms;
+  --time-3: 400ms;
+
+  /* Breakpoints are 700px and 1000px. A media query cannot read a token. */
 }
 
 @theme inline {
   /* Serif is what Hark wrote. Sans is what the site says. */
-  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Charter, Georgia, serif;
-  --font-sans: 'Inter Variable', 'Inter Fallback', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: 'Geist Serif', 'Iowan Old Style', Charter, Georgia, serif;
+  --font-sans: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-gurmukhi: 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', sans-serif;
 
   --color-paper: var(--paper);
@@ -127,6 +215,8 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    /* Only Geist Serif has this axis. The other fonts ignore it. */
+    font-variation-settings: 'ELSH' var(--serif-shape);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
@@ -173,7 +263,7 @@
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: var(--corner);
   }
 
   .skip-link {
@@ -185,7 +275,7 @@
     background: var(--ink);
     color: var(--paper);
     font-size: 14px;
-    border-radius: 4px;
+    border-radius: var(--corner);
   }
   .skip-link:focus { top: 12px; }
 
@@ -556,14 +646,14 @@
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   min-height: 48px;
-  padding: 0 22px;
-  border-radius: 999px;
+  padding: 0 var(--space-5);
+  border-radius: var(--corner);
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--type-3);
   font-weight: 500;
   text-decoration: none;
   translate: var(--mx, 0) var(--my, 0);
@@ -574,6 +664,14 @@
 }
 .btn:hover { background: var(--accent); }
 .btn:active { scale: 0.96; }
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  background: var(--rule);
+  color: var(--ink-3);
+  box-shadow: none;
+  cursor: not-allowed;
+  translate: none;
+}
 .btn.ghost {
   background: transparent;
   color: var(--ink);
@@ -706,3 +804,196 @@
   rotate: 3deg;
   box-shadow: 8px 8px 0 var(--gold);
 }
+
+/* ── Parts of the design system ─────────────────────────────────────── */
+
+/* The start of a section: a strong rule, the name, and 1 link. */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--line-strong);
+}
+.section-head h2 {
+  font-family: var(--font-sans);
+  font-size: var(--type-3);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.section-head h2 .kicker { margin-left: var(--space-2); font-weight: 400; }
+.section-head a {
+  font-size: var(--type-2);
+  color: var(--ink-2);
+}
+
+/* A small word about a thing: a topic, a year, a kind. It is mono text with
+   no box, so it does not look like a control. */
+.tag {
+  font-family: var(--font-mono);
+  font-size: var(--type-1);
+  color: var(--ink-2);
+}
+
+/* The small mono voice: a date, a count, a label above a title. */
+.kicker {
+  font-family: var(--font-mono);
+  font-size: var(--type-1);
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/*
+  The name. The one very large line on a page: serif, tight, weight 400.
+  Geist Serif has 1 weight, so do not set a heavier one.
+*/
+.display-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--type-display);
+  font-weight: 400;
+  letter-spacing: var(--display-tracking);
+  line-height: var(--display-leading);
+}
+
+/*
+  A list of posts, poems, or links. Rules divide the rows, so a row needs no
+  box. The title is on the left, a short note is next, the year is last.
+*/
+.index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.index a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 14ch) 5ch;
+  align-items: baseline;
+  gap: var(--space-5);
+  padding: var(--space-4) 0;
+  border-bottom: var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.index .title {
+  font-family: var(--font-serif);
+  font-size: var(--type-6);
+  line-height: 1.25;
+  transition: color var(--time-2) ease;
+}
+.index a:hover .title,
+.index a:focus-visible .title { color: var(--accent); }
+.index .kicker:last-child { text-align: right; }
+@media (max-width: 699px) {
+  .index a {
+    grid-template-columns: minmax(0, 1fr) 5ch;
+    gap: var(--space-1) var(--space-4);
+  }
+  .index .title { grid-column: 1 / -1; }
+}
+
+/* The quiet action: an underlined link with an arrow of space, not a box. */
+.cta {
+  font-size: var(--type-4);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color var(--time-2) ease;
+}
+.cta:hover,
+.cta:focus-visible { color: var(--accent); }
+
+/* A link to 1 thing, with a picture on top and text below. */
+.card {
+  display: grid;
+  align-content: start;
+  border: var(--line);
+  border-radius: var(--corner);
+  background: var(--raised);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--time-2) ease;
+}
+.card:hover,
+.card:focus-visible { border-color: var(--ink); }
+.card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-bottom: var(--line);
+}
+.card .body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.card .title {
+  font-family: var(--font-serif);
+  font-size: var(--type-6);
+  line-height: 1.2;
+}
+.card p {
+  margin: 0;
+  font-size: var(--type-3);
+  color: var(--ink-2);
+}
+
+/* A film, a book, or a video: the picture keeps its shape, the text is below. */
+.poster {
+  display: grid;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+.poster img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--corner);
+  outline: 1px solid rgb(0 0 0 / 0.1);
+  outline-offset: -1px;
+  transition: opacity var(--time-2) ease;
+}
+.dark .poster img { outline-color: rgb(255 255 255 / 0.1); }
+.poster.video img { aspect-ratio: 16 / 9; }
+.poster:hover img { opacity: 0.85; }
+.poster .title {
+  font-family: var(--font-serif);
+  font-size: var(--type-5);
+  line-height: 1.25;
+}
+.poster:hover .title { color: var(--accent); }
+.poster .meta { display: block; }
+
+/* A form row: the label is above the control. 16px stops the zoom on iOS. */
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+.field label {
+  font-size: var(--type-2);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.field input,
+.field textarea {
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--corner);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-4);
+}
+.field input:hover,
+.field textarea:hover { border-color: var(--ink); }
+.field .error {
+  font-size: var(--type-2);
+  color: var(--accent);
+}
+.field:has(.error) input { border-color: var(--accent); }

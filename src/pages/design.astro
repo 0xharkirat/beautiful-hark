@@ -1,0 +1,385 @@
+---
+/*
+  The design system on 1 page: each token and each part, with real values.
+  It is a review page for Hark, so it stays out of search engines and out of
+  the sitemap (see astro.config.mjs).
+*/
+import Base from '../layouts/Base.astro';
+
+const type = [
+  { token: '--type-display', use: 'Page title', sample: 'Hark Singh', serif: true },
+  { token: '--type-8', use: 'Section title', sample: 'Tales of Hark', serif: true },
+  { token: '--type-7', use: 'Large title', sample: 'A calm pond', serif: true },
+  { token: '--type-6', use: 'Card title', sample: 'The long version', serif: true },
+  { token: '--type-5', use: 'Reading text', sample: 'I write code, poems, and stories.', serif: true },
+  { token: '--type-4', use: 'Body and inputs', sample: 'The site says this in sans.' },
+  { token: '--type-3', use: 'Buttons and notes', sample: 'Read my story' },
+  { token: '--type-2', use: 'Labels and dates', sample: '13 November 2026' },
+  { token: '--type-1', use: 'Tags', sample: 'flutter', mono: true },
+];
+
+const colours = [
+  { token: '--paper', use: 'Page' },
+  { token: '--raised', use: 'Card and input' },
+  { token: '--rule', use: 'Hairline' },
+  { token: '--ink-3', use: 'Quiet text' },
+  { token: '--ink-2', use: 'Second text' },
+  { token: '--ink', use: 'Text' },
+  { token: '--accent', use: 'Link and hover' },
+  { token: '--gold', use: 'Fill only' },
+  { token: '--sea', use: 'Second accent' },
+  { token: '--night', use: 'Dark band' },
+];
+
+const space = [4, 8, 12, 16, 24, 32, 48, 64, 96];
+const times = [
+  { token: '--time-1', value: '140ms', use: 'A press' },
+  { token: '--time-2', value: '240ms', use: 'A state change' },
+  { token: '--time-3', value: '400ms', use: 'A move' },
+];
+---
+
+<Base
+  title="Design system"
+  description="The tokens and the parts of the Tales of Hark site."
+  wide
+  noindex
+>
+  <div class="page">
+    <header class="top">
+      <p class="meta">Tales of Hark</p>
+      <h1 class="display">Design system</h1>
+      <p class="lede serif">
+        The right angle is the signature. The serif has the square shape, each surface has square
+        corners, and a hairline divides the page. The site has no shadows.
+      </p>
+    </header>
+
+    <section>
+      <div class="section-head"><h2>The name</h2><span class="meta">Serif, very large, tight. 1 on a page.</span></div>
+      <div class="names">
+        <p class="display-name">Hark Singh</p>
+      </div>
+      <p class="meta">Geist Serif has 1 weight and no italic. For emphasis, use the accent colour, not a slant.</p>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Type</h2><span class="meta">3 families, 9 sizes</span></div>
+      <ul class="type">
+        {
+          type.map((row) => (
+            <li>
+              <span class="meta mono">{row.token}</span>
+              <span class="meta">{row.use}</span>
+              <span
+                class:list={['sample', { serif: row.serif, mono: row.mono }]}
+                style={`font-size: var(${row.token})`}
+              >
+                {row.sample}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="families">
+        <div><p class="meta">Geist Serif, square. Your words.</p><p class="serif big">Aa Rr Gg 123</p></div>
+        <div><p class="meta">Geist. The words of the site.</p><p class="big">Aa Rr Gg 123</p></div>
+        <div><p class="meta">Geist Mono. Code and tags.</p><p class="mono big">Aa Rr Gg 123</p></div>
+        <div><p class="meta">Noto Sans Gurmukhi. Punjabi.</p><p class="gurmukhi big" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Colour</h2><span class="meta">Use the theme switch to see dark</span></div>
+      <ul class="swatches">
+        {
+          colours.map((c) => (
+            <li>
+              <span class="chip" style={`background: var(${c.token})`} />
+              <span class="meta mono">{c.token}</span>
+              <span class="meta">{c.use}</span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <h3 class="sub">The palette in use</h3>
+      <div class="palette">
+        <p class="serif name">Ember</p>
+        <p class="note">The accent is the fire of the phoenix. It marks a link and a hover.</p>
+        <p class="serif text">
+          I am a software artisan in the land of kangaroos. <a class="link" href="#top">Read my story</a>.
+        </p>
+        <div class="actions">
+          <a class="btn" href="#top">Book a tea</a>
+          <a class="btn ghost" href="#top">All writing</a>
+        </div>
+        <span class="tag">poem</span>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Space</h2><span class="meta">9 steps on a 4 px base</span></div>
+      <ul class="space">
+        {
+          space.map((px, i) => (
+            <li>
+              <span class="meta mono">--space-{i + 1}</span>
+              <span class="meta">{px}px</span>
+              <span class="bar" style={`width: ${px}px`} />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Corners and lines</h2><span class="meta">The only depth cue is a line</span></div>
+      <div class="lines">
+        <div class="box"><span class="meta mono">--corner</span><span class="meta">Each surface</span></div>
+        <div class="box round"><span class="meta mono">--corner-round</span></div>
+        <div class="box hair"><span class="meta mono">--line</span><span class="meta">Divides content</span></div>
+        <div class="box strong"><span class="meta mono">--line-strong</span><span class="meta">Starts a section</span></div>
+      </div>
+      <p class="meta">Round is only for a drawing of a round thing, such as the tabla drums.</p>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Buttons and links</h2><span class="meta">Hover, press, and tab to each one</span></div>
+      <div class="actions">
+        <a class="btn" href="#top">Read my story</a>
+        <a class="btn ghost" href="#top">Have a tea with me</a>
+        <button class="btn" type="button" disabled>Not available</button>
+        <a class="cta" href="#top">The quiet action</a>
+        <a class="link" href="#top">A text link</a>
+      </div>
+      <p class="meta">A page has 1 solid button at most. All other actions are the quiet action.</p>
+      <div class="actions">
+        <span class="tag">flutter</span>
+        <span class="tag">2026</span>
+        <span class="tag">poem</span>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Lists</h2><span class="meta">Rows, not cards. A rule divides the rows.</span></div>
+      <div class="demo">
+        <div class="section-head"><h2>Writing <span class="kicker">27</span></h2><a class="link" href="#top">All writing</a></div>
+        <ul class="index">
+          <li><a href="#top"><span class="title">A post title in the serif</span><span class="kicker">flutter</span><span class="kicker">2026</span></a></li>
+          <li><a href="#top"><span class="title">A second post title that is long and goes to 2 lines on a phone</span><span class="kicker">life</span><span class="kicker">2026</span></a></li>
+          <li><a href="#top"><span class="title">A poem</span><span class="kicker">poem</span><span class="kicker">2025</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Cards</h2><span class="meta">Only for a thing with a picture. A list uses rows.</span></div>
+      <div class="cards">
+        <a class="card" href="#top">
+          <img src="/uploads/hero-wide-poster.jpg" alt="" loading="lazy" />
+          <span class="body">
+            <span class="tag">video</span>
+            <span class="title">A calm pond, made with code</span>
+            <p>The hero film is a canvas drawing, not a recording.</p>
+          </span>
+        </a>
+        <a class="card" href="#top">
+          <span class="body">
+            <span class="tag">code</span>
+            <span class="title">A card with no picture</span>
+            <p>The card keeps its line and its space when it has only text.</p>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Posters</h2><span class="meta">For the recommendations page</span></div>
+      <div class="posters">
+        {
+          ['A film', 'A book', 'A second film', 'A second book'].map((title, i) => (
+            <a class="poster" href="#top">
+              <img src="/uploads/hero-tall-poster.jpg" alt="" loading="lazy" />
+              <span class="title">{title}</span>
+              <span class="meta">{i % 2 ? 'Book, 2019' : 'Film, 2014'}</span>
+            </a>
+          ))
+        }
+        <a class="poster video" href="#top">
+          <img src="/uploads/hero-wide-poster.jpg" alt="" loading="lazy" />
+          <span class="title">A YouTube video</span>
+          <span class="meta">Video, 12 min</span>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Form</h2><span class="meta">For the tea page</span></div>
+      <form class="form" onsubmit="return false">
+        <div class="field">
+          <label for="d-name">Your name</label>
+          <input id="d-name" type="text" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="d-mail">Your email</label>
+          <input id="d-mail" type="email" value="not an email" autocomplete="off" aria-describedby="d-mail-error" />
+          <span class="error" id="d-mail-error">Write an email address, such as name@example.com.</span>
+        </div>
+        <button class="btn" type="submit">Book a tea</button>
+      </form>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Motion</h2><span class="meta">3 times, 2 curves</span></div>
+      <ul class="space">
+        {
+          times.map((t) => (
+            <li>
+              <span class="meta mono">{t.token}</span>
+              <span class="meta">{t.value}</span>
+              <span class="meta">{t.use}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .page {
+    width: 100%;
+    max-width: var(--frame);
+    margin-inline: auto;
+    padding: var(--space-8) var(--gutter) var(--space-9);
+    display: grid;
+    gap: var(--space-8);
+  }
+  .top { display: grid; gap: var(--space-4); }
+  .lede {
+    max-width: var(--measure);
+    margin: 0;
+    font-size: var(--type-6);
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  section { display: grid; gap: var(--space-5); }
+  ul { margin: 0; padding: 0; list-style: none; }
+  .sub {
+    margin-top: var(--space-5);
+    font-family: var(--font-sans);
+    font-size: var(--type-3);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .type li {
+    display: grid;
+    grid-template-columns: 130px 150px 1fr;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+    border-bottom: var(--line);
+    overflow: hidden;
+  }
+  .type .sample { line-height: 1.1; white-space: nowrap; }
+  .families {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-5);
+  }
+  .families .big { margin: var(--space-2) 0 0; font-size: var(--type-7); line-height: 1.2; }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: var(--space-4);
+  }
+  .swatches li { display: grid; gap: var(--space-1); }
+  .swatches .chip {
+    aspect-ratio: 1;
+    border: var(--line);
+    border-radius: var(--corner);
+  }
+
+  .palette {
+    max-width: 520px;
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: var(--line);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .palette .name { margin: 0; font-size: var(--type-7); line-height: 1.1; }
+  .palette .note { margin: 0; font-size: var(--type-2); color: var(--ink-2); }
+  .palette .text { margin: 0; font-size: var(--type-5); line-height: 1.5; }
+
+  .space li {
+    display: grid;
+    grid-template-columns: 130px 70px 1fr;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
+    border-bottom: var(--line);
+  }
+  .space .bar { height: var(--space-4); background: var(--ink); }
+
+  .lines {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--space-5);
+  }
+  .box {
+    display: grid;
+    align-content: end;
+    gap: var(--space-1);
+    min-height: 120px;
+    padding: var(--space-3);
+    border: var(--line);
+    border-radius: var(--corner);
+    background: var(--raised);
+  }
+  .box.round { width: 120px; border-radius: var(--corner-round); place-content: center; }
+  .box.hair { border: 0; border-top: var(--line); background: none; }
+  .box.strong { border: 0; border-top: var(--line-strong); background: none; }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .demo { display: grid; gap: var(--space-2); max-width: 880px; }
+
+  /* A long name must not make the page scroll sideways. */
+  .names { overflow: hidden; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--space-5);
+    max-width: 800px;
+  }
+  .posters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .posters :global(.poster.video) { grid-column: span 2; }
+  .form {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+    max-width: 420px;
+  }
+  .form .field { width: 100%; }
+
+  @media (max-width: 699px) {
+    .type li { grid-template-columns: 1fr; gap: var(--space-1); }
+    .space li { grid-template-columns: 110px 50px 1fr; }
+  }
+</style>

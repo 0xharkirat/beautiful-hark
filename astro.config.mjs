@@ -25,7 +25,7 @@ export default defineConfig({
 	output: 'static',
 	adapter: vercel(),
 	redirects: { '/home': '/' },
-	integrations: [mdx(), sitemap({ filter: (page) => !page.includes('/dating') }), tina()],
+	integrations: [mdx(), sitemap({ filter: (page) => !page.includes('/dating') && !/^https?:\/\/[^/]+\/design(\/|$)/.test(page) }), tina()],
 	build: {
 		// Inline the (~10 KiB) bundled CSS into a <style> in <head> instead of a
 		// separate render-blocking <link>. Astro's default ('auto') only inlines
@@ -49,7 +49,7 @@ export default defineConfig({
 			},
 		},
 		// Bundle @tinacms/astro into the SSR build instead of resolving it
-		// per-module on every cold request — otherwise each
+		// per-module on every cold request, otherwise each
 		// `import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'`
 		// triggers a full Vite resolve + Astro-plugin compile of the
 		// package's source `.astro` files on the first request.

@@ -11,23 +11,39 @@ interface Props {
   title: string;
   description: string;
   image?: string;
+  /** Home and about leave the reading column. Widens the phoenix backdrop to match. */
+  wide?: boolean;
+  type?: 'website' | 'article';
+  published?: string | null;
+  jsonLd?: Record<string, unknown>[];
+  /** Keep the page out of search engines. */
+  noindex?: boolean;
 }
 
-const { title, description, image } = Astro.props;
+const { title, description, image, wide = false, type, published, jsonLd, noindex } = Astro.props;
 const config = (await getGlobal()).data?.global ?? null;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <BaseHead title={title} description={description} image={image} />
+    <BaseHead
+      title={title}
+      description={description}
+      image={image}
+      type={type}
+      published={published}
+      jsonLd={jsonLd}
+      noindex={noindex}
+    />
   </head>
   <body class="min-h-dvh flex flex-col">
     <a href="#main" class="skip-link">Skip to content</a>
+    <div class="progress" aria-hidden="true"></div>
     <TinaIsland name="global" wrapper={islands.global.wrapper}>
       <Header config={config} />
     </TinaIsland>
-    <main id="main" class="flex-1">
+    <main id="main" class:list={['flex-1', { 'is-wide': wide }]}>
       <div class="backdrop" aria-hidden="true"></div>
       <slot />
     </main>
@@ -36,5 +52,149 @@ const config = (await getGlobal()).data?.global ?? null;
     </TinaIsland>
 
     <Phoenix />
+
+    <script>
+      /*
+        Three small behaviours every page shares.
+
+        Reveal: anything with data-reveal gets .in the first time it is on
+        screen. One observer per page load, dropped on the next navigation.
+
+        Magnet: a .btn leans a few pixels toward the cursor. Mouse only. A
+        finger has no hover, and a button that moves under a thumb is a bug.
+      */
+      let io: IntersectionObserver | null = null;
+
+      function reveal() {
+        io?.disconnect();
+        const items = document.querySelectorAll<HTMLElement>('[data-reveal]:not(.in)');
+        if (!('IntersectionObserver' in window)) {
+          items.forEach((el) => el.classList.add('in'));
+          return;
+        }
+        io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('in');
+              io?.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -12% 0px' },
+        );
+        items.forEach((el) => io?.observe(el));
+      }
+
+      document.addEventListener('astro:page-load', reveal);
+
+      // Loop: a [data-loop] block runs its animations only while on screen.
+      let loops: IntersectionObserver | null = null;
+      function pauseHidden() {
+        loops?.disconnect();
+        if (!('IntersectionObserver' in window)) return;
+        loops = new IntersectionObserver((entries) => {
+          for (const e of entries) e.target.classList.toggle('is-off', !e.isIntersecting);
+        });
+        document.querySelectorAll('[data-loop]').forEach((el) => loops?.observe(el));
+      }
+      document.addEventListener('astro:page-load', pauseHidden);
+
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // Clip: a [data-clip] video plays only while it is on screen.
+      let reels: IntersectionObserver | null = null;
+      function playVisible() {
+        reels?.disconnect();
+        if (still.matches || !('IntersectionObserver' in window)) return;
+        reels = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              const v = e.target as HTMLVideoElement;
+              if (e.isIntersecting) void v.play().catch(() => {});
+              else v.pause();
+            }
+          },
+          { rootMargin: '10% 0px' },
+        );
+        document.querySelectorAll('video[data-clip]').forEach((v) => reels?.observe(v));
+      }
+      document.addEventListener('astro:page-load', playVisible);
+
+      /*
+        Blur-up: a [data-blur] photo is drawn soft until its bytes are in, then
+        settles. A photo already in the cache is marked at once, so it never
+        flashes soft on a return visit.
+      */
+      function sharpen() {
+        document.querySelectorAll<HTMLImageElement>('img[data-blur]:not(.is-sharp)').forEach((img) => {
+          const done = () => img.classList.add('is-sharp');
+          if (img.complete && img.naturalWidth) return done();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        });
+      }
+      document.addEventListener('astro:page-load', sharpen);
+
+      /*
+        Tilt: a [data-tilt] card leans a few degrees toward the pointer, and a
+        soft light follows it across the surface (--gx, --gy). Mouse only, and
+        never with reduced motion.
+      */
+      const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+      document.addEventListener(
+        'pointermove',
+        (e) => {
+          if (still.matches || !fine.matches) return;
+          const card = (e.target as Element | null)?.closest<HTMLElement>('[data-tilt]');
+          if (!card) return;
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width;
+          const py = (e.clientY - r.top) / r.height;
+          const max = Number(card.dataset.tilt) || 4;
+          card.style.setProperty('--rx', ((0.5 - py) * max).toFixed(2) + 'deg');
+          card.style.setProperty('--ry', ((px - 0.5) * max).toFixed(2) + 'deg');
+          card.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+          card.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+          card.classList.add('is-tilting');
+        },
+        { passive: true },
+      );
+      document.addEventListener(
+        'pointerout',
+        (e) => {
+          const card = (e.target as Element | null)?.closest<HTMLElement>('[data-tilt]');
+          if (!card || card.contains(e.relatedTarget as Node | null)) return;
+          card.style.removeProperty('--rx');
+          card.style.removeProperty('--ry');
+          card.classList.remove('is-tilting');
+        },
+        { passive: true },
+      );
+
+      const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
+      let held: HTMLElement | null = null;
+
+      const release = () => {
+        held?.style.removeProperty('--mx');
+        held?.style.removeProperty('--my');
+        held = null;
+      };
+
+      document.addEventListener(
+        'pointermove',
+        (e) => {
+          if (still.matches || !mouse.matches) return;
+          const btn = (e.target as Element | null)?.closest<HTMLElement>('.btn') ?? null;
+          if (btn !== held) release();
+          if (!btn) return;
+          held = btn;
+          const r = btn.getBoundingClientRect();
+          btn.style.setProperty('--mx', ((e.clientX - (r.left + r.width / 2)) * 0.22).toFixed(1) + 'px');
+          btn.style.setProperty('--my', ((e.clientY - (r.top + r.height / 2)) * 0.3).toFixed(1) + 'px');
+        },
+        { passive: true },
+      );
+      document.addEventListener('pointerleave', release, true);
+    </script>
   </body>
 </html>

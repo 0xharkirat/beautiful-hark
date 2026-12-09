@@ -55,17 +55,19 @@ const isActive = (href: string) => {
 };
 ---
 
-<!-- Persist across swaps so the nav does not flash on every navigation. The
-     directive has to sit on the element: putting it on <Header> in Base.astro
-     emitted no marker at all. -->
-<header class="column pt-10 pb-8" transition:persist>
-  <a href="/" class="wordmark" aria-label="Home">
-    <HarkLogo trackEyes={true} className="size-8" />
-    <span class="serif">{header?.name ?? 'Tales of Hark'}</span>
-  </a>
+<!-- Persist across swaps so the nav does not flash on every navigation. -->
+<header class="site-head" transition:persist>
+  <div class="bar">
+    <a href="/" class="wordmark" aria-label="Home">
+      <HarkLogo trackEyes={true} className="size-8" />
+      <span class="serif">{header?.name ?? 'Tales of Hark'}</span>
+    </a>
 
-  <div class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-    <nav aria-label="Primary" class="contents">
+    <button type="button" class="menu-btn" aria-expanded="false" aria-controls="primary-nav" data-menu-btn>
+      <span class="burger" aria-hidden="true"><span></span><span></span></span>
+      <span data-menu-label>Menu</span>
+    </button>
+    <nav aria-label="Primary" class="nav-row" id="primary-nav" data-menu>
       {nav.map((item) => {
         const href = item.href ?? '#';
         const off = external(href);
@@ -73,7 +75,7 @@ const isActive = (href: string) => {
           <a
             href={href}
             data-tina-field={tinaField(item, 'label')}
-            class:list={['nav', 'tap', { 'is-active': !off && isActive(href) }]}
+            class:list={['nav', { 'is-active': !off && isActive(href) }]}
             aria-current={!off && isActive(href) ? 'page' : undefined}
             target={off ? '_blank' : undefined}
             rel={off ? 'noopener noreferrer' : undefined}
@@ -86,6 +88,41 @@ const isActive = (href: string) => {
     <ThemeToggle />
   </div>
 </header>
+
+<script is:inline>
+  /*
+    On a phone the nav folds into a sheet under the bar, opened by the Menu
+    button. Escape, a tap outside, or picking a link closes it. The header is
+    persisted across navigations, so it is also closed on every page load.
+  */
+  (() => {
+    const btn = document.querySelector('[data-menu-btn]');
+    const menu = document.querySelector('[data-menu]');
+    const head = document.querySelector('.site-head');
+    if (!btn || !menu || !head || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    const label = btn.querySelector('[data-menu-label]');
+    const set = (open, focusBtn) => {
+      head.toggleAttribute('data-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      if (label) label.textContent = open ? 'Close' : 'Menu';
+      if (open) menu.querySelector('a')?.focus({ preventScroll: true });
+      else if (focusBtn) btn.focus({ preventScroll: true });
+    };
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true', false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && head.hasAttribute('data-open')) set(false, true);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (head.hasAttribute('data-open') && !head.contains(e.target)) set(false, false);
+    });
+    menu.addEventListener('click', (e) => { if (e.target.closest('a')) set(false, false); });
+    head.addEventListener('focusout', (e) => {
+      if (head.hasAttribute('data-open') && e.relatedTarget && !head.contains(e.relatedTarget)) set(false, false);
+    });
+    document.addEventListener('astro:page-load', () => set(false, false));
+  })();
+</script>
 
 <script is:inline>
   /*
@@ -104,7 +141,7 @@ const isActive = (href: string) => {
   (() => {
     const sync = () => {
       const p = location.pathname.replace(/\/+$/, '') || '/';
-      for (const a of document.querySelectorAll('header a.nav')) {
+      for (const a of document.querySelectorAll('.site-head a.nav')) {
         /*
           Resolve through URL rather than string-matching the raw href.
 
@@ -136,84 +173,146 @@ const isActive = (href: string) => {
 </script>
 
 <style>
+  /*
+    A floating bar of frosted glass. It sticks a few pixels under the top edge,
+    with a hairline ring, a highlight along its top lip and a soft fall of
+    shadow, so it reads as an object resting above the page.
+  */
+  .site-head {
+    position: sticky;
+    top: 10px;
+    z-index: 50;
+    width: 100%;
+    max-width: var(--frame);
+    margin: 10px auto 0;
+    padding-inline: calc(var(--gutter) - 10px);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 6px 8px;
+    border-radius: 22px;
+    background: color-mix(in oklab, var(--raised) 76%, transparent);
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow: var(--shadow-2), var(--lip);
+  }
+
   .wordmark {
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    min-height: 44px;
+    padding-right: 8px;
+    border-radius: 16px;
     text-decoration: none;
+    flex: none;
   }
   .wordmark span {
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
+  }
+  .wordmark :global(.hark-logo) {
+    box-shadow: 0 0 0 1px var(--hair), 0 2px 6px -2px rgb(0 0 0 / 0.25);
+    transition: rotate 500ms var(--spring), scale 140ms var(--ease-out);
+  }
+  .wordmark:hover :global(.hark-logo) { rotate: -10deg; }
+  .wordmark:active :global(.hark-logo) { scale: 0.92; }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
   }
 
+  /* Each link is a 36px pill. The current one is a raised chip. */
   .nav {
-    font-size: 15px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    font-weight: 500;
     color: var(--ink-3);
     text-decoration: none;
-    transition: color 0.15s ease;
+    white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.2s ease;
   }
-  .nav:hover { color: var(--accent); }
+  .nav:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
   .nav.is-active {
     color: var(--ink);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
   }
+  :global(.dark) .nav.is-active { background: color-mix(in oklab, var(--ink) 12%, var(--raised)); }
 
-  /* The toggle is furniture, so it keeps a nav link's weight and baseline. */
-  header :global(button) {
-    color: var(--ink-3);
-    transition: color 0.15s ease;
-  }
-  header :global(button:hover) { color: var(--accent); }
+  .menu-btn { display: none; }
 
-  /*
-    The toggle flows with the links instead of being positioned against them.
+  @media (max-width: 899px) {
+    .site-head { top: 8px; margin-top: 8px; }
+    .bar { position: relative; padding: 4px 4px 4px 8px; gap: 6px; }
+    .wordmark { margin-right: auto; }
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 14px 0 12px;
+      border: 0;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 14.5px;
+      font-weight: 550;
+      color: var(--ink);
+      background: var(--raised);
+      box-shadow: var(--shadow-1), var(--lip);
+      cursor: pointer;
+    }
+    .burger { display: grid; gap: 4px; width: 14px; }
+    .burger span {
+      display: block;
+      height: 1.6px;
+      border-radius: 2px;
+      background: currentColor;
+      transition: translate 260ms var(--ease-out), rotate 260ms var(--ease-out);
+    }
+    [data-open] .burger span:first-child { translate: 0 2.8px; rotate: 45deg; }
+    [data-open] .burger span:last-child { translate: 0 -2.8px; rotate: -45deg; }
 
-    It has now been wrong in both directions. A fixed 24px margin pushed it off
-    the right of a phone screen entirely, 115px past the viewport, and with
-    overflow-x: clip on html that was unreachable rather than merely ugly. An
-    auto margin fixed the reachability and stranded it instead: the nav wrapped
-    to two lines, the toggle landed alone on a third, and the auto margin threw
-    it to the far right of that line.
-
-    Both failures come from the same cause. The toggle was a sibling of the
-    whole nav block, so it could only ever be positioned relative to all of the
-    links at once, never placed among them.
-
-    `display: contents` on the nav dissolves that box, so the links become items
-    of the same row the toggle is in and it simply wraps as the seventh thing in
-    the line. No margin needed, and nothing to re-guess when a link is added.
-    The nav element stays for the landmark; only its box is gone.
-  */
-  header nav.contents {
-    display: contents;
-  }
-
-  header :global([data-theme-toggle]) {
-    /*
-      Right edge of the column, at every width.
-
-      This only works because of display: contents above, and the two have to
-      stay together. The toggle used to be a sibling of the whole nav block, so
-      the nav consumed entire lines and the toggle was pushed onto one of its
-      own, where an auto margin threw it into a corner by itself. As a sibling
-      of the individual links it lands on a line that already has links on it,
-      and the auto margin pushes it to the right of that line.
-
-      Remove display: contents and this margin strands the toggle again. Remove
-      this margin and the toggle sits at nav-link spacing and stops reading as a
-      separate control.
-
-      Swept 320 to 1440 across 13 widths: never alone on its line, never
-      off-screen, always at the column edge.
-
-      -10px rather than 0 to the edge is .tap's negative margin, which widens the
-      hit area without moving the glyph. It is what puts the word itself on the
-      column edge instead of its padding box.
-    */
-    margin-inline-start: auto !important;
+    /* The sheet: a second card that drops out of the bar. */
+    .nav-row {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      display: grid;
+      gap: 2px;
+      margin: 0;
+      padding: 8px;
+      border-radius: 22px;
+      background: var(--raised);
+      box-shadow: var(--shadow-3), var(--lip);
+      transform-origin: 50% 0;
+      opacity: 0;
+      translate: 0 -6px;
+      scale: 0.98;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 180ms var(--ease-out), translate 220ms var(--ease-out), scale 220ms var(--ease-out), visibility 0s 220ms;
+    }
+    [data-open] .nav-row {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 180ms var(--ease-out), translate 220ms var(--ease-out), scale 220ms var(--ease-out), visibility 0s;
+    }
+    .nav { min-height: 48px; padding: 0 16px; font-size: 17px; color: var(--ink-2); border-radius: 14px; }
   }
 </style>

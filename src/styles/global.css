@@ -1,26 +1,104 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/newsreader';
-@import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/noto-sans-gurmukhi';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Metric-matched Arial fallback so the Inter swap doesn't reflow (CLS). */
+/*
+  Geist, the font pack from Vercel (SIL Open Font License). The `geist`
+  package is made for Next.js, so the site loads its font files directly.
+
+  Geist Serif has 1 weight and no italic. Its weight range is declared as
+  100 to 900 so that a browser does not draw a false bold. An italic is the
+  upright letters slanted by the browser.
+
+  The shape of the dots in Geist Serif is the ELSH axis of its variable
+  font: 0 round, 25 square, 50 triangle, 100 heart. Set --serif-shape.
+*/
 @font-face {
-  font-family: 'Inter Fallback';
-  src: local('Arial');
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
-  line-gap-override: 0%;
-  size-adjust: 107.12%;
+  font-family: 'Geist';
+  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Italic[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Italic[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Serif';
+  src: url('../../node_modules/geist/dist/fonts/geist-serif/GeistSerifVF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+  Tales of Hark, the polish edition.
+
+  The idea: a quiet, porcelain-grey page where every surface is a small object.
+  Cards carry layered, soft shadows instead of hard borders. Edges catch a 1px
+  highlight on top. Photos get an inner hairline so they sit in the surface
+  rather than on it. One colour does the talking: kesri, the saffron of the
+  Nishan Sahib, used for fills and highlights. Text that needs to be coloured
+  uses its deep form, which clears AA.
+*/
+:root {
+  /* Round dots on the serif. Softer than the old square, and it matches the
+     rounded corners. */
+  --serif-shape: 0;
+
+  /* Type. Body keeps 3 steps; display sizes are set where they are used. */
+  --type-1: 13px;
+  --type-2: 15px;
+  --type-3: 17px;
+
+  /* Corners are concentric: an inner radius is the outer one minus the gap. */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 26px;
+  --r-pill: 999px;
+  /* Kept for older components that still read it. */
+  --corner: var(--r-sm);
+  --corner-round: 50%;
+
+  --time-1: 140ms;
+  --time-2: 240ms;
+  --time-3: 400ms;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+
+  --wide: 1200px;
+  --measure: 660px;
+  --gutter: clamp(20px, 4.5vw, 56px);
+  --frame: min(100vw, calc(var(--wide) + var(--gutter) * 2));
+  --rest: max(var(--gutter), calc(var(--frame) - var(--measure) - var(--gutter)));
 }
 
 @theme inline {
-  /* Serif is what Hark wrote. Sans is what the site says. */
-  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Charter, Georgia, serif;
-  --font-sans: 'Inter Variable', 'Inter Fallback', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: 'Geist Serif', 'Iowan Old Style', Charter, serif;
+  --font-sans: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-gurmukhi: 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', sans-serif;
 
   --color-paper: var(--paper);
@@ -32,83 +110,113 @@
 }
 
 /*
-  Six greys, one accent. Every link, focus ring and rule reads --accent, so this
-  is the only place the site's colour is decided.
+  Porcelain and kesri.
 
-  The accent is the phoenix's ember, the one colour the site already owned: the
-  sprite's fire is rgb(214,106,42) and nothing else on the page is not grey.
-  Borrowing it means the hover state and the bird agree instead of introducing a
-  second colour that has to be justified on its own.
-
-  It is a different shade per theme because no single one clears AA on both. The
-  ember at #d66a2a is 5.27:1 on the dark paper but only 3.35:1 on the light,
-  which fails normal text; darkening it far enough for light (4.69:1) drops it to
-  3.77:1 on dark. Same hue, tuned to its background, exactly as the greys are.
+  Neutrals are one family, a touch warm of pure grey so photos of skin and
+  turbans do not look cold against them. Contrast is measured on --paper.
 */
 :root {
-  /* Pins the browser's own chrome - scrollbars, the overscroll strip, any form
-     control - to the theme this site is in, not the one the OS is in. Left
-     undeclared it defaults to `normal`, so a reader on a dark OS gets a dark
-     scrollbar against light paper. It moves with .dark below, not with the OS. */
   color-scheme: light;
 
-  --paper: #faf9f7;
+  --paper: #f2f2f0;
   --raised: #ffffff;
-  --ink: #161614;      /* 17.2:1 on paper */
-  --ink-2: #5c5b57;    /*  6.5:1 */
-  --ink-3: #6f6e6a;    /*  4.9:1 - the quietest grey that still clears AA */
-  --rule: #e6e5e1;
-  --accent: #b4551e;   /*  4.7:1 - ember, darkened for the light paper */
-  --focus: #161614;    /* see the --focus note below */
+  --sunken: #e9e9e6;
+  --ink: #18181a;       /* 16.4:1 */
+  --ink-2: #48484c;     /*  8.6:1 */
+  --ink-3: #5f5f64;     /*  5.7:1 */
+  --rule: #dfdfdb;
+  --hair: rgb(24 24 26 / 0.08);
 
-  /* One column. Everything lives inside it. */
-  --measure: 640px;
-  --gutter: 24px;
+  --kesri: #f39a1e;     /* fills only: 2.1:1, never text */
+  --kesri-soft: #fde9c8;
+  --on-kesri: #231400;  /* text on a kesri fill, 9.9:1 */
+  --accent: #9a4c00;    /* kesri, deep enough for text: 5.6:1 */
+  --focus: #18181a;
 
-  /*
-    Two curves, and the reason they are not the CSS defaults.
+  --sea: #0f6779;
+  --night: #0e1820;
+  --on-night: #eef0ee;
+  /* Older name, same colour. */
+  --gold: var(--kesri);
 
-    The built-in easings are weak: `ease-out` reaches half its distance around
-    40% of the way through, where this curve is past 70%. That early movement is
-    what makes a press or a transition feel like it answered instantly, and the
-    moment the user is watching most closely is the first frame.
-
-    --ease-out for anything entering, exiting, or responding to a press.
-    --ease-in-out for something moving across the screen, where the eye wants
-    acceleration at both ends.
-
-    Colour and hover transitions deliberately stay on plain `ease` and are not
-    ported to these. A colour has no direction to accelerate in, and a punchy
-    curve on a hover tint reads as a twitch.
-  */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Layered shadows: a hairline ring, then three soft falls of light. Tinted
+     with the ink, never pure black. */
+  --ring: 0 0 0 1px rgb(24 24 26 / 0.07);
+  --shadow-1:
+    var(--ring),
+    0 1px 1px -0.5px rgb(24 24 26 / 0.05),
+    0 3px 3px -1.5px rgb(24 24 26 / 0.05),
+    0 6px 6px -3px rgb(24 24 26 / 0.04);
+  --shadow-2:
+    var(--ring),
+    0 1px 1px -0.5px rgb(24 24 26 / 0.05),
+    0 3px 3px -1.5px rgb(24 24 26 / 0.05),
+    0 6px 6px -3px rgb(24 24 26 / 0.05),
+    0 12px 12px -6px rgb(24 24 26 / 0.05),
+    0 24px 24px -12px rgb(24 24 26 / 0.06);
+  --shadow-3:
+    var(--ring),
+    0 2px 2px -1px rgb(24 24 26 / 0.06),
+    0 8px 8px -4px rgb(24 24 26 / 0.06),
+    0 20px 20px -10px rgb(24 24 26 / 0.07),
+    0 40px 40px -20px rgb(24 24 26 / 0.08);
+  /* The top edge of a raised surface catches the light. */
+  --lip: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --img-line: rgb(0 0 0 / 0.1);
 }
 
 .dark {
   color-scheme: dark;
 
-  --paper: #131312;
-  --raised: #1a1a18;
-  --ink: #eceae5;      /* 15.5:1 on paper */
-  --ink-2: #9d9b95;    /*  6.7:1 */
-  --ink-3: #8b8a84;    /*  5.4:1 */
-  --rule: #333330;
-  --accent: #d66a2a;   /*  5.3:1 - the ember as the sprite draws it */
-  --focus: #eceae5;
+  --paper: #101011;
+  --raised: #19191b;
+  --sunken: #0b0b0c;
+  --ink: #f1f1ef;       /* 17.0:1 */
+  --ink-2: #bdbdb8;     /* 10.1:1 */
+  --ink-3: #94948f;     /*  6.2:1 */
+  --rule: #2a2a2d;
+  --hair: rgb(255 255 255 / 0.08);
+
+  --kesri: #f5a93a;
+  --kesri-soft: #3a2a12;
+  --on-kesri: #231400;
+  --accent: #f7b955;    /* 10.4:1 */
+  --focus: #f1f1ef;
+
+  --sea: #6cc3d6;
+  --night: #0a1218;
+
+  --ring: 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-1:
+    var(--ring),
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 6px 12px -6px rgb(0 0 0 / 0.5);
+  --shadow-2:
+    var(--ring),
+    0 2px 4px rgb(0 0 0 / 0.35),
+    0 12px 24px -12px rgb(0 0 0 / 0.6),
+    0 24px 48px -24px rgb(0 0 0 / 0.6);
+  --shadow-3:
+    var(--ring),
+    0 4px 8px rgb(0 0 0 / 0.4),
+    0 24px 48px -16px rgb(0 0 0 / 0.7);
+  --lip: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --img-line: rgb(255 255 255 / 0.1);
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  background: color-mix(in oklab, var(--kesri) 38%, transparent);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-variation-settings: 'ELSH' var(--serif-shape);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
     scroll-behavior: smooth;
+    scroll-padding-top: 96px;
   }
 
   body {
@@ -119,67 +227,46 @@
     font-size: 16px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'ss01' 0;
   }
 
-  /* Headings are Hark's voice, so serif. Sizes stay modest on purpose:
-     a title should introduce the writing, not replace it. */
   h1, h2, h3, h4 {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.2;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
     margin: 0;
     text-wrap: balance;
   }
-  h1 { font-size: 32px; }
-  h2 { font-size: 22px; }
-  h3 { font-size: 18px; }
-  h4 { font-size: 16px; }
+  h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.035em; line-height: 1.05; }
+  h2 { font-size: clamp(26px, 3.2vw, 34px); letter-spacing: -0.03em; }
+  h3 { font-size: 19px; }
+  h4 { font-size: 17px; }
+
+  p, li, figcaption, blockquote { text-wrap: pretty; }
 
   a { color: inherit; }
 
-  /*
-    Focus is ink, not the accent, and --focus exists so the two cannot drift
-    back together.
-
-    They shared --accent until the accent stopped being grey. Pointing it at the
-    phoenix ember turned every focus ring on the site orange, which is the one
-    place a brand colour does not belong: the ring has to read as the browser's
-    own affordance against arbitrary content, and a coloured outline competes
-    with whatever it is outlining. Hover keeps the ember. Focus does not.
-  */
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: var(--r-xs);
   }
 
   .skip-link {
     position: absolute;
     top: -100px;
     left: var(--gutter);
-    z-index: 60;
-    padding: 8px 14px;
+    z-index: 80;
+    padding: 10px 16px;
     background: var(--ink);
     color: var(--paper);
     font-size: 14px;
-    border-radius: 4px;
+    border-radius: var(--r-pill);
   }
   .skip-link:focus { top: 12px; }
 
-  /*
-    Reduced motion means less movement, not less feedback.
-
-    This used to zero `transition-duration` on every element, which also killed
-    the colour and underline fades. Those carry no motion at all - they are how a
-    link says it is being hovered - so removing them made the site harder to read
-    for someone who asked only not to be moved.
-
-    Restricting `transition-property` instead is the honest version: anything
-    that changes colour or fades still eases, and anything that would travel,
-    scale or sweep now snaps to its end state. Animations are still cut outright,
-    since a keyframe sequence is motion by definition.
-  */
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after {
@@ -187,93 +274,50 @@
       animation-iteration-count: 1 !important;
       transition-property:
         color, background-color, border-color, text-decoration-color,
-        outline-color, fill, stroke, opacity !important;
+        outline-color, fill, stroke, opacity, box-shadow, filter !important;
     }
   }
 }
 
 /* ── Navigating between pages ───────────────────────────────────────── */
 
-/*
-  This narrows an existing transition rather than adding one.
-
-  ClientRouter already calls startViewTransition on every navigation, and with
-  no view-transition-name anywhere the browser captured the whole page as one
-  snapshot and crossfaded it at its own default pace. Two problems with that.
-
-  It was too slow. Navigation is the most repeated action on the site, and at
-  that frequency the correct amount of animation is an amount you do not
-  consciously notice. 140ms is near the floor of perceptible and deliberately
-  boring.
-
-  Worse, a whole-page snapshot includes the phoenix, which is position:fixed and
-  moving. Crossfading the page against itself meant crossfading the bird at
-  position A against the bird at position B: a ghost of a second bird on every
-  navigation. Naming only <main> takes the header, footer and bird out of the
-  capture entirely, so the only thing that fades is the only thing that changed.
-
-  Opacity, never transform. A page that slides on every navigation is the exact
-  effect people disable view transitions to escape.
-*/
-/* #main, not `main`. A view-transition-name has to be unique in the document, and
-   a bare tag selector is one nested landmark away from matching twice and taking
-   the whole transition down with it. The id is the guarantee. */
 #main {
   view-transition-name: hark-main;
-  /* Anchors .backdrop, which is absolutely positioned to main's full height. */
   position: relative;
 }
 
-/*
-  A translucent panel behind the reading column.
-
-  Over the page background it is invisible, since it is the page background.
-  Its whole job is the phoenix: the bird flies at z-index -2, this sits at -1, so
-  wherever the bird crosses the column it is muted to a fifth of its opacity and
-  the text on top stays readable. Outside the column, in the wide margins either
-  side, the bird is untouched and full strength.
-
-  Translucent is load-bearing. An opaque panel here would hide the bird
-  completely, which is the failure the z-index note in Phoenix.astro warns about.
-*/
+/* Mutes the phoenix where it crosses the content. See Phoenix.astro. */
 .backdrop {
   position: absolute;
   inset-block: 0;
   left: 50%;
   translate: -50% 0;
-  width: min(100%, calc(var(--measure) + var(--gutter) * 2));
+  width: min(100%, var(--frame));
   background: color-mix(in srgb, var(--paper) 82%, transparent);
   z-index: -1;
   pointer-events: none;
 }
 
-/* The rest of the page is identical either side of a swap - the header is even
-   the same DOM node, thanks to transition:persist - so a hard cut is invisible
-   and costs nothing. */
 ::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
+::view-transition-new(root) { animation: none; }
+::view-transition-old(hark-main) { animation: 160ms var(--ease-out) both hark-fade-out; }
+::view-transition-new(hark-main) { animation: 220ms var(--ease-out) both hark-fade-in; }
+@keyframes hark-fade-out { to { opacity: 0; } }
+@keyframes hark-fade-in { from { opacity: 0; translate: 0 6px; filter: blur(2px); } }
+
+/* ── Frames ─────────────────────────────────────────────────────────── */
+
+.wide {
+  width: 100%;
+  max-width: var(--frame);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
-::view-transition-old(hark-main) {
-  animation: 140ms var(--ease-out) both hark-fade-out;
-}
-::view-transition-new(hark-main) {
-  animation: 140ms var(--ease-out) both hark-fade-in;
-}
-
-@keyframes hark-fade-out {
-  to { opacity: 0; }
-}
-@keyframes hark-fade-in {
-  from { opacity: 0; }
-}
-
-/* ── The column ─────────────────────────────────────────────────────── */
-
+/* A reading page: the text column, centred in the frame. */
 .column {
   width: 100%;
-  max-width: var(--measure);
+  max-width: calc(var(--measure) + var(--gutter) * 2);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -282,76 +326,42 @@
 
 .meta {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--type-1);
   color: var(--ink-3);
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
 }
-
 .label {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--type-1);
   font-weight: 500;
   color: var(--ink-2);
 }
-
 .mono { font-family: var(--font-mono); }
 .serif { font-family: var(--font-serif); }
 .gurmukhi { font-family: var(--font-gurmukhi); }
+.num { font-variant-numeric: tabular-nums; }
 
-/*
-  Small inline links (nav, footer) render as ~22px of text, under the 24px
-  WCAG 2.2 minimum and well under the 44px comfortable target. Pad the hit
-  area out and pull the same amount back as negative margin, so the box
-  grows to 44px without moving anything on screen.
-
-  Because this sets margin-block, a `mt-*` utility on the SAME element is
-  silently overridden. Put spacing on a wrapper instead.
-*/
+/* Small inline links: pad the hit area to 44px, pull it back with a negative
+   margin, so nothing moves on screen. */
 .tap {
   padding-block: 11px;
   margin-block: -11px;
-  /*
-    The inline axis was missing, so a short word was a short target. "rss" was
-    20px wide and "ssw" 37px, well under the 44px a finger expects, while the
-    block padding above already gave them full height. Height alone is half a
-    hit area.
-
-    10px, not 12px, and the number is set by the row rather than by taste: the
-    footer lays these out with a 20px gap, so 10px each side has the two
-    neighbouring targets meet exactly at the midpoint. Touching is fine;
-    overlapping is not, and 12px would overlap by 4px and hand taps to the wrong
-    link. "rss" lands at 40px, which clears the desktop floor and is as far as
-    this row's spacing allows without moving the words apart.
-
-    The negative margin cancels the padding, so nothing moves on screen. The
-    target grows and the layout does not.
-  */
   padding-inline: 10px;
   margin-inline: -10px;
 }
 
-/* Quiet link: underline sits close, and the whole link takes the accent on
-   hover.
-
-   The text colour has to move, not just the underline. This rule used to change
-   text-decoration-color alone, which shifted a 1px line from #6f6e6a to #161614
-   and was invisible in practice - two greys, one pixel tall, on an 18px serif
-   line. Colouring the word is what makes the state legible.
-
-   Only colours are animated. text-decoration-thickness would be the obvious
-   thing to grow on hover, but it reflows the line box by a fraction and the
-   text jitters. */
 .link {
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--ink-3);
-  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent);
+  text-underline-offset: 3px;
   transition: color 0.15s ease, text-decoration-color 0.15s ease;
 }
 .link:hover,
 .link:focus-visible {
   color: var(--accent);
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--kesri);
 }
 
 .rule {
@@ -360,120 +370,506 @@
   margin: 0;
 }
 
+/*
+  A surface. White on porcelain in light, a lifted grey in dark. The 1px ring is
+  in the shadow, not a border, so it blends with whatever is behind it.
+*/
+.surface {
+  background: var(--raised);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1), var(--lip);
+}
+
+/*
+  Photos sit in the surface: a 1px inner line in the photo's own corners keeps a
+  light photo from bleeding into a light page. outline follows border-radius.
+*/
+.pic {
+  display: block;
+  border-radius: var(--r-md);
+  outline: 1px solid var(--img-line);
+  outline-offset: -1px;
+  background: var(--sunken);
+}
+
+/*
+  Blur-up. A photo arrives soft and settles into focus once its bytes are in.
+  clip-path rather than overflow on a parent, so the blur cannot spill past the
+  photo's own corners. Armed only with JS (Base.astro adds .is-sharp on load),
+  so a reader without scripts sees sharp photos at once.
+*/
+.js img[data-blur] {
+  clip-path: inset(0 round var(--pic-r, 0px));
+  transition: filter 700ms var(--ease-out), scale 700ms var(--ease-out), opacity 400ms ease;
+}
+.js img[data-blur]:not(.is-sharp) {
+  filter: blur(14px) saturate(1.2);
+  scale: 1.04;
+  opacity: 0.6;
+}
+
 /* ── Reading ────────────────────────────────────────────────────────── */
 
 .prose {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 1.7;
-  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--type-3);
+  line-height: 1.72;
+  color: var(--ink-2);
+  hanging-punctuation: first;
 }
-.prose > * + * { margin-top: 1.25em; }
+.prose > * + * { margin-top: 1.15em; }
+.prose strong { color: var(--ink); font-weight: 600; }
+.prose h2,
+.prose h3 { color: var(--ink); }
+.prose h2 { font-size: 24px; margin-top: 2.2em; letter-spacing: -0.025em; }
+.prose h3 { font-size: 19px; margin-top: 1.8em; }
+.prose h2 + *,
+.prose h3 + * { margin-top: 0.6em; }
 
-.prose h2 { font-size: 22px; margin-top: 2em; }
-.prose h3 { font-size: 18px; margin-top: 1.75em; }
-
-/* Body links read as ink with a grey underline, and turn accent on hover. See
-   the .link rule above for why the text colour moves and the thickness does
-   not. */
 .prose a {
+  color: var(--ink);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--ink-3);
+  text-decoration-color: color-mix(in oklab, var(--ink) 28%, transparent);
   text-underline-offset: 3px;
   transition: color 0.15s ease, text-decoration-color 0.15s ease;
 }
 .prose a:hover,
 .prose a:focus-visible {
   color: var(--accent);
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--kesri);
 }
 
-.prose ul, .prose ol { padding-left: 1.4em; }
+.prose ul, .prose ol { padding-left: 1.3em; }
 .prose ul { list-style: disc; }
 .prose ol { list-style: decimal; }
+.prose li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .prose li + li { margin-top: 0.4em; }
 
 .prose blockquote {
-  border-left: 2px solid var(--rule);
-  padding-left: 1em;
-  color: var(--ink-2);
-  font-style: italic;
+  position: relative;
+  margin-inline: 0;
+  padding: 18px 22px;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-1), var(--lip);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--ink);
+}
+.prose blockquote::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--kesri);
 }
 
 .prose img,
 .prose video {
   max-width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: var(--r-md);
+  outline: 1px solid var(--img-line);
+  outline-offset: -1px;
+}
+.prose figure { margin-inline: 0; }
+.prose figcaption {
+  margin-top: 10px;
+  font-size: var(--type-1);
+  color: var(--ink-3);
 }
 
 .prose hr {
   border: 0;
-  border-top: 1px solid var(--rule);
-  margin-block: 2.5em;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rule) 20%, var(--rule) 80%, transparent);
+  margin-block: 2.6em;
 }
 
-/* Code stays sans-adjacent: mono, small, on a faint raised surface. */
 .prose code:not(pre code) {
   font-family: var(--font-mono);
-  font-size: 0.85em;
-  padding: 0.1em 0.35em;
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  font-size: 0.84em;
+  padding: 0.12em 0.4em;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--raised);
+  box-shadow: var(--ring);
 }
 
 .prose pre {
   font-family: var(--font-mono);
   font-size: 13.5px;
-  line-height: 1.6;
-  padding: 16px;
-  border-radius: 4px;
+  line-height: 1.65;
+  padding: 18px 20px;
+  border-radius: var(--r-md);
   overflow-x: auto;
-  background: color-mix(in oklab, var(--ink) 5%, transparent);
-  border: 1px solid var(--rule);
+  color: var(--ink);
+  background: var(--raised);
+  box-shadow: var(--shadow-1), var(--lip);
 }
 .prose pre code { font-size: inherit; }
 
 .prose table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font-sans);
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
 .prose th, .prose td {
   text-align: left;
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--rule);
 }
-.prose th { font-weight: 600; }
+.prose th { font-weight: 600; color: var(--ink); }
 
-/*
-  A theme-aware image pair in a post body, matched on filename.
-
-  Raw <picture> is not available here: Tina's parser escapes HTML in a rich-text
-  body into entities, so it renders as literal text, and MDX turns a bare
-  <figure> into a JSX element rather than markup. The only image the body can
-  emit is a markdown one, so the pair is two markdown images and the swap is
-  done in CSS.
-
-  Keyed to .dark rather than prefers-color-scheme on purpose. This site has its
-  own theme toggle, and matching the OS instead would leave the portrait light
-  for a reader who chose dark here.
-
-  Only the visible one is fetched. MarkdownImage sets loading="lazy", and a
-  display:none figure never enters the viewport, so the hidden variant is never
-  requested. Measured: in light theme the dark SVG reports naturalWidth 0.
-*/
+/* Theme-aware image pairs in post bodies. Only the visible one is fetched. */
 .prose figure:has(img[src$="-dark.svg"]) { display: none; }
 .dark .prose figure:has(img[src$="-dark.svg"]) { display: block; }
 .dark .prose figure:has(img[src$="-light.svg"]) { display: none; }
-
-/* 330px is the width the action renders at, so showing it larger would only
-   upscale the SVG's own grid. Left aligned like every other image and caption
-   in a post body. */
 .prose figure:has(img[src$="portrait-light.svg"]) img,
 .prose figure:has(img[src$="portrait-dark.svg"]) img {
   width: 330px;
   max-width: 100%;
 }
+
+/* ── Motion shared by every page ────────────────────────────────────── */
+
+/* Enter: up a little, out of a little blur. Armed by JS only. */
+.js [data-reveal] {
+  opacity: 0;
+  translate: 0 14px;
+  filter: blur(4px);
+  transition:
+    opacity 600ms var(--ease-out),
+    translate 700ms var(--ease-out),
+    filter 600ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  translate: 0 0;
+  filter: none;
+}
+
+/*
+  The button. A pill with a soft top highlight, a hairline, and a press that
+  scales to 0.97. Ink by default, kesri for the one action that matters most.
+*/
+.btn {
+  --btn-bg: var(--ink);
+  --btn-fg: var(--paper);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%),
+    var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-sans);
+  font-size: var(--type-2);
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 0 0 1px color-mix(in oklab, var(--btn-bg) 80%, black),
+    0 1px 2px rgb(0 0 0 / 0.16),
+    0 4px 10px -4px rgb(0 0 0 / 0.3);
+  translate: var(--mx, 0) var(--my, 0);
+  transition:
+    translate 400ms var(--ease-out),
+    scale 140ms var(--ease-out),
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+.btn:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 0 0 1px color-mix(in oklab, var(--btn-bg) 80%, black),
+    0 2px 4px rgb(0 0 0 / 0.16),
+    0 10px 20px -8px rgb(0 0 0 / 0.35);
+}
+.btn:active { scale: 0.97; }
+.btn.kesri {
+  --btn-bg: var(--kesri);
+  --btn-fg: var(--on-kesri);
+}
+.btn.ghost {
+  --btn-bg: var(--raised);
+  --btn-fg: var(--ink);
+  background: var(--raised);
+  box-shadow: var(--shadow-1), var(--lip);
+}
+.btn.ghost:hover { box-shadow: var(--shadow-2), var(--lip); }
+.dark .btn:not(.kesri):not(.ghost) {
+  --btn-bg: #f1f1ef;
+  --btn-fg: #18181a;
+  background: linear-gradient(#fff, #e4e4e1);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 0 0 1px rgb(255 255 255 / 0.2), 0 6px 16px -6px rgb(0 0 0 / 0.6);
+}
+.btn .arrow { transition: translate 300ms var(--ease-out); }
+.btn:hover .arrow { translate: 3px 0; }
+
+/* A quiet text action with an arrow that nudges. */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--type-2);
+  font-weight: 550;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.cta .arrow { transition: translate 300ms var(--ease-out); color: var(--accent); }
+.cta:hover .arrow,
+.cta:focus-visible .arrow { translate: 3px 0; }
+.cta:hover { color: var(--accent); }
+
+/* How far down a post or poem the reader is. Pure CSS. */
+.progress {
+  display: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 90;
+  background: linear-gradient(90deg, var(--kesri), color-mix(in oklab, var(--kesri) 50%, #fff));
+  transform-origin: 0 50%;
+  scale: 0 1;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  body:has(main article) .progress {
+    display: block;
+    animation: hark-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes hark-progress { to { scale: 1 1; } }
+
+.is-off,
+.is-off * { animation-play-state: paused !important; }
+
+/* ── Page heads ─────────────────────────────────────────────────────── */
+
+/* Title, a line under it, and an optional photo tile on the right. */
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px;
+  padding-top: clamp(24px, 5vw, 56px);
+}
+.page-head h1 {
+  font-size: clamp(44px, 8vw, 88px);
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+.page-head .lede {
+  margin: 14px 0 0;
+  max-width: 34em;
+  font-size: var(--type-3);
+  color: var(--ink-2);
+}
+.page-head .count {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+/* A small photo tile, tipped, with the inner line and a soft shadow. */
+.tile-photo {
+  width: clamp(88px, 16vw, 168px);
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--raised);
+  box-shadow: var(--shadow-2), var(--lip);
+  rotate: 4deg;
+  transition: rotate 500ms var(--spring), scale 500ms var(--spring);
+}
+.tile-photo:hover { rotate: 0deg; scale: 1.04; }
+.tile-photo img {
+  --pic-r: 16px;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border-radius: 16px;
+  outline: 1px solid var(--img-line);
+  outline-offset: -1px;
+}
+
+/*
+  A list of posts or poems. Each row is a link with a soft pill that fades in
+  under it on hover, inset so the text does not move.
+*/
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 16px 16px;
+  margin-inline: -16px;
+  border-radius: var(--r-sm);
+  text-decoration: none;
+  isolation: isolate;
+}
+.row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--raised);
+  box-shadow: var(--shadow-1), var(--lip);
+  opacity: 0;
+  scale: 0.98;
+  transition: opacity 0.2s ease, scale 300ms var(--ease-out);
+}
+.row:hover::before,
+.row:focus-visible::before { opacity: 1; scale: 1; }
+.row + .row,
+.rows li + li .row { border-top: 0; }
+.rows li + li { border-top: 1px solid var(--rule); }
+.rows li:has(.row:hover) + li,
+.rows li:has(+ li .row:hover) + li { border-top-color: transparent; }
+.row .title {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.row .meta { white-space: nowrap; }
+.row .arrow {
+  color: var(--accent);
+  opacity: 0;
+  translate: -4px 0;
+  transition: opacity 0.2s ease, translate 300ms var(--ease-out);
+}
+.row:hover .arrow { opacity: 1; translate: 0 0; }
+
+/* The start of a section: a heading and one link on the right. */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.section-head h2 .count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.kicker {
+  font-size: var(--type-1);
+  line-height: 1.4;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.tag {
+  font-size: var(--type-1);
+  color: var(--ink-2);
+}
+
+/* A rounded segmented chip, for filters and small toggles. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-1), var(--lip);
+  transition: color 0.15s ease, box-shadow 0.2s ease, scale 140ms var(--ease-out), background-color 0.2s ease;
+}
+.chip:hover { color: var(--ink); box-shadow: var(--shadow-2), var(--lip); }
+.chip:active { scale: 0.96; }
+.chip .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.chip[aria-pressed='true'],
+.chip[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 1px var(--ink), 0 4px 10px -4px rgb(0 0 0 / 0.35);
+}
+.chip[aria-pressed='true'] .n,
+.chip[aria-current] .n { color: color-mix(in oklab, var(--paper) 70%, transparent); }
+
+/* Theme change opens as a circle from the toggle. */
+.theme-vt #main { view-transition-name: none; }
+.theme-vt::view-transition-old(root) { animation: none; }
+.theme-vt::view-transition-new(root) { animation: 620ms var(--ease-in-out) both hark-iris; }
+@keyframes hark-iris {
+  from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 0%)); }
+  to { clip-path: circle(150vmax at var(--tx, 50%) var(--ty, 0%)); }
+}
+
+/* Form fields, used by nothing on the site today but kept consistent. */
+.field { display: grid; gap: 8px; }
+.field label { font-size: var(--type-1); font-weight: 500; color: var(--ink-2); }
+.field input,
+.field textarea {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+/* Tilt cards (see Base.astro). The light is a separate .glare child. */
+[data-tilt] {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 700ms var(--ease-out), box-shadow 300ms ease;
+  will-change: transform;
+}
+[data-tilt].is-tilting { transition: transform 140ms linear, box-shadow 300ms ease; }
+.glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / 0.18), transparent 45%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  z-index: 2;
+}
+.is-tilting .glare { opacity: 1; }

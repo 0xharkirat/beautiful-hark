@@ -1,0 +1,33 @@
+---
+import { photos, type PhotoName } from '../lib/photos';
+
+interface Props {
+  name: PhotoName;
+  /** The CSS width the photo takes, for the browser to pick a file. */
+  sizes?: string;
+  /** Above the fold: load at once. */
+  eager?: boolean;
+  class?: string;
+  /** Replaces the default alt text. */
+  alt?: string;
+}
+
+const { name, sizes = '(min-width: 900px) 40vw, 92vw', eager = false, class: cls, alt } = Astro.props;
+const meta = photos[name];
+const small = `/photos/${name}-640.webp`;
+const large = `/photos/${name}-${meta.w}.webp`;
+---
+
+<img
+  class={cls}
+  src={large}
+  srcset={`${small} 640w, ${large} ${meta.w}w`}
+  sizes={sizes}
+  width={meta.w}
+  height={meta.h}
+  alt={alt ?? meta.alt}
+  loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={eager ? 'high' : undefined}
+  decoding="async"
+  data-blur
+/>

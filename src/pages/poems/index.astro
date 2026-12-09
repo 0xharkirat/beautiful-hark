@@ -1,29 +1,44 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
 import { listPoems } from '../../lib/data';
+import PoemTitle from '../../components/PoemTitle.astro';
 
 const poems = await listPoems();
-const shortDate = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long' }) : '';
+const when = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'long' }) : '');
+// The first two lines with words in them, as a taste of the poem.
+const taste = (p: unknown) =>
+  (((p as { lines?: ({ text?: string | null } | null)[] | null }).lines ?? []) as ({ text?: string | null } | null)[])
+    .map((l) => (l?.text ?? '').trim())
+    .filter(Boolean)
+    .slice(0, 2);
+const tilts = [-1.2, 0.8, -0.6, 1.1, -0.9];
 ---
 
-<Base
-  title="Poems"
-  description="Small poems, mostly written in the morning. Some in English, some in Gurmukhi."
->
-  <div class="column">
-    <h1>Poems</h1>
+<Base title="Poems" description="Poems by Hark Singh, in Punjabi and English.">
+  <div class="wide">
+    <header class="page-head">
+      <div>
+        <h1>Poems <span class="count">{poems.length}</span></h1>
+        <p class="lede">Poems in Punjabi and English.</p>
+      </div>
+      <figure class="tile-photo"><Photo name="hark-listen" sizes="168px" eager /></figure>
+    </header>
 
-    <ul class="mt-10 flex flex-col gap-5">
-      {poems.map((p) => {
+    <ul class="slips">
+      {poems.map((p, i) => {
         const pa = (p.language ?? '').toLowerCase() === 'punjabi';
         return (
-          <li>
-            <a href={`/poems/${p._sys.filename}`} class="entry">
-              <span class:list={['title', pa ? 'gurmukhi' : 'serif']}>
-                {p.title}
+          <li data-reveal style={`--i:${i % 3};--t:${tilts[i % tilts.length]}deg`}>
+            <a href={`/poems/${p._sys.filename}`} class="slip">
+              <span class:list={['title', { pa }]}><PoemTitle title={p.title} pa={pa} stack /></span>
+              <span class:list={['taste', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>
+                {taste(p).map((l) => <span>{l}</span>)}
               </span>
-              <span class="meta">{shortDate(p.date)}</span>
+              <span class="foot meta">
+                <span>{p.language}</span>
+                <span>{when(p.date)}</span>
+              </span>
             </a>
           </li>
         );
@@ -33,19 +48,40 @@ const shortDate = (d?: string | null) =>
 </Base>
 
 <style>
-  .entry {
+  .slips {
     display: grid;
-    gap: 2px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 20px;
+    margin: clamp(36px, 5vw, 56px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Each poem is a slip of paper: faint ruled lines, a kesri margin, a tilt
+     that straightens under the cursor. */
+  .slip {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 14px;
+    height: 100%;
+    padding: 26px 26px 20px 34px;
+    border-radius: var(--r-md);
     text-decoration: none;
+    background:
+      linear-gradient(90deg, transparent 18px, color-mix(in oklab, var(--kesri) 55%, transparent) 18px 19.5px, transparent 19.5px),
+      repeating-linear-gradient(180deg, transparent 0 31px, color-mix(in oklab, var(--ink) 5%, transparent) 31px 32px),
+      var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+    rotate: var(--t);
+    transition: rotate 600ms var(--spring), box-shadow 300ms ease, translate 500ms var(--spring);
   }
-  .entry .title {
-    font-size: 18px;
-    line-height: 1.35;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
-  }
-  .entry:hover .title { text-decoration-color: var(--accent); }
+  .slip:hover { rotate: 0deg; translate: 0 -4px; box-shadow: var(--shadow-3), var(--lip); }
+  .title { font-size: 22px; line-height: 1.4; color: var(--ink); text-wrap: balance; }
+  .title.pa { font-weight: 500; font-size: 22px; line-height: 1.6; }
+  .title :global(.serif) { font-size: 22px; }
+  .taste { display: grid; gap: 2px; font-size: 16px; line-height: 1.7; color: var(--ink-2); }
+  .taste.gurmukhi { font-size: 18px; line-height: 1.8; }
+  .taste.serif { font-style: italic; }
+  .taste span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
 </style>

@@ -200,6 +200,14 @@
       el.style.left = `${Math.round(x - CELL / 2)}px`;
       el.style.top = `${Math.round(y - CELL / 2)}px`;
       el.style.transform = facing < 0 ? 'scaleX(-1)' : '';
+      // The header here is an opaque floating bar, and the bird lives behind
+      // the page. Over the bar (perched on the T, mostly) it comes to the
+      // front, or all that shows is a tuft of feathers above the bar's edge.
+      const bar = document.querySelector('.site-head .bar');
+      if (bar) {
+        const r = bar.getBoundingClientRect();
+        el.toggleAttribute('data-over', x > r.left - CELL && x < r.right + CELL && y > r.top - CELL && y < r.bottom + CELL / 2);
+      }
 
       // Ground shadow. Height is faked, since a page has no ground plane and
       // the bird has no third axis: what actually reads as altitude is the
@@ -726,6 +734,9 @@
      its five seconds rather than happening behind a paragraph. */
   #phoenix[data-burning] {
     z-index: 20;
+  }
+  #phoenix[data-over] {
+    z-index: 60;
   }
 
   /*

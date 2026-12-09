@@ -2,105 +2,481 @@
 import Base from '../layouts/Base.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
-import { getPage, listPoems, listPosts } from '../lib/data';
+import { getPage, getTea, listPoems, listPosts } from '../lib/data';
+import { journey, wall } from '../lib/home';
+import Photo from '../components/Photo.astro';
+import Clip from '../components/Clip.astro';
+import TablaReel from '../components/TablaReel.astro';
+import PoemTitle from '../components/PoemTitle.astro';
 import { islands } from '../lib/islands';
 
 const home = await getPage('home');
 const data = home.data?.page;
-const posts = (await listPosts()).slice(0, 4);
-const poems = (await listPoems()).slice(0, 3);
+const allPosts = await listPosts();
+const allPoems = await listPoems();
+const posts = allPosts.slice(0, 5);
+const poems = allPoems.slice(0, 4);
+const tea = (await getTea()).data?.tea;
 
-const shortDate = (d?: string | null) =>
-  d
-    ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: '2-digit' })
-    : '';
+const short = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }) : '';
+const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
 ---
 
 <Base
   title={data?.title ?? 'Tales of Hark'}
-  description="Code, words, and quiet poems."
+  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Code, tabla, poems, and tea with strangers."
+  wide
 >
-  <TinaIsland
-    name="page"
-    wrapper={islands.page.wrapper}
-    params={{ slug: 'home' }}
-    primary
-  >
+  <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug: 'home' }} primary>
     <PageBody data={data} />
   </TinaIsland>
 
-  {posts.length > 0 && (
-    <section class="column mt-16">
-      <h2 class="section">Writing</h2>
-      <ul class="mt-4 flex flex-col gap-5">
-        {posts.map((p) => (
-          <li>
-            <a href={`/posts/${p._sys.filename}`} class="entry">
-              <span class="serif title">{p.title}</span>
-              <span class="meta">{shortDate(p.date)}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <!-- .tap sets margin-block, so spacing goes on a wrapper, not the link -->
-      <div class="mt-7">
-        <a href="/posts" class="quiet tap">all writing</a>
-      </div>
-    </section>
-  )}
+  <div class="gap"></div>
+  <TablaReel />
 
-  {poems.length > 0 && (
-    <section class="column mt-14">
-      <h2 class="section">Poems</h2>
-      <ul class="mt-4 flex flex-col gap-5">
-        {poems.map((p) => {
-          const pa = (p.language ?? '').toLowerCase() === 'punjabi';
-          return (
+  <!-- A real sequence, so the years are the markers. -->
+  <section class="wide journey" aria-labelledby="journey-title">
+    <div class="head" data-reveal>
+      <h2 id="journey-title">Amritsar to Newcastle</h2>
+      <p>By way of a pizza shop, an Amazon truck, and a sign on a wall.</p>
+    </div>
+    <ol class="ledger">
+      {journey.map((stop, i) => (
+        <li data-reveal style={`--i:${i % 3}`}>
+          <span class="year num">{stop.year}</span>
+          <article class="stop surface">
+            <div class="words">
+              <p class="place">{stop.place}</p>
+              <h3>{stop.title}</h3>
+              <p class="body">{stop.body}</p>
+            </div>
+            {stop.image && (
+              <figure class="snap" style={`--t:${i % 2 ? 3 : -3}deg`}>
+                <img src={stop.image.src} alt={stop.image.alt} width="220" height="165" loading="lazy" decoding="async" data-blur />
+              </figure>
+            )}
+            {stop.photo && (
+              <figure class="snap" style={`--t:${i % 2 ? 3 : -3}deg`}>
+                <Photo name={stop.photo} sizes="220px" />
+              </figure>
+            )}
+          </article>
+        </li>
+      ))}
+    </ol>
+    <a class="cta more" href="/about">The long version <span class="arrow" aria-hidden="true">&rarr;</span></a>
+  </section>
+
+  <section class="wide make" aria-labelledby="make-title">
+    <h2 id="make-title" data-reveal>What I make</h2>
+    <div class="bento">
+      <article class="card code" data-tilt="3" data-reveal>
+        <span class="glare" aria-hidden="true"></span>
+        <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 900px) 640px, 92vw" />
+        <div class="card-body">
+          <h3>Software</h3>
+          <p>
+            At SSW I work on
+            <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>, in C#, .NET and
+            Azure, with Playwright for tests and Flutter for mobile. I also do developer relations for TinaCMS.
+          </p>
+          <a class="cta" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">
+            Projects on GitHub <span class="arrow" aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="card video" data-tilt="4" data-reveal style="--i:1">
+        <span class="glare" aria-hidden="true"></span>
+        <Photo class="shot" name="slashnew-camera" sizes="(min-width: 900px) 420px, 92vw" />
+        <div class="card-body">
+          <h3>Videos</h3>
+          <p>I make videos with the SSW TV team.</p>
+          <a class="cta" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">
+            Watch on YouTube <span class="arrow" aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="card wordsc" data-tilt="4" data-reveal style="--i:2">
+        <span class="glare" aria-hidden="true"></span>
+        <div class="card-body">
+          <p class="verse gurmukhi" lang="pa">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
+          <h3>Words</h3>
+          <p>Posts on engineering, AI and life. Poems in Punjabi and English.</p>
+          <a class="cta" href="/poems">Read the poems <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Photos and short loops pinned to a wall. No order to them, so no numbers. -->
+  <section class="wide life" aria-labelledby="life-title">
+    <div class="head" data-reveal>
+      <h2 id="life-title">Life at SSW</h2>
+      <p>Stands, talks, pizza nights, and the odd alpaca.</p>
+    </div>
+    <ul class="wall">
+      {wall.map((item, i) => (
+        <li style={`--t:${tilts[i % tilts.length]}deg`}>
+          <figure class="polaroid">
+            <span class="tape" aria-hidden="true"></span>
+            {item.clip ? (
+              <Clip name={item.clip} />
+            ) : (
+              <Photo name={item.photo ?? 'hark-smile'} sizes="(min-width: 1100px) 22vw, (min-width: 700px) 30vw, 46vw" />
+            )}
+            <figcaption>{item.caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wide shelf">
+    {posts.length > 0 && (
+      <div class="list surface" data-reveal>
+        <div class="section-head">
+          <h2>Writing <span class="count">{allPosts.length}</span></h2>
+          <a class="cta" href="/posts">All <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
+        <ul class="rows">
+          {posts.map((p) => (
             <li>
-              <a href={`/poems/${p._sys.filename}`} class="entry">
-                <span class:list={['title', pa ? 'gurmukhi' : 'serif']}>
-                  {p.title}
-                </span>
-                <span class="meta">{shortDate(p.date)}</span>
+              <a href={`/posts/${p._sys.filename}`} class="row">
+                <span class="title">{p.title}</span>
+                <span class="meta">{short(p.date)}</span>
               </a>
             </li>
-          );
-        })}
-      </ul>
-      <div class="mt-7">
-        <a href="/poems" class="quiet tap">all poems</a>
+          ))}
+        </ul>
       </div>
-    </section>
-  )}
+    )}
+
+    {poems.length > 0 && (
+      <div class="list surface poems" data-reveal style="--i:1">
+        <div class="section-head">
+          <h2>Poems <span class="count">{allPoems.length}</span></h2>
+          <a class="cta" href="/poems">All <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
+        <ul class="rows">
+          {poems.map((p) => {
+            const pa = (p.language ?? '').toLowerCase() === 'punjabi';
+            return (
+              <li>
+                <a href={`/poems/${p._sys.filename}`} class="row">
+                  <span class:list={['title', { pa }]}><PoemTitle title={p.title} pa={pa} stack /></span>
+                  <span class="meta">{p.language}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    )}
+  </section>
+
+  <section class="wide">
+    <div class="tea" data-reveal data-loop>
+      <svg class="cup" viewBox="0 0 120 130" aria-hidden="true">
+        <path class="steam s1" d="M42 46 C 34 36, 50 30, 42 18" />
+        <path class="steam s2" d="M60 44 C 52 32, 68 26, 60 12" />
+        <path class="steam s3" d="M78 46 C 70 36, 86 30, 78 18" />
+        <path class="body" d="M22 58 H98 V84 A38 38 0 0 1 22 84 Z" />
+        <path class="handle" d="M98 66 C 118 66, 118 92, 96 92" />
+        <path class="saucer" d="M12 124 H108" />
+      </svg>
+      <div class="tea-words">
+        {tea?.quote && (
+          <blockquote>
+            <p>"{tea.quote}"</p>
+            {tea.quoteSource && <cite>{tea.quoteSource}</cite>}
+          </blockquote>
+        )}
+        <p class="offer">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
+        <a class="btn kesri" href="/tea">Book a tea <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+      <figure class="you">
+        <Photo name="hark-point" sizes="(min-width: 900px) 220px, 50vw" />
+      </figure>
+    </div>
+  </section>
 </Base>
 
 <style>
-  .section {
-    font-size: 17px;
+  .gap { height: clamp(24px, 3vw, 40px); }
+  section + section { margin-top: clamp(80px, 9vw, 128px); }
+  .journey { margin-top: clamp(80px, 9vw, 128px); }
+
+  .head { display: grid; gap: 8px; margin-bottom: clamp(28px, 4vw, 44px); }
+  .head p { margin: 0; font-size: var(--type-3); color: var(--ink-3); max-width: 32em; }
+
+  /* ── Journey ── */
+
+  .ledger {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ledger li {
+    display: grid;
+    gap: 6px 32px;
+    align-items: start;
+  }
+  @media (min-width: 800px) {
+    .ledger li { grid-template-columns: 150px minmax(0, 1fr); }
+  }
+  .year {
+    padding-top: 18px;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: var(--ink-3);
+    transition: color 400ms ease;
+  }
+  .ledger li:hover .year { color: var(--accent); }
+  .stop {
+    display: grid;
+    gap: 20px;
+    padding: clamp(20px, 3vw, 28px);
+    transition: box-shadow 300ms ease, translate 400ms var(--ease-out);
+  }
+  .ledger li:hover .stop { box-shadow: var(--shadow-2), var(--lip); translate: 0 -2px; }
+  @media (min-width: 640px) {
+    .stop:has(.snap) { grid-template-columns: minmax(0, 1fr) 200px; align-items: center; }
+  }
+  .place { margin: 0 0 6px; font-size: var(--type-1); font-weight: 500; color: var(--accent); }
+  .stop h3 { font-size: 21px; letter-spacing: -0.02em; }
+  .body { margin: 8px 0 0; font-size: var(--type-2); line-height: 1.6; color: var(--ink-2); max-width: 38em; }
+
+  /* A small print, tipped, that straightens when its card is hovered. */
+  .snap {
+    margin: 0;
+    padding: 6px 6px 18px;
+    width: min(200px, 70%);
+    border-radius: 14px;
+    background: var(--raised);
+    box-shadow: var(--shadow-2), var(--lip);
+    rotate: var(--t);
+    transition: rotate 600ms var(--spring), scale 600ms var(--spring);
+  }
+  .ledger li:hover .snap { rotate: 0deg; scale: 1.04; }
+  .snap :global(img) {
+    --pic-r: 9px;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 9px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
+  }
+  .journey .more { margin-top: 20px; }
+  @media (min-width: 800px) { .journey .more { margin-left: 182px; } }
+
+  /* ── Bento ── */
+
+  .make h2 { margin-bottom: clamp(28px, 4vw, 44px); }
+  .bento { display: grid; gap: 16px; }
+  @media (min-width: 900px) {
+    .bento {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      grid-template-rows: auto auto;
+    }
+    .code { grid-row: 1 / 3; }
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+  }
+  .card:hover { box-shadow: var(--shadow-3), var(--lip); }
+  .card :global(.shot) {
+    --pic-r: 0px;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .code :global(.shot) { aspect-ratio: 4 / 3; flex: 1; min-height: 0; }
+  .card-body { display: grid; gap: 10px; padding: clamp(20px, 2.6vw, 28px); }
+  .card h3 { font-size: 22px; letter-spacing: -0.025em; }
+  .card p { margin: 0; font-size: var(--type-2); line-height: 1.6; color: var(--ink-2); max-width: 34em; }
+  .card .cta { min-height: 36px; }
+
+  /* Software is the dark card: the harbour after dark, with a lit top edge. */
+  .code {
+    background: linear-gradient(180deg, #1b2730, var(--night));
+    color: var(--on-night);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.12), var(--shadow-2);
+  }
+  .code p { color: color-mix(in oklab, var(--on-night) 78%, transparent); }
+  .code .cta { color: var(--on-night); }
+  .code .cta :global(.arrow),
+  .code .cta .arrow { color: var(--kesri); }
+  .code :global(.link) { text-decoration-color: rgb(255 255 255 / 0.4); }
+  .code :global(.link:hover) { color: var(--kesri); }
+
+  .wordsc { background: linear-gradient(160deg, var(--kesri-soft), var(--raised) 70%); }
+  .verse {
+    margin: 0 0 18px !important;
+    font-size: clamp(28px, 3vw, 36px) !important;
+    font-weight: 500;
+    line-height: 1.5 !important;
+    color: var(--ink) !important;
+  }
+
+  /* ── The wall ── */
+
+  /* Flex, not grid, so a short last row sits in the middle, not hard left. */
+  .wall {
+    --cols: 2;
+    --gx: clamp(14px, 2.4vw, 28px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(18px, 3vw, 34px) var(--gx);
+    margin: 0;
+    padding: 8px 0 0;
+    list-style: none;
+  }
+  @media (min-width: 700px) { .wall { --cols: 3; } }
+  @media (min-width: 1000px) { .wall { --cols: 5; } }
+  .wall li { flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gx)) / var(--cols)); position: relative; rotate: var(--t); transition: rotate 600ms var(--spring), scale 600ms var(--spring); }
+  .wall li:nth-child(3n + 2) { translate: 0 14px; }
+  .wall li:hover { rotate: 0deg; scale: 1.05; z-index: 3; }
+  .polaroid {
+    position: relative;
+    margin: 0;
+    padding: 8px 8px 0;
+    border-radius: 6px;
+    background: var(--raised);
+    box-shadow: var(--shadow-2), var(--lip);
+    transition: box-shadow 300ms ease;
+  }
+  :global(.dark) .polaroid { background: #222225; }
+  .wall li:hover .polaroid { box-shadow: var(--shadow-3), var(--lip); }
+  .polaroid :global(:is(img, video)) {
+    --pic-r: 3px;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 3px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
+    background: var(--sunken);
+  }
+  .polaroid figcaption {
+    padding: 10px 4px 12px;
+    font-family: var(--font-serif);
+    font-size: 14.5px;
+    font-style: italic;
+    line-height: 1.35;
     color: var(--ink-2);
   }
+  /* A strip of translucent tape at the top. */
+  .tape {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    z-index: 1;
+    width: 64px;
+    height: 20px;
+    translate: -50% 0;
+    rotate: calc(var(--t) * -1.5);
+    background: color-mix(in oklab, var(--kesri) 30%, rgb(255 255 255 / 0.6));
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    clip-path: polygon(3% 0, 97% 4%, 100% 100%, 0 96%);
+    opacity: 0.85;
+  }
 
-  .entry {
+  /* ── Writing and poems ── */
+
+  .shelf { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .shelf { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+  .list { padding: clamp(20px, 2.6vw, 28px) clamp(20px, 2.6vw, 28px) 12px; }
+  .list .section-head { margin-bottom: 6px; }
+  .list .section-head h2 { font-size: 24px; }
+  .list .row { margin-inline: -12px; padding-inline: 12px; }
+  .list .row .title.pa { font-size: 19px; font-weight: 500; }
+  .list .row .title :global(.serif) { font-weight: 400; }
+
+  /* ── Tea ── */
+
+  .tea {
+    position: relative;
     display: grid;
-    gap: 2px;
-    text-decoration: none;
+    gap: 32px;
+    align-items: center;
+    padding: clamp(28px, 5vw, 56px);
+    border: 1px solid transparent;
+    border-radius: 32px;
+    background:
+      radial-gradient(120% 140% at 0% 0%, var(--kesri-soft), var(--raised) 55%) padding-box,
+      linear-gradient(140deg, color-mix(in oklab, var(--kesri) 70%, transparent), var(--hair) 40%, var(--hair) 70%, color-mix(in oklab, var(--kesri) 40%, transparent)) border-box;
+    box-shadow: var(--shadow-2), var(--lip);
   }
-  .entry .title {
-    font-size: 18px;
-    line-height: 1.35;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
+  @media (min-width: 900px) {
+    .tea { grid-template-columns: 120px minmax(0, 1fr) 220px; gap: 48px; }
+    .cup { width: 100%; }
   }
-  .entry:hover .title { text-decoration-color: var(--accent); }
-
-  .quiet {
-    font-size: 14px;
-    color: var(--ink-3);
-    text-decoration: none;
-    transition: color 0.15s ease;
+  .cup { width: min(120px, 34%); overflow: visible; }
+  .cup path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .cup .body { fill: var(--raised); }
+  .cup .steam { stroke: var(--kesri); stroke-width: 3; animation: steam 3.6s ease-in-out infinite; }
+  .cup .s2 { animation-delay: 0.9s; }
+  .cup .s3 { animation-delay: 1.8s; }
+  @keyframes steam {
+    0% { opacity: 0; translate: 0 6px; }
+    40% { opacity: 1; }
+    100% { opacity: 0; translate: 0 -10px; }
   }
-  .quiet:hover { color: var(--accent); }
+  blockquote { margin: 0; }
+  blockquote p {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(22px, 2.6vw, 30px);
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  cite { display: block; margin-top: 10px; font-style: normal; font-size: var(--type-1); color: var(--ink-3); }
+  .offer { margin: 18px 0 22px; font-size: var(--type-3); color: var(--ink-2); }
+  .you {
+    margin: 0;
+    padding: 6px;
+    border-radius: 24px;
+    background: var(--raised);
+    box-shadow: var(--shadow-2), var(--lip);
+    rotate: 3deg;
+    width: min(220px, 60%);
+    transition: rotate 600ms var(--spring);
+  }
+  .you:hover { rotate: -1deg; }
+  .you :global(img) {
+    --pic-r: 18px;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 18px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
+  }
+  @media (max-width: 899px) { .you { justify-self: end; margin-top: -8px; } }
 </style>

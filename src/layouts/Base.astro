@@ -120,6 +120,57 @@ const config = (await getGlobal()).data?.global ?? null;
       }
       document.addEventListener('astro:page-load', playVisible);
 
+      /*
+        Blur-up: a [data-blur] photo is drawn soft until its bytes are in, then
+        settles. A photo already in the cache is marked at once, so it never
+        flashes soft on a return visit.
+      */
+      function sharpen() {
+        document.querySelectorAll<HTMLImageElement>('img[data-blur]:not(.is-sharp)').forEach((img) => {
+          const done = () => img.classList.add('is-sharp');
+          if (img.complete && img.naturalWidth) return done();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        });
+      }
+      document.addEventListener('astro:page-load', sharpen);
+
+      /*
+        Tilt: a [data-tilt] card leans a few degrees toward the pointer, and a
+        soft light follows it across the surface (--gx, --gy). Mouse only, and
+        never with reduced motion.
+      */
+      const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+      document.addEventListener(
+        'pointermove',
+        (e) => {
+          if (still.matches || !fine.matches) return;
+          const card = (e.target as Element | null)?.closest<HTMLElement>('[data-tilt]');
+          if (!card) return;
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width;
+          const py = (e.clientY - r.top) / r.height;
+          const max = Number(card.dataset.tilt) || 4;
+          card.style.setProperty('--rx', ((0.5 - py) * max).toFixed(2) + 'deg');
+          card.style.setProperty('--ry', ((px - 0.5) * max).toFixed(2) + 'deg');
+          card.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+          card.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+          card.classList.add('is-tilting');
+        },
+        { passive: true },
+      );
+      document.addEventListener(
+        'pointerout',
+        (e) => {
+          const card = (e.target as Element | null)?.closest<HTMLElement>('[data-tilt]');
+          if (!card || card.contains(e.relatedTarget as Node | null)) return;
+          card.style.removeProperty('--rx');
+          card.style.removeProperty('--ry');
+          card.classList.remove('is-tilting');
+        },
+        { passive: true },
+      );
+
       const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
       let held: HTMLElement | null = null;
 

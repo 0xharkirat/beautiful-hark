@@ -2,41 +2,67 @@
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
 import { listPosts } from '../../lib/data';
+import { minutes, plain } from '../../lib/text';
 
 const posts = await listPosts();
+// biome-ignore lint/suspicious/noExplicitAny: excerpt and _body are rich text.
+const rich = (p: unknown, key: string) => (p as Record<string, any>)[key];
+const [latest, ...rest] = posts;
 
-// listPosts() is already newest-first, so the groups come out in order.
+// listPosts() is newest first, so the groups come out in order.
 const byYear = new Map<string, typeof posts>();
-for (const p of posts) {
+for (const p of rest) {
   const year = p.date ? String(new Date(p.date).getFullYear()) : 'Undated';
   const bucket = byYear.get(year) ?? [];
   bucket.push(p);
   byYear.set(year, bucket);
 }
 
-const shortDate = (d?: string | null) =>
-  d
-    ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: '2-digit' })
-    : '';
+const tags = new Map<string, number>();
+for (const p of posts) for (const t of p.tags ?? []) if (t?.tag?.name) tags.set(t.tag.name, (tags.get(t.tag.name) ?? 0) + 1);
+const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+
+const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '');
+const full = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+const latestExcerpt = latest ? plain(rich(latest, 'excerpt')) : '';
 ---
 
-<Base title="Writing" description="Essays, engineering notes, and small dispatches.">
+<Base title="Writing" description="Posts by Hark Singh on engineering, AI, Azure and life.">
   <div class="wide">
-    <header class="masthead">
-      <h1 class="display">Writing</h1>
-      <Photo name="ssw-tv-talk" sizes="260px" eager />
+    <header class="page-head">
+      <div>
+        <h1>Writing <span class="count">{posts.length}</span></h1>
+        <p class="lede">Engineering notes, AI experiments, Azure for dummies, and the odd post about life.</p>
+      </div>
+      <figure class="tile-photo"><Photo name="ssw-tv-talk" sizes="168px" eager /></figure>
     </header>
+
+    <nav class="tags" aria-label="Tags">
+      {[...tags.entries()].sort((a, b) => b[1] - a[1]).map(([name, n]) => (
+        <a class="chip" href={`/tags/${slug(name)}`}>{name} <span class="n">{n}</span></a>
+      ))}
+    </nav>
+
+    {latest && (
+      <a class="latest" href={`/posts/${latest._sys.filename}`} data-tilt="2">
+        <span class="glare" aria-hidden="true"></span>
+        <span class="label">Latest</span>
+        <span class="l-title">{latest.title}</span>
+        {latestExcerpt && <span class="l-ex">{latestExcerpt.slice(0, 220)}{latestExcerpt.length > 220 ? '...' : ''}</span>}
+        <span class="meta">{full(latest.date)} · {minutes(rich(latest, '_body'))} min read</span>
+      </a>
+    )}
 
     <div class="years">
       {[...byYear.entries()].map(([year, group]) => (
         <section data-reveal>
-          <h2 class="year">{year}</h2>
+          <h2 class="year num">{year}</h2>
           <ul class="rows">
             {group.map((p) => (
               <li>
                 <a href={`/posts/${p._sys.filename}`} class="row">
-                  <span class="serif title">{p.title}</span>
-                  <span class="meta">{shortDate(p.date)}</span>
+                  <span class="title">{p.title}</span>
+                  <span class="meta">{day(p.date)} <span class="sep">·</span> {minutes(rich(p, '_body'))} min</span>
                 </a>
               </li>
             ))}
@@ -48,33 +74,42 @@ const shortDate = (d?: string | null) =>
 </Base>
 
 <style>
-  /* From 900px the year stands in a left rail and stays in view while its
-     posts scroll past, so the list uses the frame and not one narrow strip. */
-  .years {
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+
+  .latest {
+    position: relative;
     display: grid;
-    gap: clamp(40px, 6vw, 72px);
-    margin-top: clamp(32px, 5vw, 64px);
+    gap: 10px;
+    margin-top: 36px;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: var(--r-lg);
+    text-decoration: none;
+    overflow: hidden;
+    background: radial-gradient(120% 120% at 100% 0%, var(--kesri-soft), var(--raised) 60%);
+    box-shadow: var(--shadow-2), var(--lip);
   }
+  .latest:hover { box-shadow: var(--shadow-3), var(--lip); }
+  .label { font-size: var(--type-1); font-weight: 600; color: var(--accent); }
+  .l-title {
+    max-width: 22em;
+    font-size: clamp(26px, 3.6vw, 40px);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .l-ex { max-width: 40em; font-size: var(--type-3); line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
+
+  .years { display: grid; gap: clamp(40px, 6vw, 64px); margin-top: clamp(48px, 7vw, 80px); }
   .year {
-    margin-bottom: 14px;
-    font-size: clamp(32px, 4vw, 52px);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1;
+    margin-bottom: 8px;
+    font-size: clamp(28px, 3.4vw, 40px);
+    letter-spacing: -0.04em;
     color: var(--ink-3);
-    font-variant-numeric: lining-nums;
   }
+  .sep { color: var(--rule); }
   @media (min-width: 900px) {
-    section {
-      display: grid;
-      grid-template-columns: minmax(160px, 1fr) 3fr;
-      gap: 0 48px;
-      align-items: start;
-    }
-    .year {
-      position: sticky;
-      top: 28px;
-      margin: 14px 0 0;
-    }
+    section { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 48px; align-items: start; }
+    .year { position: sticky; top: 100px; margin: 12px 0 0; }
   }
 </style>

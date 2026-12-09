@@ -6,159 +6,126 @@ import { getPage, getTea, listPoems, listPosts } from '../lib/data';
 import { journey, wall } from '../lib/home';
 import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
+import TablaReel from '../components/TablaReel.astro';
 import { islands } from '../lib/islands';
 
 const home = await getPage('home');
 const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();
-const posts = allPosts.slice(0, 4);
-const poems = allPoems.slice(0, 3);
+const posts = allPosts.slice(0, 5);
+const poems = allPoems.slice(0, 4);
 const tea = (await getTea()).data?.tea;
 
-const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '');
+const short = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }) : '';
+const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
 ---
 
 <Base
   title={data?.title ?? 'Tales of Hark'}
-  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Code, words, and quiet poems."
+  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Code, tabla, poems, and tea with strangers."
   wide
 >
-  <TinaIsland
-    name="page"
-    wrapper={islands.page.wrapper}
-    params={{ slug: 'home' }}
-    primary
-  >
+  <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug: 'home' }} primary>
     <PageBody data={data} />
   </TinaIsland>
 
-  <!-- Who this is, in 1 look: a face, 1 line, 2 ways on. -->
-  <section class="wide hello">
-    <figure class="face" data-reveal>
-      <Photo name="hark-laugh" sizes="(min-width: 900px) 30vw, 70vw" eager />
-    </figure>
-    <div class="hi" data-reveal>
-      <h2>Hi, I'm Hark.</h2>
-      <p>Software engineer at SSW in Newcastle. I play tabla, write poems, and make videos.</p>
-      <ul class="strip" aria-label="A few photos of Hark">
-        <li><Photo name="slashnew-wall" sizes="220px" /></li>
-        <li><Photo name="ssw-tv-talk" sizes="220px" /></li>
-        <li><Photo name="hark-backend-door" sizes="220px" /></li>
-      </ul>
+  <div class="gap"></div>
+  <TablaReel />
+
+  <!-- A real sequence, so the years are the markers. -->
+  <section class="wide journey" aria-labelledby="journey-title">
+    <div class="head" data-reveal>
+      <h2 id="journey-title">Amritsar to Newcastle</h2>
+      <p>By way of a pizza shop, an Amazon truck, and a sign on a wall.</p>
     </div>
-  </section>
-
-  <!-- The harbour after dark, edge to edge. The years are the markers because
-       this is a real sequence. -->
-  <section class="journey" data-journey>
-    <div class="wide">
-      <h2 data-reveal>
-        Amritsar to Newcastle,
-        <span class="h-sub">by way of a pizza shop and an Amazon truck.</span>
-      </h2>
-
-      <div class="trail">
-      <span class="thread" aria-hidden="true"></span>
-      <ol>
-        {journey.map((stop, i) => (
-          <li data-reveal>
-            <span class="year serif">{stop.year}</span>
-            <div class="stop">
-              {(i === 0 || journey[i - 1].place !== stop.place) && (
-                <span class="place">{stop.place}</span>
-              )}
+    <ol class="ledger">
+      {journey.map((stop, i) => (
+        <li data-reveal style={`--i:${i % 3}`}>
+          <span class="year num">{stop.year}</span>
+          <article class="stop surface">
+            <div class="words">
+              <p class="place">{stop.place}</p>
               <h3>{stop.title}</h3>
-              <p>{stop.body}</p>
+              <p class="body">{stop.body}</p>
             </div>
             {stop.image && (
-              <img
-                class="snap"
-                src={stop.image.src}
-                alt={stop.image.alt}
-                width="220"
-                height="165"
-                loading="lazy"
-                decoding="async"
-              />
+              <figure class="snap" style={`--t:${i % 2 ? 3 : -3}deg`}>
+                <img src={stop.image.src} alt={stop.image.alt} width="220" height="165" loading="lazy" decoding="async" data-blur />
+              </figure>
             )}
-            {stop.photo && <Photo class="snap" name={stop.photo} sizes="220px" />}
-          </li>
-        ))}
-      </ol>
-      </div>
-
-      <div class="after" data-reveal>
-        <a class="btn" href="/about">The long version</a>
-      </div>
-    </div>
+            {stop.photo && (
+              <figure class="snap" style={`--t:${i % 2 ? 3 : -3}deg`}>
+                <Photo name={stop.photo} sizes="220px" />
+              </figure>
+            )}
+          </article>
+        </li>
+      ))}
+    </ol>
+    <a class="cta more" href="/about">The long version <span class="arrow" aria-hidden="true">&rarr;</span></a>
   </section>
 
-  <section class="wide craft">
-    <h2 data-reveal>Things I make</h2>
-
-    <div class="bench">
-      <article class="tile code" data-reveal style="--i:0">
-        <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 720px) 60vw, 92vw" />
-        <h3>Software</h3>
-        <p>
-          At SSW I work on
-          <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>.
-        </p>
-        <ul class="stack" aria-label="What I work with">
-          {['C#', '.NET', 'Azure', 'Playwright', 'Flutter'].map((t) => <li>{t}</li>)}
-        </ul>
-        <a class="more" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">See the projects on GitHub</a>
-      </article>
-
-      <article class="tile video" data-reveal style="--i:1">
-        <Photo class="shot" name="slashnew-camera" sizes="(min-width: 720px) 32vw, 92vw" />
-        <h3>Videos</h3>
-        <p>
-          I make videos with the SSW TV team, and I do developer relations for
-          TinaCMS.
-        </p>
-        <a class="more" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
-      </article>
-
-      <article class="tile words" data-reveal style="--i:2">
-        <Photo class="shot" name="hark-listen" sizes="(min-width: 720px) 32vw, 92vw" />
-        <h3>Words</h3>
-        <p>Posts on engineering, and poems in Punjabi and English.</p>
-        <p class="verse gurmukhi" lang="pa" aria-hidden="true">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
-        <a class="more" href="/poems">Read the poems</a>
-      </article>
-
-      <article class="tile tabla" data-reveal style="--i:3">
-        <div class="shot reel">
-          <Clip name="tabla" />
-          <button type="button" class="sound" data-sound aria-pressed="false">Sound on</button>
+  <section class="wide make" aria-labelledby="make-title">
+    <h2 id="make-title" data-reveal>What I make</h2>
+    <div class="bento">
+      <article class="card code" data-tilt="3" data-reveal>
+        <span class="glare" aria-hidden="true"></span>
+        <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 900px) 640px, 92vw" />
+        <div class="card-body">
+          <h3>Software</h3>
+          <p>
+            At SSW I work on
+            <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>, in C#, .NET and
+            Azure, with Playwright for tests and Flutter for mobile.
+          </p>
+          <a class="cta" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">
+            Projects on GitHub <span class="arrow" aria-hidden="true">&nearr;</span>
+          </a>
         </div>
-        <h3>Tabla</h3>
-        <p>
-          I play at the Newcastle Gurdwara on Saturdays and Sundays. Tap the
-          drums.
-        </p>
-        <div class="drums">
-          <button type="button" class="drum bayan" data-drum="bayan" aria-label="Play the bayan, the low drum">
-            <span class="skin"><span class="syahi"></span></span>
-          </button>
-          <button type="button" class="drum dayan" data-drum="dayan" aria-label="Play the dayan, the high drum">
-            <span class="skin"><span class="syahi"></span></span>
-          </button>
+      </article>
+
+      <article class="card video" data-tilt="4" data-reveal style="--i:1">
+        <span class="glare" aria-hidden="true"></span>
+        <Photo class="shot" name="slashnew-camera" sizes="(min-width: 900px) 420px, 92vw" />
+        <div class="card-body">
+          <h3>Videos</h3>
+          <p>With the SSW TV team, and developer relations for TinaCMS.</p>
+          <a class="cta" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">
+            Watch on YouTube <span class="arrow" aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="card wordsc" data-tilt="4" data-reveal style="--i:2">
+        <span class="glare" aria-hidden="true"></span>
+        <div class="card-body">
+          <p class="verse gurmukhi" lang="pa">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
+          <h3>Words</h3>
+          <p>Posts on engineering, AI and life. Poems in Punjabi, Hindi and English.</p>
+          <a class="cta" href="/poems">Read the poems <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
       </article>
     </div>
   </section>
 
-  <!-- Photos and short loops, no order to them, so no numbers. -->
-  <section class="wide life">
-    <h2 data-reveal>Life at SSW</h2>
+  <!-- Photos and short loops pinned to a wall. No order to them, so no numbers. -->
+  <section class="wide life" aria-labelledby="life-title">
+    <div class="head" data-reveal>
+      <h2 id="life-title">Life at SSW</h2>
+      <p>Stands, talks, pizza nights, and the odd alpaca.</p>
+    </div>
     <ul class="wall">
       {wall.map((item, i) => (
-        <li data-reveal style={`--i:${i % 4}`}>
-          <figure>
-            {item.clip ? <Clip name={item.clip} /> : <Photo name={item.photo!} sizes="(min-width: 1100px) 24vw, (min-width: 700px) 32vw, 46vw" />}
+        <li style={`--t:${tilts[i % tilts.length]}deg`}>
+          <figure class="polaroid">
+            <span class="tape" aria-hidden="true"></span>
+            {item.clip ? (
+              <Clip name={item.clip} />
+            ) : (
+              <Photo name={item.photo ?? 'hark-smile'} sizes="(min-width: 1100px) 22vw, (min-width: 700px) 30vw, 46vw" />
+            )}
             <figcaption>{item.caption}</figcaption>
           </figure>
         </li>
@@ -168,17 +135,17 @@ const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '')
 
   <section class="wide shelf">
     {posts.length > 0 && (
-      <div class="writing">
-        <div class="section-head" data-reveal>
-          <h2>Writing <span class="kicker">{allPosts.length}</span></h2>
-          <a href="/posts">All writing</a>
+      <div class="list surface" data-reveal>
+        <div class="section-head">
+          <h2>Writing <span class="count">{allPosts.length}</span></h2>
+          <a class="cta" href="/posts">All <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
-        <ul class="index">
-          {posts.map((p, i) => (
-            <li data-reveal style={`--i:${i}`}>
-              <a href={`/posts/${p._sys.filename}`}>
+        <ul class="rows">
+          {posts.map((p) => (
+            <li>
+              <a href={`/posts/${p._sys.filename}`} class="row">
                 <span class="title">{p.title}</span>
-                <span class="kicker">{year(p.date)}</span>
+                <span class="meta">{short(p.date)}</span>
               </a>
             </li>
           ))}
@@ -187,21 +154,19 @@ const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '')
     )}
 
     {poems.length > 0 && (
-      <div class="poems">
-        <div class="section-head" data-reveal>
-          <h2>Poems <span class="kicker">{allPoems.length}</span></h2>
-          <a href="/poems">All poems</a>
+      <div class="list surface poems" data-reveal style="--i:1">
+        <div class="section-head">
+          <h2>Poems <span class="count">{allPoems.length}</span></h2>
+          <a class="cta" href="/poems">All <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
-        <ul class="index">
-          {poems.map((p, i) => {
+        <ul class="rows">
+          {poems.map((p) => {
             const pa = (p.language ?? '').toLowerCase() === 'punjabi';
             return (
-              <li data-reveal style={`--i:${i}`}>
-                <a href={`/poems/${p._sys.filename}`}>
-                  <span class:list={['title', { gurmukhi: pa }]}>
-                    {p.title}
-                  </span>
-                  <span class="kicker">{year(p.date)}</span>
+              <li>
+                <a href={`/poems/${p._sys.filename}`} class="row">
+                  <span class:list={['title', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>{p.title}</span>
+                  <span class="meta">{p.language}</span>
                 </a>
               </li>
             );
@@ -221,626 +186,290 @@ const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '')
         <path class="handle" d="M98 66 C 118 66, 118 92, 96 92" />
         <path class="saucer" d="M12 124 H108" />
       </svg>
-      <div>
+      <div class="tea-words">
         {tea?.quote && (
           <blockquote>
-            <p>{tea.quote}</p>
+            <p>"{tea.quote}"</p>
             {tea.quoteSource && <cite>{tea.quoteSource}</cite>}
           </blockquote>
         )}
         <p class="offer">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
-        <a class="btn" href="/tea">Book a tea</a>
+        <a class="btn kesri" href="/tea">Book a tea <span class="arrow" aria-hidden="true">&rarr;</span></a>
       </div>
-      <Photo class="you" name="hark-point" sizes="(min-width: 720px) 240px, 50vw" />
+      <figure class="you">
+        <Photo name="hark-point" sizes="(min-width: 900px) 220px, 50vw" />
+      </figure>
     </div>
   </section>
 </Base>
 
-<script>
-  /*
-    The gold thread in the journey fills as the reader scrolls through it.
-    One rAF-throttled scroll listener, attached only while the section is on
-    screen.
-  */
-  function wireJourney() {
-    const el = document.querySelector<HTMLElement>('[data-journey] .trail');
-    if (!el) return;
-    let raf = 0;
-    const tick = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const p = (window.innerHeight * 0.62 - r.top) / r.height;
-      el.style.setProperty('--p', Math.min(1, Math.max(0, p)).toFixed(3));
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) { window.addEventListener('scroll', on, { passive: true }); on(); }
-        else window.removeEventListener('scroll', on);
-      }
-    }).observe(el);
-    tick();
-  }
-
-  /*
-    The tabla is two synthesised strokes, so there is no audio file to load.
-    The bayan is a low sine that falls in pitch. The dayan is a tuned sine with
-    one overtone and a short ring. The context is made on the first tap,
-    because a browser refuses to start audio without a gesture.
-  */
-  let ctx: AudioContext | null = null;
-
-  function strike(kind: string) {
-    ctx ??= new AudioContext();
-    void ctx.resume();
-    const t = ctx.currentTime;
-    const out = ctx.createGain();
-    out.connect(ctx.destination);
-
-    const voice = (from: number, to: number, level: number, ring: number) => {
-      const osc = ctx!.createOscillator();
-      const gain = ctx!.createGain();
-      osc.frequency.setValueAtTime(from, t);
-      osc.frequency.exponentialRampToValueAtTime(to, t + ring * 0.6);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(level, t + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + ring);
-      osc.connect(gain).connect(out);
-      osc.start(t);
-      osc.stop(t + ring + 0.05);
-    };
-
-    if (kind === 'bayan') {
-      voice(150, 68, 0.9, 0.7);
-      voice(300, 120, 0.2, 0.2);
-    } else {
-      voice(392, 386, 0.5, 0.45);
-      voice(784, 776, 0.22, 0.28);
-      voice(1568, 1500, 0.08, 0.09);
-    }
-  }
-
-  function wireTabla() {
-    document.querySelectorAll<HTMLButtonElement>('[data-drum]').forEach((drum) => {
-      if (drum.dataset.bound) return;
-      drum.dataset.bound = '1';
-      // pointerdown, not click: a drum that sounds on release feels late.
-      // Keyboard still arrives as click, with detail 0.
-      drum.addEventListener('pointerdown', () => hit(drum));
-      drum.addEventListener('click', (e) => { if (e.detail === 0) hit(drum); });
-    });
-  }
-
-  function hit(drum: HTMLButtonElement) {
-    strike(drum.dataset.drum ?? 'dayan');
-    drum.classList.remove('hit');
-    // Reading a layout value restarts the ripple when taps come fast.
-    void drum.offsetWidth;
-    drum.classList.add('hit');
-  }
-
-  /* The tabla clip starts silent. The button turns its sound on and off. */
-  function wireSound() {
-    document.querySelectorAll<HTMLButtonElement>('[data-sound]').forEach((btn) => {
-      if (btn.dataset.bound) return;
-      btn.dataset.bound = '1';
-      const video = btn.parentElement?.querySelector('video');
-      if (!video) return;
-      btn.addEventListener('click', () => {
-        video.muted = !video.muted;
-        if (!video.muted) void video.play().catch(() => {});
-        btn.setAttribute('aria-pressed', String(!video.muted));
-        btn.textContent = video.muted ? 'Sound on' : 'Sound off';
-      });
-    });
-  }
-
-  document.addEventListener('astro:page-load', () => {
-    wireJourney();
-    wireTabla();
-    wireSound();
-  });
-</script>
-
 <style>
-  h2 {
-    font-size: clamp(34px, 5vw, 60px);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.02;
-  }
+  .gap { height: clamp(88px, 12vw, 160px); }
+  section + section { margin-top: clamp(96px, 12vw, 168px); }
+  .journey { margin-top: clamp(96px, 12vw, 168px); }
 
-  section { margin-top: clamp(72px, 10vw, 136px); }
-
-  /* ── Hello ── */
-
-  .hello {
-    display: grid;
-    gap: clamp(28px, 5vw, 72px);
-    align-items: center;
-  }
-  .face {
-    margin: 0;
-    width: min(70%, 380px);
-    rotate: -2deg;
-  }
-  .face :global(img) {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    object-position: 50% 12%;
-    border-radius: var(--corner);
-  }
-  .hi p {
-    margin: 18px 0 0;
-    max-width: 24em;
-    font-family: var(--font-serif);
-    font-size: clamp(20px, 2.2vw, 26px);
-    line-height: 1.4;
-    color: var(--ink-2);
-  }
-  .strip {
-    display: flex;
-    gap: 12px;
-    margin: 28px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .strip li { flex: 1 1 0; max-width: 200px; }
-  .strip :global(img) {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: var(--corner);
-  }
-  .strip li:nth-child(2) { translate: 0 10px; }
-  @media (min-width: 900px) {
-    .hello { grid-template-columns: 5fr 7fr; }
-    .face { width: min(100%, 420px); justify-self: center; }
-  }
+  .head { display: grid; gap: 8px; margin-bottom: clamp(28px, 4vw, 44px); }
+  .head p { margin: 0; font-size: var(--type-3); color: var(--ink-3); max-width: 32em; }
 
   /* ── Journey ── */
 
-  .journey {
-    padding-block: clamp(64px, 9vw, 120px);
-    background: var(--night);
-    color: var(--on-night);
-  }
-  .h-sub {
-    display: block;
-    margin-top: 10px;
-    font-size: 0.5em;
-    font-style: italic;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
-    color: color-mix(in oklab, var(--on-night) 62%, transparent);
-  }
-
-  .trail {
-    --p: 0;
-    position: relative;
-    margin-top: clamp(40px, 6vw, 72px);
-  }
-  .journey ol {
+  .ledger {
     display: grid;
-    gap: clamp(36px, 5vw, 60px);
+    gap: 14px;
     margin: 0;
-    padding: 0 0 0 28px;
+    padding: 0;
     list-style: none;
   }
-  /* The thread: a faint rail, and a gold fill on top that grows with --p. */
-  .thread {
-    position: absolute;
-    left: 5px;
-    top: 14px;
-    bottom: 14px;
-    width: 2px;
-    background: color-mix(in oklab, var(--on-night) 16%, transparent);
-  }
-  .thread::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(var(--gold), #58b7cb);
-    transform-origin: 50% 0;
-    scale: 1 var(--p);
-  }
-
-  .journey li {
-    position: relative;
+  .ledger li {
     display: grid;
-    gap: 6px 40px;
+    gap: 6px 32px;
     align-items: start;
   }
-  /* The knot on the thread for each stop. */
-  .journey li::before {
-    content: '';
-    position: absolute;
-    left: -28px;
-    top: 14px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--night);
-    box-shadow: inset 0 0 0 2px var(--gold);
-    transition: background-color 400ms ease 200ms, scale 500ms var(--ease-out) 200ms;
-  }
-  .journey li.in::before {
-    background: var(--gold);
-    scale: 1.15;
-  }
-
-  .year {
-    font-size: clamp(40px, 6vw, 76px);
-    font-weight: 500;
-    line-height: 0.95;
-    letter-spacing: -0.04em;
-    color: var(--gold);
-    font-variant-numeric: lining-nums;
-  }
-  .place {
-    display: inline-block;
-    margin-bottom: 8px;
-    font-family: var(--font-mono);
-    font-size: var(--type-1);
-    color: color-mix(in oklab, var(--on-night) 70%, transparent);
-  }
-  .stop h3 {
-    font-size: clamp(22px, 2.6vw, 30px);
-    font-weight: 500;
-  }
-  .stop p {
-    margin: 8px 0 0;
-    max-width: 34em;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.6;
-    color: color-mix(in oklab, var(--on-night) 78%, transparent);
-  }
-
-  /* A print with a white border, tipped. Odd and even tip opposite ways. */
-  .snap {
-    width: 200px;
-    height: auto;
-    margin-top: 10px;
-    padding: 6px 6px 22px;
-    background: #fbf8f1;
-    border-radius: var(--corner);
-    rotate: -3deg;
-    transition: rotate 500ms var(--ease-out), scale 500ms var(--ease-out);
-  }
-  li:nth-child(odd) .snap { rotate: 3deg; }
-  .snap:hover { rotate: 0deg; scale: 1.05; }
-
-  .after { margin-top: clamp(40px, 6vw, 64px); padding-left: 28px; }
-  .journey .btn { background: var(--gold); color: #1b1405; }
-  .journey .btn:hover { background: var(--on-night); }
-
   @media (min-width: 800px) {
-    .journey ol { padding-left: 0; }
-    .thread { left: 205px; }
-    .journey li { grid-template-columns: 160px 1fr auto; }
-    .journey li::before { left: 200px; top: 22px; }
-    .year { text-align: right; }
-    .stop { padding-left: 80px; }
-    .snap { margin-top: 0; }
-    .after { padding-left: 280px; }
+    .ledger li { grid-template-columns: 150px minmax(0, 1fr); }
   }
-
-  /* ── Craft ── */
-
-  .bench {
+  .year {
+    padding-top: 18px;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: var(--ink-3);
+    transition: color 400ms ease;
+  }
+  .ledger li:hover .year { color: var(--accent); }
+  .stop {
     display: grid;
-    gap: 16px;
-    margin-top: clamp(28px, 4vw, 48px);
+    gap: 20px;
+    padding: clamp(20px, 3vw, 28px);
+    transition: box-shadow 300ms ease, translate 400ms var(--ease-out);
   }
-  .tile {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: clamp(22px, 3vw, 34px);
-    border-radius: var(--corner);
-    overflow: hidden;
-    background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--rule);
+  .ledger li:hover .stop { box-shadow: var(--shadow-2), var(--lip); translate: 0 -2px; }
+  @media (min-width: 640px) {
+    .stop:has(.snap) { grid-template-columns: minmax(0, 1fr) 200px; align-items: center; }
   }
-  .tile h3 { font-size: 26px; font-weight: 500; }
-  /* The photo runs to the edges of the tile, above the words. */
-  .tile :global(.shot) {
-    display: block;
-    width: calc(100% + 2 * clamp(22px, 3vw, 34px));
-    max-width: none;
-    height: auto;
-    margin: calc(-1 * clamp(22px, 3vw, 34px)) calc(-1 * clamp(22px, 3vw, 34px)) 8px;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-  }
-  .code :global(.shot) { aspect-ratio: 2 / 1; object-position: 50% 35%; }
-  .words :global(.shot) { object-position: 50% 18%; }
-  .reel { position: relative; overflow: hidden; }
-  .reel :global(video) { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .sound {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    padding: 6px 14px;
-    border: 0;
-    border-radius: var(--corner);
-    font: inherit;
-    font-size: 13px;
-    color: #fff;
-    background: rgba(8, 14, 20, 0.62);
-    backdrop-filter: blur(6px);
-    cursor: pointer;
-  }
-  .sound[aria-pressed='true'] { background: var(--accent); }
-  .tile p {
+  .place { margin: 0 0 6px; font-size: var(--type-1); font-weight: 500; color: var(--accent); }
+  .stop h3 { font-size: 21px; letter-spacing: -0.02em; }
+  .body { margin: 8px 0 0; font-size: var(--type-2); line-height: 1.6; color: var(--ink-2); max-width: 38em; }
+
+  /* A small print, tipped, that straightens when its card is hovered. */
+  .snap {
     margin: 0;
-    max-width: 30em;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.55;
-  }
-  .more {
-    margin-top: auto;
-    padding-top: 10px;
-    align-self: start;
-    font-size: 15px;
-    font-weight: 500;
-    text-decoration: none;
-    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 1.5px;
-    transition: background-size 320ms var(--ease-out);
-  }
-  /* The line pulls back to the left and the eye follows it to the word. */
-  .more:hover { background-size: 28px 1.5px; }
-
-  .code { background: var(--night); color: var(--on-night); box-shadow: none; }
-  .stack {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin: 4px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .stack li {
-    font-family: var(--font-mono);
-    font-size: var(--type-1);
-    color: color-mix(in oklab, var(--on-night) 70%, transparent);
-  }
-  .code :global(.link) { text-decoration-color: currentColor; }
-  .code :global(.link:hover) { color: var(--gold); }
-
-  .video { background: var(--accent); color: #fff8f0; box-shadow: none; }
-  :global(.dark) .video { color: #1c0d03; }
-  .play {
-    position: absolute;
-    right: -26px;
-    bottom: -26px;
-    width: 132px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.16);
-    transition: scale 500ms var(--ease-out);
-  }
-  .play::after {
-    content: '';
-    position: absolute;
-    left: 40%;
-    top: 31%;
-    border-block: 22px solid transparent;
-    border-left: 36px solid currentColor;
-    opacity: 0.85;
-  }
-  .video:hover .play { scale: 1.12; }
-
-  .verse {
-    margin-top: 4px !important;
-    font-family: var(--font-gurmukhi) !important;
-    font-size: 26px !important;
-    color: var(--sea);
-  }
-
-  .tabla { background: color-mix(in oklab, var(--gold) 20%, var(--raised)); box-shadow: none; }
-  .drums {
-    display: flex;
-    align-items: flex-end;
-    gap: 18px;
-    margin-top: auto;
-    padding-top: 8px;
-  }
-  .drum {
-    position: relative;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .bayan { width: 124px; }
-  .dayan { width: 96px; }
-  .skin {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(circle, #f6ead2 0 58%, #e2cfa9 59% 66%, #6b4a2b 67% 100%);
-    box-shadow: 0 8px 0 -2px #4a321c, 0 16px 22px -10px rgba(0, 0, 0, 0.45);
-    transition: translate 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
-  }
-  .syahi {
-    width: 40%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #1d1a17;
-  }
-  /* On a real pair the black spot is off centre on the low drum and large and
-     centred on the high one. Drawn the same, the two read as a pair of eyes. */
-  .bayan .syahi { width: 34%; translate: 34% -22%; }
-  .dayan .syahi { width: 50%; }
-  .drum:active .skin {
-    translate: 0 5px;
-    box-shadow: 0 3px 0 -2px #4a321c, 0 8px 14px -10px rgba(0, 0, 0, 0.45);
-  }
-  /* The ring that leaves the drum on each stroke. */
-  .drum::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px var(--accent);
-    opacity: 0;
-    pointer-events: none;
-  }
-  .drum.hit::after { animation: ring 520ms var(--ease-out); }
-  @keyframes ring {
-    from { opacity: 0.8; scale: 0.7; }
-    to { opacity: 0; scale: 1.5; }
-  }
-
-  @media (min-width: 720px) {
-    .bench { grid-template-columns: repeat(6, 1fr); }
-    .code { grid-column: span 4; }
-    .video { grid-column: span 2; }
-    .words { grid-column: span 2; }
-    .tabla { grid-column: span 4; }
-    .tabla :global(.shot) { aspect-ratio: 16 / 8; }
-  }
-
-  @media (hover: hover) {
-    .tile { transition: translate 400ms var(--ease-out); }
-    .tile:hover { translate: 0 -4px; }
-  }
-
-  /* ── Life wall ── */
-
-  .wall {
-    columns: 2;
-    column-gap: 12px;
-    margin: clamp(28px, 4vw, 48px) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .wall li { break-inside: avoid; margin-bottom: 12px; }
-  .wall figure {
-    position: relative;
-    margin: 0;
-    overflow: hidden;
-    border-radius: var(--corner);
+    padding: 6px 6px 18px;
+    width: min(200px, 70%);
+    border-radius: 14px;
     background: var(--raised);
+    box-shadow: var(--shadow-2), var(--lip);
+    rotate: var(--t);
+    transition: rotate 600ms var(--spring), scale 600ms var(--spring);
   }
-  .wall :global(img),
-  .wall :global(video) {
+  .ledger li:hover .snap { rotate: 0deg; scale: 1.04; }
+  .snap :global(img) {
+    --pic-r: 9px;
     display: block;
     width: 100%;
     height: auto;
-    transition: scale 600ms var(--ease-out);
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 9px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
   }
-  .wall figcaption {
-    padding: 10px 12px 12px;
-    font-size: 14px;
+  .journey .more { margin-top: 20px; }
+  @media (min-width: 800px) { .journey .more { margin-left: 182px; } }
+
+  /* ── Bento ── */
+
+  .make h2 { margin-bottom: clamp(28px, 4vw, 44px); }
+  .bento { display: grid; gap: 16px; }
+  @media (min-width: 900px) {
+    .bento {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      grid-template-rows: auto auto;
+    }
+    .code { grid-row: 1 / 3; }
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+  }
+  .card:hover { box-shadow: var(--shadow-3), var(--lip); }
+  .card :global(.shot) {
+    --pic-r: 0px;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .code :global(.shot) { aspect-ratio: 4 / 3; flex: 1; min-height: 0; }
+  .card-body { display: grid; gap: 10px; padding: clamp(20px, 2.6vw, 28px); }
+  .card h3 { font-size: 22px; letter-spacing: -0.025em; }
+  .card p { margin: 0; font-size: var(--type-2); line-height: 1.6; color: var(--ink-2); max-width: 34em; }
+  .card .cta { min-height: 36px; }
+
+  /* Software is the dark card: the harbour after dark, with a lit top edge. */
+  .code {
+    background: linear-gradient(180deg, #1b2730, var(--night));
+    color: var(--on-night);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.12), var(--shadow-2);
+  }
+  .code p { color: color-mix(in oklab, var(--on-night) 78%, transparent); }
+  .code .cta { color: var(--on-night); }
+  .code .cta :global(.arrow),
+  .code .cta .arrow { color: var(--kesri); }
+  .code :global(.link) { text-decoration-color: rgb(255 255 255 / 0.4); }
+  .code :global(.link:hover) { color: var(--kesri); }
+
+  .wordsc { background: linear-gradient(160deg, var(--kesri-soft), var(--raised) 70%); }
+  .verse {
+    margin: 0 0 18px !important;
+    font-size: clamp(28px, 3vw, 36px) !important;
+    font-weight: 500;
+    line-height: 1.5 !important;
+    color: var(--ink) !important;
+  }
+
+  /* ── The wall ── */
+
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(46%, 210px), 1fr));
+    gap: clamp(18px, 3vw, 34px) clamp(14px, 2.4vw, 28px);
+    margin: 0;
+    padding: 8px 0 0;
+    list-style: none;
+  }
+  .wall li { position: relative; rotate: var(--t); transition: rotate 600ms var(--spring), scale 600ms var(--spring); }
+  .wall li:nth-child(3n + 2) { translate: 0 14px; }
+  .wall li:hover { rotate: 0deg; scale: 1.05; z-index: 3; }
+  .polaroid {
+    position: relative;
+    margin: 0;
+    padding: 8px 8px 0;
+    border-radius: 6px;
+    background: var(--raised);
+    box-shadow: var(--shadow-2), var(--lip);
+    transition: box-shadow 300ms ease;
+  }
+  :global(.dark) .polaroid { background: #222225; }
+  .wall li:hover .polaroid { box-shadow: var(--shadow-3), var(--lip); }
+  .polaroid :global(:is(img, video)) {
+    --pic-r: 3px;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 3px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
+    background: var(--sunken);
+  }
+  .polaroid figcaption {
+    padding: 10px 4px 12px;
+    font-family: var(--font-serif);
+    font-size: 14.5px;
+    font-style: italic;
     line-height: 1.35;
     color: var(--ink-2);
   }
-  @media (hover: hover) {
-    .wall figure:hover :global(img),
-    .wall figure:hover :global(video) { scale: 1.04; }
+  /* A strip of translucent tape at the top. */
+  .tape {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    z-index: 1;
+    width: 64px;
+    height: 20px;
+    translate: -50% 0;
+    rotate: calc(var(--t) * -1.5);
+    background: color-mix(in oklab, var(--kesri) 30%, rgb(255 255 255 / 0.6));
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    clip-path: polygon(3% 0, 97% 4%, 100% 100%, 0 96%);
+    opacity: 0.85;
   }
-  @media (min-width: 700px) { .wall { columns: 3; column-gap: 16px; } .wall li { margin-bottom: 16px; } }
-  @media (min-width: 1100px) { .wall { columns: 4; } }
 
   /* ── Writing and poems ── */
 
-  /* The large h2 rule of this page must not reach a section head. */
-  .section-head h2 {
-    font-size: var(--type-3);
-    font-weight: 600;
-    letter-spacing: 0;
-    line-height: 1.4;
-  }
-
-  .shelf {
-    display: grid;
-    gap: clamp(56px, 8vw, 96px);
-  }
-  @media (min-width: 900px) {
-    .shelf { grid-template-columns: 7fr 4fr; }
-  }
-  /* A row here has a title and a year, with no note between them. */
-  .shelf :global(.index a) { grid-template-columns: minmax(0, 1fr) 5ch; }
-  .shelf :global(.index .title) { grid-column: auto; }
+  .shelf { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .shelf { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+  .list { padding: clamp(20px, 2.6vw, 28px) clamp(20px, 2.6vw, 28px) 12px; }
+  .list .section-head { margin-bottom: 6px; }
+  .list .section-head h2 { font-size: 24px; }
+  .list .row { margin-inline: -12px; padding-inline: 12px; }
+  .list .row .title.gurmukhi { font-size: 19px; font-weight: 500; }
+  .list .row .title.serif { font-weight: 400; }
 
   /* ── Tea ── */
 
   .tea {
+    position: relative;
     display: grid;
-    gap: 28px;
+    gap: 32px;
     align-items: center;
-    padding: clamp(28px, 5vw, 64px);
-    border-radius: var(--corner);
-    background: color-mix(in oklab, var(--sea) 13%, var(--raised));
+    padding: clamp(28px, 5vw, 56px);
+    border: 1px solid transparent;
+    border-radius: 32px;
+    background:
+      radial-gradient(120% 140% at 0% 0%, var(--kesri-soft), var(--raised) 55%) padding-box,
+      linear-gradient(140deg, color-mix(in oklab, var(--kesri) 70%, transparent), var(--hair) 40%, var(--hair) 70%, color-mix(in oklab, var(--kesri) 40%, transparent)) border-box;
+    box-shadow: var(--shadow-2), var(--lip);
   }
-  .tea :global(.you) {
-    width: min(50%, 220px);
-    height: auto;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    object-position: 50% 10%;
-    border-radius: var(--corner);
-    rotate: 3deg;
+  @media (min-width: 900px) {
+    .tea { grid-template-columns: 120px minmax(0, 1fr) 220px; gap: 48px; }
+    .cup { width: 100%; }
   }
-  @media (min-width: 720px) {
-    .tea { grid-template-columns: 150px 1fr 220px; gap: 48px; }
-    .tea :global(.you) { width: 100%; }
-  }
-  .cup { width: min(150px, 40%); overflow: visible; }
-  .cup path {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
+  .cup { width: min(120px, 34%); overflow: visible; }
+  .cup path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
   .cup .body { fill: var(--raised); }
-  .cup .steam {
-    stroke: var(--sea);
-    stroke-width: 3;
-    animation: steam 3.6s ease-in-out infinite;
-  }
+  .cup .steam { stroke: var(--kesri); stroke-width: 3; animation: steam 3.6s ease-in-out infinite; }
   .cup .s2 { animation-delay: 0.9s; }
   .cup .s3 { animation-delay: 1.8s; }
   @keyframes steam {
-    0% { opacity: 0; translate: 0 8px; }
-    40% { opacity: 0.9; }
-    100% { opacity: 0; translate: 0 -12px; }
+    0% { opacity: 0; translate: 0 6px; }
+    40% { opacity: 1; }
+    100% { opacity: 0; translate: 0 -10px; }
   }
   blockquote { margin: 0; }
   blockquote p {
     margin: 0;
     font-family: var(--font-serif);
-    font-size: clamp(24px, 3.4vw, 40px);
-    font-style: italic;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
+    font-size: clamp(22px, 2.6vw, 30px);
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--ink);
     text-wrap: balance;
   }
-  cite {
+  cite { display: block; margin-top: 10px; font-style: normal; font-size: var(--type-1); color: var(--ink-3); }
+  .offer { margin: 18px 0 22px; font-size: var(--type-3); color: var(--ink-2); }
+  .you {
+    margin: 0;
+    padding: 6px;
+    border-radius: 24px;
+    background: var(--raised);
+    box-shadow: var(--shadow-2), var(--lip);
+    rotate: 3deg;
+    width: min(220px, 60%);
+    transition: rotate 600ms var(--spring);
+  }
+  .you:hover { rotate: -1deg; }
+  .you :global(img) {
+    --pic-r: 18px;
     display: block;
-    margin-top: 12px;
-    font-style: normal;
-    font-size: 15px;
-    color: var(--ink-2);
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 18px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
   }
-  .offer {
-    margin: 20px 0 22px;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    color: var(--ink-2);
-  }
+  @media (max-width: 899px) { .you { justify-self: end; margin-top: -8px; } }
 </style>

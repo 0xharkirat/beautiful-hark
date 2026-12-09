@@ -4,33 +4,68 @@ import Photo from '../components/Photo.astro';
 ---
 
 <Base title="Not found" description="This page drifted away.">
-  <div class="column">
-    <Photo class="shrug" name="hark-shrug" sizes="(min-width: 700px) 420px, 80vw" eager />
-    <h1>Not found</h1>
-    <p class="serif body mt-3">
-      This page drifted away, or never existed. The parts that do:
-    </p>
-    <ul class="mt-6 flex flex-wrap gap-x-4 gap-y-1">
-      <li><a href="/" class="link">home</a></li>
-      <li><a href="/posts" class="link">writing</a></li>
-      <li><a href="/poems" class="link">poems</a></li>
-      <li><a href="/about" class="link">about</a></li>
-    </ul>
+  <div class="wide lost">
+    <figure class="print" data-tilt="6">
+      <span class="glare" aria-hidden="true"></span>
+      <Photo name="hark-shrug" sizes="(min-width: 700px) 420px, 80vw" eager />
+      <figcaption>
+        <span>Error 404, page not found</span>
+        <span class="num">404</span>
+      </figcaption>
+    </figure>
+    <div class="words">
+      <h1>This page is not here.</h1>
+      <p class="lede">
+        It drifted away, or never existed. Fitting, for a man who got his job from a sign that said "Error 404 - Developer Not Found".
+      </p>
+      <nav class="ways" aria-label="Places that do exist">
+        <a class="btn" href="/">Go home <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <a class="chip" href="/posts">Writing</a>
+        <a class="chip" href="/poems">Poems</a>
+        <a class="chip" href="/about">About</a>
+        <a class="chip" href="/tea">Tea</a>
+      </nav>
+    </div>
   </div>
 </Base>
 
 <style>
-  .column :global(.shrug) {
-    width: min(80%, 420px);
+  .lost {
+    display: grid;
+    gap: clamp(36px, 6vw, 72px);
+    align-items: center;
+    padding-top: clamp(32px, 7vw, 88px);
+  }
+  @media (min-width: 860px) { .lost { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); } }
+  .print {
+    position: relative;
+    margin: 0;
+    width: min(100%, 420px);
+    justify-self: center;
+    padding: 10px 10px 0;
+    border-radius: 26px;
+    background: var(--raised);
+    box-shadow: var(--shadow-3), var(--lip);
+    rotate: -3deg;
+  }
+  .print :global(img) {
+    --pic-r: 18px;
+    display: block;
+    width: 100%;
     height: auto;
-    margin-bottom: 28px;
     border-radius: 18px;
-    rotate: -2deg;
-    box-shadow: 10px 10px 0 var(--gold);
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
   }
-  .body {
-    font-size: 18px;
-    line-height: 1.6;
-    color: var(--ink-2);
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 6px 14px;
+    font-size: var(--type-1);
+    color: var(--ink-3);
   }
+  h1 { font-size: clamp(40px, 6vw, 68px); }
+  .lede { margin: 18px 0 0; max-width: 30em; font-size: var(--type-3); line-height: 1.6; color: var(--ink-2); }
+  .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 32px; }
+  .ways .chip { min-height: 44px; padding: 0 16px; }
 </style>

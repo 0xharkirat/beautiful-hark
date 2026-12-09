@@ -10,21 +10,27 @@ for (const p of posts) {
     if (n) counts.set(n, (counts.get(n) ?? 0) + 1);
   }
 }
-const all = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+const all = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const max = Math.max(1, ...all.map(([, n]) => n));
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 ---
 
-<Base title="Tags" description="Browse writing by tag.">
-  <div class="column">
-    <h1>Tags</h1>
-    <p class="meta mt-2">{all.length} tags across {posts.length} posts</p>
+<Base title="Tags" description="Browse Hark Singh's writing by tag.">
+  <div class="wide">
+    <header class="page-head">
+      <div>
+        <h1>Tags <span class="count">{all.length}</span></h1>
+        <p class="lede">{all.length} tags across {posts.length} posts. The bar shows how many posts carry each one.</p>
+      </div>
+    </header>
 
-    <ul class="mt-8 flex flex-col gap-3">
-      {all.map(([name, n]) => (
-        <li>
-          <a href={`/tags/${slug(name)}`} class="entry">
-            <span class="serif title">{name}</span>
-            <span class="meta">{n}</span>
+    <ul class="grid">
+      {all.map(([name, n], i) => (
+        <li data-reveal style={`--i:${i % 4}`}>
+          <a href={`/tags/${slug(name)}`} class="tagcard" style={`--w:${(n / max).toFixed(3)}`}>
+            <span class="name">{name}</span>
+            <span class="n num">{n} {n === 1 ? 'post' : 'posts'}</span>
+            <span class="bar" aria-hidden="true"><span></span></span>
           </a>
         </li>
       ))}
@@ -33,19 +39,37 @@ const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 </Base>
 
 <style>
-  .entry {
-    display: flex;
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+    margin: clamp(32px, 5vw, 56px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tagcard {
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: baseline;
-    gap: 10px;
+    gap: 14px 12px;
+    padding: 18px 18px 16px;
+    border-radius: var(--r-md);
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
     text-decoration: none;
+    transition: box-shadow 0.25s ease, translate 400ms var(--ease-out);
   }
-  .entry .title {
-    font-size: 17px;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
+  .tagcard:hover { box-shadow: var(--shadow-2), var(--lip); translate: 0 -2px; }
+  .name { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+  .n { font-size: var(--type-1); color: var(--ink-3); }
+  .bar { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+  .bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ffd58a, var(--kesri));
+    transform-origin: 0 50%;
+    scale: var(--w) 1;
+    transition: scale 700ms var(--ease-out);
   }
-  .entry:hover .title { text-decoration-color: var(--accent); }
 </style>

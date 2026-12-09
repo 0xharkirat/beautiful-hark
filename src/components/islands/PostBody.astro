@@ -3,6 +3,7 @@ import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { richTextComponents } from '../../lib/richtext';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsPost } from '../../lib/data';
+import { minutes } from '../../lib/text';
 
 interface Props {
   data?: CmsPost | null;
@@ -47,6 +48,11 @@ const headings: string[] = ((data as any)?._body?.children ?? [])
   .map((n: any) => text(n).trim())
   .filter(Boolean);
 const showRail = headings.length >= 3;
+const read = minutes((data as any)?._body);
+const tags = ((data as any)?.tags ?? [])
+  .map((t: any) => t?.tag?.name as string | undefined)
+  .filter((n: string | undefined): n is string => !!n);
+const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 ---
 
 {data && (
@@ -63,7 +69,8 @@ const showRail = headings.length >= 3;
         </nav>
       </aside>
     )}
-    <header class="mb-8">
+    <header class="post-head">
+      <a href="/posts" class="back"><span aria-hidden="true">&larr;</span> Writing</a>
       {data.title && (
         <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
       )}
@@ -80,6 +87,13 @@ const showRail = headings.length >= 3;
           )}
           {date && author?.name && <span aria-hidden="true" class="sep">·</span>}
           {date && <span data-tina-field={tinaField(data, 'date')}>{date}</span>}
+          <span aria-hidden="true" class="sep">·</span>
+          <span>{read} min read</span>
+        </p>
+      )}
+      {tags.length > 0 && (
+        <p class="tags">
+          {tags.map((t: string) => <a class="chip" href={`/tags/${slug(t)}`}>{t}</a>)}
         </p>
       )}
     </header>
@@ -141,102 +155,87 @@ const showRail = headings.length >= 3;
 </script>
 
 <style>
-  /*
-    The rail lives in the space the column leaves on its right. It only shows
-    when that space is at least 260px wide, and it stays in view as the post
-    scrolls.
-  */
-  .post { position: relative; }
-  .post :global(h2) { scroll-margin-top: 24px; }
+  .post { position: relative; padding-top: clamp(24px, 5vw, 56px); }
+  .post :global(h2) { scroll-margin-top: 100px; }
+
+  .post-head { margin-bottom: 36px; }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin-bottom: 18px;
+    font-size: var(--type-1);
+    font-weight: 500;
+    color: var(--ink-3);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  .back span { transition: translate 300ms var(--ease-out); }
+  .back:hover { color: var(--ink); }
+  .back:hover span { translate: -3px 0; }
+  .post-head h1 { font-size: clamp(34px, 5vw, 50px); }
+
+  .byline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; font-size: var(--type-2); }
+  .who { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 500; }
+  .avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 1px var(--hair), 0 1px 3px rgb(0 0 0 / 0.2);
+  }
+  .sep { color: var(--ink-3); opacity: 0.5; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; }
+  .tags .chip { min-height: 30px; padding: 0 12px; font-size: 13px; }
+
+  /* The contents rail, in the space to the right of the column. */
   .rail { display: none; }
-  @media (min-width: 1100px) {
+  @media (min-width: 1240px) {
     .rail {
       display: block;
       position: absolute;
-      top: 6px;
+      top: clamp(24px, 5vw, 56px);
       bottom: 0;
-      left: calc(var(--gutter) + var(--measure) + 72px);
-      width: min(260px, calc(100% - var(--measure) - var(--gutter) * 2 - 72px));
+      left: calc(100% + 8px);
+      width: 220px;
     }
-    .rail nav { position: sticky; top: 28px; }
+    .rail nav {
+      position: sticky;
+      top: 100px;
+      padding: 14px;
+      border-radius: var(--r-md);
+      background: var(--raised);
+      box-shadow: var(--shadow-1), var(--lip);
+    }
   }
-  .rail-title {
-    margin: 0 0 10px;
-    font-size: 13px;
-    color: var(--ink-3);
-  }
-  .rail ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-left: 1px solid var(--rule);
-  }
+  .rail-title { margin: 0 0 6px; padding-left: 10px; font-size: var(--type-1); font-weight: 600; color: var(--ink); }
+  .rail ol { margin: 0; padding: 0; list-style: none; }
   .rail a {
     display: block;
-    margin-left: -1px;
-    padding: 6px 0 6px 14px;
-    border-left: 2px solid transparent;
-    font-size: 14px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 13.5px;
     line-height: 1.4;
     color: var(--ink-3);
     text-decoration: none;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease;
   }
   .rail a:hover { color: var(--ink); }
-  .rail a[aria-current] {
-    color: var(--ink);
-    border-left-color: var(--gold);
-  }
+  .rail a[aria-current] { color: var(--ink); background: color-mix(in oklab, var(--kesri) 16%, transparent); }
 
-  .byline {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .who {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .avatar {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    object-fit: cover;
-    /* The column is text, and a hard-edged avatar against it reads as a button.
-       A hairline settles it into the line of type. */
-    box-shadow: 0 0 0 1px var(--rule);
-  }
-  .sep {
-    color: var(--rule);
-  }
-
-  .hero {
-    margin: 0 0 32px;
-  }
+  .hero { margin: 0 0 36px; }
   .hero img {
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 3px;
+    border-radius: var(--r-md);
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
+    box-shadow: var(--shadow-2);
   }
-
-  /*
-    Widths are capped, never stretched.
-
-    max-width rather than width, so a small image is shown at its own size
-    instead of being blown up past its pixels. `full` is the only one that
-    leaves the 640px column, and it stops well short of the viewport edge so the
-    page never gains a horizontal scrollbar because of a hero.
-  */
   .hero[data-hero-width='sm'] img { max-width: 320px; }
   .hero[data-hero-width='md'] img { max-width: 480px; }
   .hero[data-hero-width='lg'] img { max-width: 100%; }
-  .hero[data-hero-width='full'] {
-    width: min(880px, calc(100vw - (var(--gutter) * 2)));
-    /* Grows to the right only. The column starts at the frame's left edge, so
-       there is no room on the left to grow into. */
-    margin-inline: 0;
-  }
+  .hero[data-hero-width='full'] { margin-inline: 0; }
 </style>

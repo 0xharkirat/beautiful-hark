@@ -63,9 +63,19 @@ const pair = [
     grid-template-columns: 1fr;
   }
 
+  /* Two prints on the table, tipped opposite ways, with a soft shadow. */
   .pair figure {
     margin: 0;
+    padding: 8px 8px 2px;
+    border-radius: 10px;
+    background: var(--raised);
+    box-shadow: var(--shadow-2), var(--lip);
+    rotate: -1.5deg;
+    transition: rotate 600ms var(--spring);
   }
+  .pair figure:nth-child(2) { rotate: 1.5deg; }
+  .pair figure:hover { rotate: 0deg; }
+  .pair :global(figcaption) { padding: 4px 4px 8px; }
 
   /*
     A fixed aspect-ratio with object-fit, not height:auto.
@@ -81,7 +91,9 @@ const pair = [
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 4px;
+    border-radius: 5px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
   }
 
   /* Side by side stops working long before the column does. Below this the two

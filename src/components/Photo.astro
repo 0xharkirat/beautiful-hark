@@ -27,5 +27,7 @@ const large = `/photos/${name}-${meta.w}.webp`;
   height={meta.h}
   alt={alt ?? meta.alt}
   loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={eager ? 'high' : undefined}
   decoding="async"
+  data-blur
 />

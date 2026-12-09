@@ -24,7 +24,7 @@ const body = (data as any)?.body ?? null;
 		{hasBlocks && <Blocks data={data} />}
 
 		{body && (
-			<article class="column">
+			<article class="column page-prose">
 				{!hasBlocks && data.title && (
 					<h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
 				)}
@@ -41,3 +41,8 @@ const body = (data as any)?.body ?? null;
   reaching into the rich text, which worked but put image concerns in the page
   wrapper. MarkdownImage.astro renders images now and owns it.
 -->
+
+<style>
+  .page-prose { padding-top: clamp(24px, 5vw, 56px); }
+  .page-prose h1 { font-size: clamp(40px, 7vw, 72px); letter-spacing: -0.045em; line-height: 1; }
+</style>

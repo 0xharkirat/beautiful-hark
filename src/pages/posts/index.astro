@@ -26,7 +26,7 @@ const shortDate = (d?: string | null) =>
 
     {[...byYear.entries()].map(([year, group]) => (
       <section class="year" aria-label={year}>
-        <h2 class="meta">{year}</h2>
+        <h2>{year}</h2>
         <ul class="rows">
           {group.map((p) => (
             <li>
@@ -43,9 +43,11 @@ const shortDate = (d?: string | null) =>
 </Base>
 
 <style>
-  .year + .year { margin-top: 32px; }
+  .year + .year { margin-top: 40px; }
   .year h2 {
-    margin-bottom: 4px;
-    font-weight: 500;
+    margin-bottom: 6px;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 </style>

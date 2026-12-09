@@ -12,7 +12,7 @@ const { heading, items } = Astro.props;
       <li class="voucher">
         <p class="q">{t.q}</p>
         <blockquote class="display body">{t.body}</blockquote>
-        <cite class="by">{t.by}</cite>
+        <cite class="by">- {t.by}</cite>
       </li>
     ))}
   </ul>
@@ -58,7 +58,19 @@ const { heading, items } = Astro.props;
 
   .by { font-size: 13px; font-style: normal; color: var(--ink-muted); }
 
+  /*
+    Wide screens have no thumb to swipe with, and a card cut off at the
+    column's edge reads as broken, not as "there is more". So the rail becomes
+    a two-up grid and every word is on screen.
+  */
   @media (min-width: 760px) {
-    .voucher { flex-basis: 300px; }
+    .rail {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+    .body { font-size: 17px; }
   }
 </style>

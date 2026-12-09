@@ -70,7 +70,7 @@ const hasDescription = Array.isArray(description?.children) && description.child
 <style>
   .poem-page { padding-top: 56px; }
   .head { margin-bottom: 24px; }
-  h1.gurmukhi { font-size: 26px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
+  h1.gurmukhi { font-size: 30px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
   .head .meta { margin: 4px 0 0; }
 
   /* A quiet disclosure. The chevron turns, the text fades up. */
@@ -173,14 +173,17 @@ const hasDescription = Array.isArray(description?.children) && description.child
     line-height: 1.7;
     color: var(--ink);
   }
+  /* Gurmukhi carries its matras above and below the line, so it gets a bigger
+     size and more air than Latin at the same reading distance. */
   .original.gurmukhi {
-    font-size: 19px;
-    line-height: 1.95;
+    font-size: clamp(21px, 1.2rem + 0.6vw, 24px);
+    line-height: 1.85;
   }
+  /* The English is there to be read, not glanced at: body size, ink-2. */
   .translation {
-    font-size: var(--text-sm);
-    line-height: 1.55;
-    color: var(--ink-3);
+    font-size: var(--text-lg);
+    line-height: 1.6;
+    color: var(--ink-2);
     transition: opacity var(--time-2) ease;
   }
   .poem-page:has(input[value='original']:checked) .translation { display: none; }

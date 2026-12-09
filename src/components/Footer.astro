@@ -69,7 +69,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
               target={ext(tagline.url) ? '_blank' : undefined}
               rel={ext(tagline.url) ? 'noopener noreferrer' : undefined}
               data-tina-field={tinaField(tagline, 'label')}
-              class="link"
+              class="link tap"
             >{tagline.label}{ext(tagline.url) && <ExternalMark />}</a>{tagline.suffix && (
               <span data-tina-field={tinaField(tagline, 'suffix')}>{tagline.suffix}</span>
             )}
@@ -84,7 +84,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
               target={ext(colophon.url) ? '_blank' : undefined}
               rel={ext(colophon.url) ? 'noopener noreferrer' : undefined}
               data-tina-field={tinaField(colophon, 'label')}
-              class="link"
+              class="link tap"
             >{colophon.label}{ext(colophon.url) && <ExternalMark />}</a>
           </p>
         )}
@@ -104,7 +104,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
         class="day"
         src="/art/amritsar-newcastle-day-1920.webp"
         srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 180vw"
+        sizes="(min-width: 900px) 100vw, 118vw"
         width="1920"
         height="440"
         alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
@@ -115,7 +115,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
         class="night"
         src="/art/amritsar-newcastle-night-1920.webp"
         srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 180vw"
+        sizes="(min-width: 900px) 100vw, 118vw"
         width="1920"
         height="440"
         alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
@@ -148,7 +148,9 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
   .quiet {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     min-height: 32px;
+    min-width: 32px;
     padding: 0 8px;
     border-radius: 999px;
     font-size: var(--text-sm);
@@ -208,27 +210,16 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
   :global(.dark) .canvas .night { display: block; }
 
   /*
-    On a phone the painting is wider than the screen, or each building would
-    be a few pixels tall. As the footer scrolls into view it pans from Amritsar
-    to Newcastle: the motion is the caption, birthplace to home. Scroll-driven,
-    so it costs no script, and it simply does not run where unsupported or
-    where motion is reduced (the painting then sits centred).
+    On a phone the painting would be a thin strip at full width, and panning it
+    meant one end was always off screen. So it is scaled to 118% and trimmed
+    evenly at both edges, where there is only sky and haze: the Golden Temple
+    and Nobbys Lighthouse are both always in frame. One water, two homes.
   */
   @media (max-width: 899px) {
-    .canvas { translate: calc((100vw - 100%) / 2) 0; }
-    @supports (animation-timeline: view()) {
-      @media (prefers-reduced-motion: no-preference) {
-        .canvas {
-          animation: pan linear both;
-          animation-timeline: view();
-          animation-range: entry 10% cover 55%;
-        }
-      }
+    .canvas {
+      width: 118vw;
+      translate: -8.5% 0;
     }
-  }
-  @keyframes pan {
-    from { translate: 0 0; }
-    to { translate: calc(100vw - 100%) 0; }
   }
 
   /* The lighthouse lamp turns at night only. Paused off screen (data-loop). */

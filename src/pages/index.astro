@@ -35,6 +35,10 @@ const out =
   </TinaIsland>
 
   <div class="column">
+    <div class="section reel-section">
+      <TablaReel />
+    </div>
+
     <section class="section" aria-labelledby="work-h">
       <div class="section-head">
         <h2 id="work-h">Work</h2>
@@ -43,7 +47,7 @@ const out =
         I'm a software engineer at
         <a class="link" href="https://www.ssw.com.au/" target="_blank" rel="noopener noreferrer">SSW</a>, on
         <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>.
-        C#, .NET and Azure most days, Playwright for tests and Flutter for mobile. I also do developer relations for
+        C#, .NET and Azure, with Playwright for tests and Flutter for mobile. I also do developer relations for
         <a class="link" href="https://tina.io/" target="_blank" rel="noopener noreferrer">TinaCMS</a>
         and make videos with the SSW TV team.
       </p>
@@ -61,10 +65,6 @@ const out =
         Projects on GitHub <Fragment set:html={out} />
       </a>
     </section>
-
-    <div class="section">
-      <TablaReel />
-    </div>
 
     {posts.length > 0 && (
       <section class="section" aria-labelledby="writing-h">
@@ -132,7 +132,7 @@ const out =
       <a class="recs-card" href="/recommendations">
         <span>
           <span class="rc-title">Recommendations</span>
-          <span class="meta">Films, shows, books, talks and clips I keep sending people. Tick them off as you go.</span>
+          <span class="meta">Films, shows, books, talks and clips I recommend. Tick them off as you go.</span>
         </span>
         <span class="rc-go" aria-hidden="true"><Fragment set:html={arrow} /></span>
       </a>
@@ -155,6 +155,7 @@ const out =
 </Base>
 
 <style>
+  .reel-section { margin-top: 56px; }
   .body {
     margin: 0;
     font-size: var(--text-md);

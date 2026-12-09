@@ -7,6 +7,10 @@
  * toast leaves on its own after a few seconds (the clock stops while the
  * stack is hovered or the tab is hidden), or by being swiped down.
  *
+ * Alt+T moves focus into the newest toast (Sonner's shortcut), so an Undo is
+ * reachable from the keyboard; a focused stack stops its clock. A toast with
+ * an action stays a little longer than one without.
+ *
  * Every position is a CSS variable on the element and every move is a CSS
  * transition on translate/scale/opacity, so a toast that is mid-animation when
  * the next one arrives just retargets from where it is. No keyframes, nothing
@@ -46,7 +50,7 @@ function mount() {
     root = document.createElement('section');
     root.className = 'toaster';
     root.dataset.toaster = '';
-    root.setAttribute('aria-label', 'Notifications');
+    root.setAttribute('aria-label', 'Notifications, Alt+T to focus');
     root.innerHTML = '<ol aria-live="polite" aria-atomic="false"></ol>';
     document.body.appendChild(root);
   }
@@ -58,6 +62,19 @@ function mount() {
     if (!root?.contains(e.relatedTarget as Node | null)) setExpanded(false);
   });
   document.addEventListener('visibilitychange', () => (document.hidden ? pauseAll() : resumeAll()));
+}
+
+let hotkey = false;
+function bindHotkey() {
+  if (hotkey) return;
+  hotkey = true;
+  document.addEventListener('keydown', (e) => {
+    if (!e.altKey || e.code !== 'KeyT' || !items.length) return;
+    const front = items[0].el;
+    const target = front.querySelector<HTMLElement>('button') ?? front;
+    e.preventDefault();
+    target.focus();
+  });
 }
 
 function setExpanded(on: boolean) {
@@ -164,10 +181,13 @@ function swipeable(el: HTMLLIElement) {
 
 export function toast(opts: ToastOptions) {
   mount();
+  bindHotkey();
   if (!list) return;
   const el = document.createElement('li');
   el.className = 'toast';
-  el.setAttribute('role', 'status');
+  // No role="status" here: the list is already the live region, and a live
+  // region inside a live region is read out twice.
+  el.tabIndex = -1;
 
   const ico = document.createElement('span');
   ico.className = 'ico';
@@ -188,6 +208,7 @@ export function toast(opts: ToastOptions) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'act';
+    btn.setAttribute('aria-keyshortcuts', 'Alt+T');
     btn.textContent = label;
     btn.addEventListener('click', () => {
       onClick();
@@ -199,7 +220,7 @@ export function toast(opts: ToastOptions) {
   list.appendChild(el);
   const it: Item = {
     el,
-    remaining: opts.duration ?? 4000,
+    remaining: opts.duration ?? (opts.action ? 6000 : 4000),
     started: Date.now(),
     timer: undefined,
     height: el.getBoundingClientRect().height,

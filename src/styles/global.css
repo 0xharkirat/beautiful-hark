@@ -85,7 +85,7 @@
   --text-sm: 14px;
   --text-md: 15px;
   --text-lg: 16px;
-  --text-title: 22px;
+  --text-title: 28px;
 
   /* One readable column. */
   --measure: 640px;
@@ -130,8 +130,8 @@
   --sunken: #1f1f1f;
   --sunken-2: #2a2a2a;
   --ink: #ededed;        /* 16.4:1 on paper */
-  --ink-2: #b4b4b4;      /*  9.6:1 */
-  --ink-3: #9a9a9a;      /*  7.0:1 */
+  --ink-2: #c4c4c4;      /* 11.3:1 */
+  --ink-3: #a6a6a6;      /*  8.0:1 */
   --rule: #262626;
   --rule-2: #353535;
   --control: #6e6e6e;    /* 3.6:1 on the dark paper */
@@ -410,11 +410,13 @@ html.sheet-dragging .app { transition: none; }
   gap: 16px;
   margin-bottom: 14px;
 }
+/* Headings are ink and a step up from the body, so a section starts where
+   the eye expects it to; size, not colour, does the work. */
 .section-head h2 {
-  font-size: var(--text-md);
-  font-weight: 500;
-  color: var(--ink-3);
-  letter-spacing: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.015em;
 }
 
 /*
@@ -594,11 +596,18 @@ html.sheet-dragging .app { transition: none; }
 /* ── Page title block, shared by list pages ─────────────────────────── */
 
 .page-head {
-  padding-top: 48px;
-  margin-bottom: 32px;
+  padding-top: 56px;
+  margin-bottom: 36px;
+}
+/* List pages get a real title: big, tight, ink. The home name is the only
+   thing on the site louder than this. */
+.page-head h1 {
+  font-size: clamp(32px, 6vw, 44px);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
 }
 .page-head p {
-  margin: 6px 0 0;
+  margin: 10px 0 0;
   color: var(--ink-3);
   font-size: var(--text-md);
 }

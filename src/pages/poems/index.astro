@@ -7,11 +7,11 @@ const shortDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short' }) : '';
 ---
 
-<Base title="Poems" description="Poems by Hark Singh, in Punjabi, Hindi and English.">
+<Base title="Poems" description="Poems by Hark Singh, in Punjabi and English.">
   <div class="column">
     <header class="page-head" data-enter>
       <h1>Poems</h1>
-      <p>Short poems in Punjabi, Hindi and English. Some come with a translation line by line.</p>
+      <p>Poems in Punjabi and English. The Punjabi ones have the English under each line.</p>
     </header>
 
     <ul class="rows poems">
@@ -31,5 +31,5 @@ const shortDate = (d?: string | null) =>
 </Base>
 
 <style>
-  .poems :global(.gurmukhi) { font-size: var(--text-lg); }
+  .poems :global(.gurmukhi) { font-size: 18px; }
 </style>

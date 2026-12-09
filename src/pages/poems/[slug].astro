@@ -47,13 +47,13 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
         {prev && (
           <a href={`/poems/${prev.slug}`} class="adj prev">
             <span class="meta">Older</span>
-            <span class:list={["t", { gurmukhi: isPa(prev.lang) }]}>{prev.title}</span>
+            <span class:list={["t", { gurmukhi: isPa(prev.lang) }]} lang={isPa(prev.lang) ? 'pa' : undefined}>{prev.title}</span>
           </a>
         )}
         {next && (
           <a href={`/poems/${next.slug}`} class="adj next">
             <span class="meta">Newer</span>
-            <span class:list={["t", { gurmukhi: isPa(next.lang) }]}>{next.title}</span>
+            <span class:list={["t", { gurmukhi: isPa(next.lang) }]} lang={isPa(next.lang) ? 'pa' : undefined}>{next.title}</span>
           </a>
         )}
       </div>

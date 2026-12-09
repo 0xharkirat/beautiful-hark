@@ -14,11 +14,23 @@ const imgSrc = data.image?.src;
 const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.jpg');
 ---
 
-<section class="column intro" data-enter>
+<section class="column intro">
   {data.headline && (
-    <h1 data-tina-field={tinaField(data, 'headline')}>
-      {data.headline}
+    <h1 class="name" data-tina-field={tinaField(data, 'headline')}>
       <span class="native gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</span>
+      <!--
+        The one loud thing on the site. The name is set to fill the column
+        exactly, edge to edge, so it is as big as the page can hold without
+        leaving the column it belongs to. Letters arrive one at a time, each
+        out of a slight blur, like a lens finding focus. Screen readers get the
+        plain name; the split letters are hidden from them.
+      -->
+      <span class="sr-only">{data.headline}</span>
+      <span class="big" aria-hidden="true">
+        {[...data.headline].map((ch, i) => (
+          <span class="ch" style={`--i:${i}`}>{ch === ' ' ? ' ' : ch}</span>
+        ))}
+      </span>
     </h1>
   )}
 
@@ -94,28 +106,71 @@ const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.jpg');
 </script>
 
 <style>
-  .intro { padding-top: 56px; }
-
-  h1 {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 12px;
-    font-size: var(--text-title);
+  .intro {
+    padding-top: 40px;
+    container-type: inline-size;
   }
+
+  /*
+    The name fills the column. Geist at 600 with tight tracking: "Hark Singh"
+    measures about 4.8em wide at -0.055em, so 20.8cqi of the column's content box
+    sets it flush. cqi means it holds at every width without a script.
+  */
+  .name {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .big {
+    display: block;
+    font-size: clamp(48px, 20.8cqi, 200px);
+    font-weight: 620;
+    letter-spacing: -0.055em;
+    line-height: 0.92;
+    margin-left: -0.045em;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .ch { display: inline-block; }
   .native {
     font-size: var(--text-md);
     font-weight: 500;
     letter-spacing: 0;
+    line-height: 1.6;
     color: var(--ink-3);
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .ch {
+      animation: focus-in 900ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 45ms + 60ms);
+    }
+    .native, .tagline, .actions {
+      animation: rise 700ms var(--ease-out) both;
+    }
+    .native { animation-delay: 0ms; }
+    .tagline { animation-delay: 420ms; }
+    .actions { animation-delay: 500ms; }
+  }
+  @keyframes focus-in {
+    from { opacity: 0; filter: blur(10px); translate: 0 0.12em; }
+    60% { filter: blur(0); }
+    to { opacity: 1; filter: blur(0); translate: 0 0; }
+  }
+  @keyframes rise {
+    from { opacity: 0; translate: 0 8px; }
+  }
+
+  /* Two lines, at every width: each sentence is one line. */
   .tagline {
-    margin: 12px 0 0;
+    margin: 22px 0 0;
     max-width: 34em;
     font-size: var(--text-lg);
-    line-height: 1.65;
+    line-height: 1.6;
     color: var(--ink-2);
+  }
+  @media (max-width: 479px) {
+    .tagline { font-size: 14.5px; letter-spacing: -0.01em; }
   }
 
   .actions {

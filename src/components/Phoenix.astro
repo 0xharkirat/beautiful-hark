@@ -1,6 +1,6 @@
 ---
 /**
- * The phoenix that perches on the T and follows the cursor.
+ * The phoenix that perches on the last letter of the wordmark and follows the cursor.
  *
  * Its own engine rather than a patch on oneko: oneko walks in a straight line
  * at the cursor and that is the whole algorithm. This has to perch on a glyph,
@@ -165,7 +165,7 @@
     let lift = 0;             // 0 on the ground, 1 at full flight height
 
     const perch = () => {
-      // Measure the T itself, not the whole wordmark: a Range over the first
+      // Measure the letter itself, not the whole wordmark: a Range over one
       // character gives the glyph box, so the bird sits on the letter rather
       // than near it.
       // span.serif specifically: the wordmark also contains HarkLogo, which
@@ -177,10 +177,13 @@
       );
       if (!text) return null;
       try {
-        const lead = text.textContent.length - text.textContent.trimStart().length;
+        // The last letter, not the first: perched on the T the bird sat on top
+        // of the logo face beside it and read as a rendering glitch. On the k
+        // at the far end it has clear air and reads as a bird on a sign.
+        const end = text.textContent.trimEnd().length;
         const r = document.createRange();
-        r.setStart(text, lead);
-        r.setEnd(text, lead + 1);
+        r.setStart(text, end - 1);
+        r.setEnd(text, end);
         const box = r.getBoundingClientRect();
         if (!box.width) return null;
         return { x: box.left + box.width / 2, y: box.top - CELL / 2 + 4 };

@@ -17,14 +17,16 @@
 ---
 
 <div class="checklist" data-checklist="rec">
-  <div class="ck-search" data-ck-tools hidden>
+  <div class="ck-search" data-ck-tools>
     <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
     <input type="search" class="input" data-filter placeholder="Filter" aria-label="Filter the list" autocomplete="off" />
     <kbd aria-hidden="true">/</kbd>
   </div>
-  <nav class="ck-chips" data-chips aria-label="Sections" hidden></nav>
-  <div class="ck-status" data-ck-tools hidden>
-    <span class="count" data-count aria-live="polite"></span>
+  <nav class="ck-chips" data-chips aria-label="Sections"></nav>
+  <div class="ck-status" data-ck-tools>
+    <!-- Not a live region: the toast already says what happened, and two
+         announcements per tick is one too many. -->
+    <span class="count" data-count></span>
     <span class="ck-actions">
       <button type="button" class="clear" data-clear hidden>Clear ticks</button>
       <label class="hide">
@@ -34,7 +36,7 @@
       </label>
     </span>
   </div>
-  <p class="ck-empty" data-empty hidden>Nothing matches that. Try fewer letters.</p>
+  <p class="ck-empty" data-empty hidden>Nothing matches that. Try a shorter word.</p>
 </div>
 
 <script is:inline>
@@ -67,7 +69,6 @@
         const hideEl = root.querySelector('[data-hide]');
         const chipsEl = root.querySelector('[data-chips]');
         const emptyEl = root.querySelector('[data-empty]');
-        root.querySelectorAll('[data-ck-tools]').forEach((el) => (el.hidden = false));
         filterEl.placeholder = `Filter ${items.length} things`;
 
         /* ── Sections: every h2 owns what follows it, h3s nest inside. ── */
@@ -135,7 +136,10 @@
             }
           }
 
-          const body = document.createElement('span');
+          // The row's text is the checkbox's <label>, so the whole title is
+          // the target, not just the 20px box. Links inside it still go where
+          // they point: a label does not activate for a click on a link.
+          const body = document.createElement('label');
           body.className = 'item';
           const dur = li.querySelector(':scope > .dur');
           while (li.firstChild && li.firstChild !== dur) body.appendChild(li.firstChild);
@@ -146,7 +150,8 @@
           const box = document.createElement('input');
           box.type = 'checkbox';
           box.className = 'tick';
-          box.setAttribute('aria-label', text.length > 80 ? text.slice(0, 80) + '...' : text);
+          box.id = 'ck-' + key.slice(NS.length);
+          body.htmlFor = box.id;
           wrap.append(box);
           wrap.insertAdjacentHTML('beforeend', CHECK);
           li.prepend(wrap);
@@ -176,7 +181,7 @@
           const all = s && s.items.every((x) => x.dataset.done === '1');
           const name = s?.head.firstChild?.textContent?.trim() ?? '';
           toast({
-            title: all ? `Every one of ${name} ticked off` : 'Ticked off',
+            title: all ? `All ${name} ticked off` : 'Ticked off',
             description: title(li),
             action: {
               label: 'Undo',
@@ -229,9 +234,11 @@
 
         filterEl.addEventListener('input', apply);
         hideEl.addEventListener('change', apply);
+        // "/" jumps to the filter, but only while focus is already in the
+        // list (WCAG 2.1.4: a one-key shortcut must not fire from anywhere).
         document.addEventListener('keydown', (e) => {
-          if (e.key !== '/' || e.target.closest?.('input, textarea, [contenteditable]')) return;
-          if (!document.body.contains(filterEl)) return;
+          if (e.key !== '/' || e.target.closest?.('input:not([type=checkbox]), textarea, [contenteditable]')) return;
+          if (!document.body.contains(filterEl) || !scope.contains(e.target)) return;
           e.preventDefault();
           filterEl.focus();
         });
@@ -333,8 +340,15 @@
   }
   @media (hover: none) { .ck-search kbd { display: none; } }
 
+  /* Without JS the page is a plain list, so the tools are not drawn. With
+     JS they are drawn from the first paint, at their final height, so the
+     list never jumps when the script fills them in. */
+  html:not(.js) .checklist :is([data-ck-tools], [data-chips]) { display: none; }
+  .ck-status { min-height: 28px; }
+
   /* The chip row sticks under the top edge while the list scrolls past. */
   .ck-chips {
+    min-height: 50px;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -480,6 +494,7 @@
   }
   .prose .item a { text-decoration-line: underline; }
   .prose .item > p { display: inline; margin: 0; }
+  .prose label.item { cursor: pointer; }
   .prose .dur {
     font-size: var(--text-xs);
     color: var(--ink-3);

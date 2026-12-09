@@ -68,7 +68,8 @@
   --ink-2: #4d4d4d;      /*  8.6:1 */
   --ink-3: #6b6b6b;      /*  5.2:1, the quietest text allowed */
   --rule: #ebebeb;
-  --rule-2: #dcdcdc;     /* control borders */
+  --rule-2: #dcdcdc;     /* hairlines on controls */
+  --control: #8c8c8c;    /* 3.3:1, the edge of a checkbox or switch */
   --accent: var(--ink);
   --focus: #171717;
   --gold: #d99a1c;       /* the painting's temple, for the lamp only */
@@ -133,6 +134,7 @@
   --ink-3: #9a9a9a;      /*  7.0:1 */
   --rule: #262626;
   --rule-2: #353535;
+  --control: #6e6e6e;    /* 3.6:1 on the dark paper */
   --focus: #ededed;
   --gold: #e9b344;
 

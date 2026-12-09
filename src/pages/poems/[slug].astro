@@ -47,13 +47,13 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
       {prev ? (
         <a href={`/poems/${prev.slug}`} class="card pager-card">
           <span class="muted"><Icon name="arrowLeft" size={14} /> Previous</span>
-          <span class:list={['pager-title', { gurmukhi: isPa(prev.lang) }]}>{prev.title}</span>
+          <span class:list={['pager-title', { gurmukhi: isPa(prev.lang) }]} lang={isPa(prev.lang) ? 'pa' : undefined}>{prev.title}</span>
         </a>
       ) : <span />}
       {next && (
         <a href={`/poems/${next.slug}`} class="card pager-card end">
           <span class="muted">Next <Icon name="arrowRight" size={14} /></span>
-          <span class:list={['pager-title', { gurmukhi: isPa(next.lang) }]}>{next.title}</span>
+          <span class:list={['pager-title', { gurmukhi: isPa(next.lang) }]} lang={isPa(next.lang) ? 'pa' : undefined}>{next.title}</span>
         </a>
       )}
     </nav>
@@ -68,4 +68,5 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
   .pager-card .muted { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
   .pager-card.end { text-align: right; align-items: flex-end; }
   .pager-title { font-weight: 600; line-height: 1.4; }
+  .pager-title.gurmukhi { font-size: 20px; line-height: 1.7; }
 </style>

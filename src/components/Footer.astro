@@ -52,7 +52,7 @@ const more = [
         </p>
       )}
       <button type="button" class="btn outline sm jump" data-cmdk-open>
-        <Icon name="search" size={14} /> Jump to anything <Kbd />
+        <Icon name="search" size={14} /> Search <Kbd />
       </button>
     </div>
 
@@ -113,65 +113,76 @@ const more = [
     The painting. One file per theme, and only the visible one loads: a
     display:none image with loading=lazy is never requested.
   -->
-  <figure class="art" data-art>
+  <!--
+    The painting, as its own panel. One file per theme, and only the visible
+    one loads: a display:none image with loading=lazy is never requested.
+    On a phone the one painting is cut into two panes, Amritsar above and
+    Newcastle below, so both homes are always there, in full colour.
+  -->
+  <figure class="art">
+    <div class="container art-head">
+      <p class="what">One water, two homes</p>
+      <p class="sub">Amritsar, where I was born. Newcastle, where I live.</p>
+    </div>
     <div class="canvas">
-      <img
-        class="day"
-        src="/art/amritsar-newcastle-day-1920.webp"
-        srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 900px"
-        width="1920"
-        height="440"
-        alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
-        loading="lazy"
-        decoding="async"
-      />
-      <img
-        class="night"
-        src="/art/amritsar-newcastle-night-1920.webp"
-        srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 900px"
-        width="1920"
-        height="440"
-        alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
-        loading="lazy"
-        decoding="async"
-      />
+      <div class="pane west">
+        <img
+          class="day"
+          src="/art/amritsar-newcastle-day-1920.webp"
+          srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+          sizes="(min-width: 760px) 100vw, 200vw"
+          width="1920"
+          height="440"
+          alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="night"
+          src="/art/amritsar-newcastle-night-1920.webp"
+          srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+          sizes="(min-width: 760px) 100vw, 200vw"
+          width="1920"
+          height="440"
+          alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="chip"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar</span>
+      </div>
+      <div class="pane east" aria-hidden="true">
+        <img
+          class="day"
+          src="/art/amritsar-newcastle-day-1920.webp"
+          srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+          sizes="(min-width: 760px) 100vw, 200vw"
+          width="1920"
+          height="440"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="night"
+          src="/art/amritsar-newcastle-night-1920.webp"
+          srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+          sizes="(min-width: 760px) 100vw, 200vw"
+          width="1920"
+          height="440"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="chip">Newcastle <span class="dot"></span></span>
+      </div>
     </div>
     <figcaption class="container caption">
       <span class="badge"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
-      <span class="what">One water, two homes</span>
       <span class="badge end">Newcastle, where I live <span class="dot" aria-hidden="true"></span></span>
     </figcaption>
   </figure>
 </footer>
 
-<script>
-  // On a phone the painting is wider than the screen. It starts on Amritsar
-  // and slides to Newcastle as the reader reaches the end of the page.
-  function wireArt() {
-    const art = document.querySelector<HTMLElement>('[data-art]');
-    if (!art || art.dataset.bound) return;
-    art.dataset.bound = '1';
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let raf = 0;
-    const tick = () => {
-      raf = 0;
-      const r = art.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (window.innerHeight - r.top) / r.height));
-      art.style.setProperty('--p', p.toFixed(3));
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) { window.addEventListener('scroll', on, { passive: true }); on(); }
-        else window.removeEventListener('scroll', on);
-      }
-    }).observe(art);
-    tick();
-  }
-  document.addEventListener('astro:page-load', wireArt);
-</script>
 
 <style>
   .site-footer {
@@ -195,7 +206,9 @@ const more = [
   .col-head { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
   .col ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
   .col a {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
     font-size: 14px;
     color: var(--muted-foreground);
     text-decoration: none;
@@ -217,40 +230,56 @@ const more = [
   .colophon { margin: 0; font-size: 13px; color: var(--muted-foreground); }
 
   /* ── The painting ── */
-  .art {
-    --p: 1;
-    margin: 0;
-    overflow: hidden;
-    border-top: 1px solid var(--border);
-    padding-top: 24px;
-  }
-  .canvas {
-    position: relative;
-    width: max(100%, 900px);
-    background: var(--background);
-    translate: calc(var(--p) * (100vw - 100%) * var(--slide, 0)) 0;
-  }
-  @media (max-width: 899px) { .canvas { --slide: 1; } }
-  .canvas img { display: block; width: 100%; height: auto; }
-  .canvas .day { mix-blend-mode: multiply; }
-  .canvas .night { display: none; mix-blend-mode: lighten; }
-  :global(.dark) .canvas { background: linear-gradient(var(--background), #000 45%); }
-  :global(.dark) .canvas .day { display: none; }
-  :global(.dark) .canvas .night { display: block; }
+  .art { margin: 24px 0 0; }
+  .art-head { display: grid; gap: 4px; padding-block: 24px 20px; }
+  .what { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 650; letter-spacing: -0.03em; }
+  .sub { margin: 0; font-size: 15px; color: var(--muted-foreground); }
+  .canvas { position: relative; background: var(--background); }
+  .pane { position: relative; overflow: hidden; }
+  .pane img { display: block; width: 100%; height: auto; }
+  .pane .day { mix-blend-mode: multiply; }
+  .pane .night { display: none; }
+  :global(.dark) .canvas { background: linear-gradient(var(--background), #000 40%); }
+  :global(.dark) .pane .day { display: none; }
+  :global(.dark) .pane .night { display: block; }
+  .pane.east { display: none; }
+  .chip { display: none; }
 
   .caption {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
+    display: flex;
+    justify-content: space-between;
     gap: 10px 16px;
-    padding-block: 16px max(20px, calc(12px + env(safe-area-inset-bottom)));
+    padding-block: 16px max(24px, calc(12px + env(safe-area-inset-bottom)));
   }
-  .caption .badge { justify-self: start; height: auto; min-height: 24px; padding-block: 3px; white-space: normal; }
-  .caption .badge.end { justify-self: end; }
+  .caption .badge { height: auto; min-height: 30px; padding: 4px 12px; font-size: 14px; white-space: normal; }
   .caption .gurmukhi { font-weight: 500; }
-  .what { font-size: 13px; font-weight: 500; color: var(--muted-foreground); text-align: center; }
-  @media (max-width: 700px) {
-    .caption { grid-template-columns: 1fr 1fr; }
-    .what { grid-column: 1 / -1; grid-row: 1; text-align: left; }
+
+  /* Phones: two panes from the one painting. */
+  @media (max-width: 759px) {
+    .pane { aspect-ratio: 1920 / 880; }
+    .pane img { width: 200%; max-width: none; }
+    .pane.east { display: block; }
+    .pane.east img { margin-left: -100%; }
+    .chip {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgb(255 255 255 / 0.86);
+      color: #09090b;
+      font-size: 14px;
+      font-weight: 500;
+      backdrop-filter: blur(6px);
+    }
+    .east .chip { left: auto; right: 12px; }
+    :global(.dark) .chip { background: rgb(9 9 11 / 0.78); color: #fafafa; }
+    .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+    .caption { display: none; }
+    .art { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   }
 </style>

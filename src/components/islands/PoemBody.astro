@@ -45,7 +45,7 @@ const hasDesc = typeof desc === 'string' ? desc.trim().length > 0 : textOf(desc)
     {isPa && hasTranslation && (
       <div class="view tabs-list" role="group" aria-label="How to show the poem" data-poem-view>
         <button type="button" class="tab" aria-pressed="true" data-view="both">Both</button>
-        <button type="button" class="tab" aria-pressed="false" data-view="original">ਪੰਜਾਬੀ</button>
+        <button type="button" class="tab" aria-pressed="false" data-view="original" lang="pa">ਪੰਜਾਬੀ</button>
         <button type="button" class="tab" aria-pressed="false" data-view="english">English</button>
       </div>
     )}
@@ -111,9 +111,9 @@ const hasDesc = typeof desc === 'string' ? desc.trim().length > 0 : textOf(desc)
   }
   .line { display: grid; gap: 2px; margin: 0; white-space: pre-wrap; }
   .line.blank { min-height: 10px; }
-  .orig.gurmukhi { font-size: 21px; line-height: 1.75; font-weight: 450; }
+  .orig.gurmukhi { font-size: 22px; line-height: 1.85; font-weight: 450; }
   .orig.serif { font-size: 20px; line-height: 1.6; }
-  .translation { font-size: 15px; line-height: 1.5; color: var(--muted-foreground); }
+  .translation { font-size: 17px; line-height: 1.6; color: color-mix(in oklab, var(--foreground) 78%, var(--background)); }
   .poem[data-view='original'] .translation { display: none; }
   .poem[data-view='english'] .orig { display: none; }
   .poem[data-view='english'] .translation { font-size: 18px; color: var(--foreground); }

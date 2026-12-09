@@ -35,11 +35,11 @@
         "heading": "Read",
         "links": [
           {
-            "label": "Latest posts",
+            "label": "Blog",
             "href": "/posts"
           },
           {
-            "label": "Poetry",
+            "label": "Poems",
             "href": "/poems"
           },
           {

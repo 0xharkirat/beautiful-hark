@@ -37,7 +37,6 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined
 
     <p class="hello">
       I write software, play tabla, write the odd poem and drink tea all day.
-      This site is where all of it lives.
     </p>
 
     <div class="actions">
@@ -47,7 +46,7 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined
 
     <p class="hint">
       <button type="button" class="hint-btn" data-cmdk-open>
-        Press <Kbd /> to jump to any post, poem or film.
+        Press <Kbd /> to search posts, poems and films.
       </button>
     </p>
   </div>
@@ -68,15 +67,15 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined
       ></video>
       <figcaption class="film-bar">
         <span class="film-title">
-          <span class="badge secondary">Film</span>
-          <span class="muted">Me, sitting still for once</span>
+          <span class="badge secondary">Video</span>
+          <span class="muted">Me, sitting still</span>
         </span>
         <span class="film-ctl">
-          <button type="button" class="btn outline sm" data-film-sound aria-pressed="false">
+          <button type="button" class="btn outline sm" data-film-sound data-on="false">
             <Icon name="volumeOff" class="off" /><Icon name="volume" class="on" />
-            <span data-film-sound-label>Sound on</span>
+            <span data-film-sound-label>Sound off, tap to unmute</span>
           </button>
-          <button type="button" class="btn outline sm icon" data-film-play aria-pressed="false" aria-label="Pause the film">
+          <button type="button" class="btn outline sm icon" data-film-play data-playing="true" aria-label="Pause the video">
             <Icon name="pause" class="pause" /><Icon name="play" class="play" />
           </button>
         </span>
@@ -117,10 +116,10 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined
       }
 
       const paint = () => {
-        sound.setAttribute('aria-pressed', String(!video.muted));
-        if (label) label.textContent = video.muted ? 'Sound on' : 'Sound off';
-        play.setAttribute('aria-pressed', String(video.paused));
-        play.setAttribute('aria-label', video.paused ? 'Play the film' : 'Pause the film');
+        sound.dataset.on = String(!video.muted);
+        if (label) label.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+        play.dataset.playing = String(!video.paused);
+        play.setAttribute('aria-label', video.paused ? 'Play the video' : 'Pause the video');
       };
       paint();
       if (fig.dataset.bound) return;
@@ -221,14 +220,13 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined
     justify-content: space-between;
     gap: 10px;
     padding: 10px 12px;
-    border-top: 1px solid var(--border);
   }
   .film-title { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
   .film-ctl { display: inline-flex; gap: 6px; }
   [data-film-sound] :global(.on),
-  [data-film-sound][aria-pressed='true'] :global(.off) { display: none; }
-  [data-film-sound][aria-pressed='true'] :global(.on) { display: block; }
-  [data-film-play] :global(.play),
-  [data-film-play][aria-pressed='true'] :global(.pause) { display: none; }
-  [data-film-play][aria-pressed='true'] :global(.play) { display: block; }
+  [data-film-sound][data-on='true'] :global(.off) { display: none; }
+  [data-film-sound][data-on='true'] :global(.on) { display: block; }
+  [data-film-play] :global(.pause),
+  [data-film-play][data-playing='true'] :global(.play) { display: none; }
+  [data-film-play][data-playing='true'] :global(.pause) { display: block; }
 </style>

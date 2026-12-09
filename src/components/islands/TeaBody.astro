@@ -47,9 +47,8 @@ const teas = (data?.teas ?? []).flatMap((t) =>
   </nav>
 
   <header class="page-head head">
-    <span class="badge open"><span class="dot" aria-hidden="true"></span>Open to strangers</span>
     {data?.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title} with me</h1>}
-    <p class="lead">Tea or coffee, on me. Pick a slot below and it lands in both our calendars.</p>
+    <p class="lead">Tea or coffee, on me. Pick a time below.</p>
   </header>
 
   {data?.quote && (
@@ -80,7 +79,7 @@ const teas = (data?.teas ?? []).flatMap((t) =>
     </div>
   )}
 
-  <h2 class="choose">Pick a tea</h2>
+  <h2 class="choose">Pick a time</h2>
   <!-- Real links. tea.astro's script swaps in the calendar; without it they
        still open the same event on cal.com. -->
   <ul class="teas" data-tina-field={tinaField(data, 'teas')}>

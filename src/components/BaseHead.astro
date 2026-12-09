@@ -23,7 +23,7 @@ interface Props {
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
 const {
-	title,
+	title: rawTitle,
 	description,
 	image = '/uploads/hark-singh.webp',
 	type = 'website',
@@ -31,6 +31,9 @@ const {
 	jsonLd = [],
 	noindex = false,
 } = Astro.props;
+
+// Every page ends in the site name, once.
+const title = rawTitle.includes('Tales of Hark') ? rawTitle : `${rawTitle} | Tales of Hark`;
 
 const site = Astro.site ?? new URL(Astro.url.origin);
 const imageURL = new URL(image, site);

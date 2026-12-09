@@ -575,7 +575,7 @@ a.list-row:hover .chev { translate: 2px 0; color: var(--foreground); }
   font-size: 14px;
   color: var(--muted-foreground);
 }
-.crumbs a { text-decoration: none; transition: color 150ms ease; }
+.crumbs a { display: inline-block; padding-block: 3px; text-decoration: none; transition: color 150ms ease; }
 .crumbs a:hover { color: var(--foreground); }
 .crumbs li + li::before { content: '/'; margin-right: 6px; color: var(--input); }
 .crumbs [aria-current] { color: var(--foreground); font-weight: 500; }

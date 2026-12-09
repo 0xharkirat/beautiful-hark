@@ -64,14 +64,51 @@ const isActive = (href: string) => {
     </nav>
 
     <div class="actions">
-      <button type="button" class="search" data-cmdk-open aria-label="Search the site">
+      <button type="button" class="search" data-cmdk-open>
         <Icon name="search" />
-        <span class="search-label">Search everything...</span>
+        <span class="search-label">Search</span>
         <Kbd class="search-kbd" />
       </button>
       <ThemeToggle />
+      <button type="button" class="menu-btn" data-menu-open aria-haspopup="dialog" aria-controls="site-menu">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+        Menu
+      </button>
     </div>
   </div>
+
+  <!-- Phones: the links live in a sheet, every one whole. -->
+  <dialog class="sheet" id="site-menu" data-menu aria-label="Menu" closedby="any">
+    <div class="sheet-head">
+      <span class="sheet-title">Menu</span>
+      <button type="button" class="btn ghost icon" data-menu-close aria-label="Close the menu">
+        <Icon name="x" />
+      </button>
+    </div>
+    <nav aria-label="Primary, mobile">
+      <ul class="sheet-list">
+        {nav.map((item) => {
+          const href = item.href ?? '#';
+          const off = external(href);
+          const on = !off && isActive(href);
+          return (
+            <li>
+              <a
+                href={href}
+                class="sheet-link nav-link"
+                aria-current={on ? 'page' : undefined}
+                target={off ? '_blank' : undefined}
+                rel={off ? 'noopener noreferrer' : undefined}
+              >
+                {item.label}
+                {off ? <Icon name="arrowUpRight" size={14} class="ext" /> : <Icon name="chevronRight" size={14} class="ext" />}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  </dialog>
 </header>
 
 <script is:inline>
@@ -94,6 +131,22 @@ const isActive = (href: string) => {
     };
     document.addEventListener('astro:page-load', sync);
     sync();
+
+    const menu = () => document.querySelector('[data-menu]');
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      const m = menu();
+      if (!m) return;
+      if (t.closest('[data-menu-open]')) { m.showModal(); return; }
+      if (t.closest('[data-menu-close]') || t.closest('[data-menu] a')) { m.close(); return; }
+      // Light dismiss where closedby is not supported.
+      if (t === m && m.open) {
+        const r = m.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) m.close();
+      }
+    });
+    document.addEventListener('astro:before-swap', () => menu()?.close());
   })();
 </script>
 
@@ -176,32 +229,73 @@ const isActive = (href: string) => {
   .search:hover { background: var(--hover); color: var(--foreground); }
   .search-label { flex: 1; text-align: left; }
 
+  .search { width: 200px; }
   @media (max-width: 1060px) {
     .search { width: auto; }
-    .search-label { display: none; }
+    .search-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
 
-  /* Phones: the brand and the two buttons on one row, the links on a second
-     row that scrolls sideways. */
+  .menu-btn { display: none; }
+
+  /* Phones: brand, search, theme and a Menu button. The links open in a sheet. */
   @media (max-width: 860px) {
-    .bar {
-      grid-template-columns: 1fr auto;
-      grid-template-rows: var(--header-h) 44px;
-      height: auto;
-      row-gap: 0;
-    }
-    .nav {
-      grid-column: 1 / -1;
-      grid-row: 2;
-      margin-inline: calc(var(--gutter) * -1);
-      padding: 0 var(--gutter) 8px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
-    }
-    .nav::-webkit-scrollbar { display: none; }
-    .nav-link:first-child { margin-left: -10px; }
+    .bar { grid-template-columns: 1fr auto; }
+    .nav { display: none; }
     .search { width: 36px; padding: 0; justify-content: center; }
     .search :global(.search-kbd) { display: none; }
+    .search-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--background);
+      color: var(--foreground);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .menu-btn:hover { background: var(--hover); }
   }
+
+  .sheet {
+    position: fixed;
+    inset: 0 0 auto 0;
+    width: 100%;
+    max-width: none;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 8px var(--gutter) max(20px, env(safe-area-inset-bottom));
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-lg);
+  }
+  .sheet::backdrop { background: var(--overlay); }
+  .sheet[open] { animation: sheet-in 220ms var(--ease-out); }
+  @keyframes sheet-in { from { translate: 0 -16px; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; height: 48px; }
+  .sheet-title { font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+  .sheet-list { display: grid; margin: 0; padding: 0; list-style: none; }
+  .sheet-list li + li { border-top: 1px solid var(--border); }
+  .sheet-link {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    height: 52px;
+    padding: 0 4px;
+    border-radius: 0;
+    font-size: 18px;
+    font-weight: 550;
+    color: var(--foreground);
+  }
+  .sheet-link[aria-current='page'] { color: var(--foreground); text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .sheet-link:hover { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
 </style>

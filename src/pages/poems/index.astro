@@ -88,12 +88,18 @@ const preview = (p: (typeof poems)[number]) =>
   .date { font-size: 13px; }
   .title { margin-top: 10px; font-size: 24px; font-weight: 600; line-height: 1.35; }
   .title.serif { font-weight: 400; letter-spacing: -0.02em; }
+  .title.gurmukhi { font-size: 28px; line-height: 1.5; font-weight: 600; }
+  .lines.gurmukhi { font-size: 20px; line-height: 1.8; }
+  .lines.serif { font-size: 17px; }
+  /* The newest poem leads, twice the width. */
+  @media (min-width: 760px) {
+    .grid > .poem:first-child { grid-column: span 2; }
+    .grid > .poem:first-child .title { font-size: 34px; }
+  }
   .lines {
     display: grid;
     gap: 2px;
     margin: 0;
-    padding-left: 14px;
-    border-left: 2px solid var(--border);
     font-size: 16px;
     line-height: 1.6;
     color: var(--muted-foreground);

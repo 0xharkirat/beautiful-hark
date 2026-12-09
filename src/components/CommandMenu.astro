@@ -10,12 +10,13 @@
 import Icon from './ui/Icon.astro';
 ---
 
-<dialog class="cmdk" data-cmdk closedby="any" aria-label="Search the site" transition:persist>
+<dialog class="cmdk" data-cmdk closedby="any" aria-label="Search" transition:persist>
   <div class="cmdk-input">
     <Icon name="search" class="lens" />
     <input
       type="text"
       data-cmdk-input
+      aria-label="Search posts, poems and films"
       placeholder="Search posts, poems, films..."
       role="combobox"
       aria-expanded="true"

@@ -1,26 +1,95 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/newsreader';
-@import '@fontsource-variable/jetbrains-mono';
-@import '@fontsource-variable/noto-sans-gurmukhi';
+/*
+  Fonts cost only where they are used: each face below is fetched by the
+  browser the first time a glyph on the page needs it. The weight-axis builds
+  are less than half the size of the optical-size ones (58 KB and 65 KB for
+  Newsreader roman and italic, against 132 KB and 147 KB). Gurmukhi is only
+  fetched on a page with Punjabi on it.
+*/
+@import '@fontsource-variable/noto-sans-gurmukhi/wght.css';
+@import '@fontsource-variable/newsreader/wght.css';
+@import '@fontsource-variable/newsreader/wght-italic.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Metric-matched Arial fallback so the Inter swap doesn't reflow (CLS). */
+/*
+  Geist, the font pack from Vercel (SIL Open Font License). The `geist`
+  package is made for Next.js, so the site loads its font files directly.
+
+  The serif is Newsreader, a variable face with an optical size axis and a
+  real italic. It is the voice of the stories: chapter titles, posts, poems.
+  Geist is the voice of the site itself: nav, labels, buttons, keys.
+*/
 @font-face {
-  font-family: 'Inter Fallback';
-  src: local('Arial');
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
-  line-gap-override: 0%;
-  size-adjust: 107.12%;
+  font-family: 'Geist';
+  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+  The design system. The right angle is the signature: the serif has the
+  square shape, and each surface has square corners. /design shows each token
+  and each part.
+
+  The names do not start with --text-, --spacing- or --radius-, because
+  Tailwind owns those names.
+*/
+:root {
+  /* Type: 8 sizes, and 1 fluid size for a page title. */
+  --type-1: 12px;
+  --type-2: 13px;
+  --type-3: 15px;
+  --type-4: 16px;
+  --type-5: 18px;
+  --type-6: 22px;
+  --type-7: 30px;
+  --type-8: 44px;
+  --type-display: clamp(56px, 11vw, 160px);
+  /* A very large name is tight and light. Geist Serif has 1 weight, 400. */
+  --display-tracking: -0.04em;
+  --display-leading: 0.92;
+
+  /* Space: 9 steps on a 4 px base. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* Corners: soft, the way a sheet of paper is never quite square. */
+  --corner: 10px;
+  --corner-round: 50%;
+
+  /* Lines are the only depth cue. The site has no shadows. */
+  --line: 1px solid var(--rule);
+  --line-strong: 2px solid var(--ink);
+
+  /* Motion: a press, a state change, a move. The 2 curves are below. */
+  --time-1: 140ms;
+  --time-2: 240ms;
+  --time-3: 400ms;
+
+  /* Breakpoints are 700px and 1000px. A media query cannot read a token. */
 }
 
 @theme inline {
   /* Serif is what Hark wrote. Sans is what the site says. */
-  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Charter, Georgia, serif;
-  --font-sans: 'Inter Variable', 'Inter Fallback', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Charter, serif;
+  --font-sans: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-gurmukhi: 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', sans-serif;
 
   --color-paper: var(--paper);
@@ -32,70 +101,70 @@
 }
 
 /*
-  Six greys, one accent. Every link, focus ring and rule reads --accent, so this
-  is the only place the site's colour is decided.
+  Paper and ink, taken from the footer painting.
 
-  The accent is the phoenix's ember, the one colour the site already owned: the
-  sprite's fire is rgb(214,106,42) and nothing else on the page is not grey.
-  Borrowing it means the hover state and the bird agree instead of introducing a
-  second colour that has to be justified on its own.
-
-  It is a different shade per theme because no single one clears AA on both. The
-  ember at #d66a2a is 5.27:1 on the dark paper but only 3.35:1 on the light,
-  which fails normal text; darkening it far enough for light (4.69:1) drops it to
-  3.77:1 on dark. Same hue, tuned to its background, exactly as the greys are.
+  Day is cold-pressed paper with indigo ink. Night is the harbour after dark
+  with moonlit paper for text. The accent is kesri, the saffron of the temple
+  and of a turban, darkened in the day until it reads as text. Gold and sea are
+  the two washes of the painting: fills, strokes and blooms only, never text.
 */
 :root {
-  /* Pins the browser's own chrome - scrollbars, the overscroll strip, any form
-     control - to the theme this site is in, not the one the OS is in. Left
-     undeclared it defaults to `normal`, so a reader on a dark OS gets a dark
-     scrollbar against light paper. It moves with .dark below, not with the OS. */
   color-scheme: light;
 
-  --paper: #faf9f7;
-  --raised: #ffffff;
-  --ink: #161614;      /* 17.2:1 on paper */
-  --ink-2: #5c5b57;    /*  6.5:1 */
-  --ink-3: #6f6e6a;    /*  4.9:1 - the quietest grey that still clears AA */
-  --rule: #e6e5e1;
-  --accent: #b4551e;   /*  4.7:1 - ember, darkened for the light paper */
-  --focus: #161614;    /* see the --focus note below */
+  --paper: #f4f2ec;
+  --raised: #fbfaf6;
+  --ink: #1c2231;      /* 14.2:1 on paper */
+  --ink-2: #474e5e;    /*  7.4:1 */
+  --ink-3: #5b6170;    /*  5.5:1 */
+  --rule: #d9d5ca;
+  --accent: #9c4612;   /*  5.7:1, kesri */
+  --focus: #1c2231;
 
-  /* One column. Everything lives inside it. */
+  --gold: #d99a1c;
+  --sea: #0f6a80;      /*  5.5:1 */
+  --rose: #c4553f;
+  --leaf: #5f7d3a;
+  --night: #0c2330;
+  --on-night: #f3ead8;
+
+  /* How a wash sits on the page: multiplied on paper, screened on night. */
+  --wash-blend: multiply;
+  --wash-strength: 0.55;
+  --grain-opacity: 0.5;
+
+  --wide: 1320px;
   --measure: 640px;
-  --gutter: 24px;
+  --gutter: clamp(20px, 4.5vw, 72px);
+  --frame: min(100vw, calc(var(--wide) + var(--gutter) * 2));
+  --rest: max(var(--gutter), calc(var(--frame) - var(--measure) - var(--gutter)));
 
-  /*
-    Two curves, and the reason they are not the CSS defaults.
-
-    The built-in easings are weak: `ease-out` reaches half its distance around
-    40% of the way through, where this curve is past 70%. That early movement is
-    what makes a press or a transition feel like it answered instantly, and the
-    moment the user is watching most closely is the first frame.
-
-    --ease-out for anything entering, exiting, or responding to a press.
-    --ease-in-out for something moving across the screen, where the eye wants
-    acceleration at both ends.
-
-    Colour and hover transitions deliberately stay on plain `ease` and are not
-    ported to these. A colour has no direction to accelerate in, and a punchy
-    curve on a hover tint reads as a twitch.
-  */
+  /* --ease-out for anything that answers a hand. --ease-in-out for travel. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Paint settling: slow at the end, like water finding its edge. */
+  --ease-bleed: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark {
   color-scheme: dark;
 
-  --paper: #131312;
-  --raised: #1a1a18;
-  --ink: #eceae5;      /* 15.5:1 on paper */
-  --ink-2: #9d9b95;    /*  6.7:1 */
-  --ink-3: #8b8a84;    /*  5.4:1 */
-  --rule: #333330;
-  --accent: #d66a2a;   /*  5.3:1 - the ember as the sprite draws it */
-  --focus: #eceae5;
+  --paper: #0d1820;
+  --raised: #132330;
+  --ink: #efe8da;      /* 14.7:1 on paper */
+  --ink-2: #c0baad;    /*  9.3:1 */
+  --ink-3: #a29d92;    /*  6.6:1 */
+  --rule: #263845;
+  --accent: #f0a24e;   /*  8.5:1 */
+  --gold: #e9b344;
+  --sea: #6cc3d6;
+  --rose: #e48a72;
+  --leaf: #a5c27a;
+  --night: #081219;
+  --focus: #efe8da;
+
+  --wash-blend: screen;
+  --wash-strength: 0.6;
+  --grain-opacity: 0.35;
 }
 
 ::selection {
@@ -109,6 +178,15 @@
     text-rendering: optimizeLegibility;
     overflow-x: clip;
     scroll-behavior: smooth;
+    /* The header stays at the top, so anything scrolled or tabbed to lands
+       below it. A page with a dock at the foot (the chapters, the finder)
+       keeps the same clearance at the bottom, so focus never hides under it
+       (WCAG 2.4.11). */
+    scroll-padding-top: var(--head-h, 72px);
+    scroll-padding-bottom: 24px;
+  }
+  html:has([data-dock], [data-finder]) {
+    scroll-padding-bottom: 104px;
   }
 
   body {
@@ -125,14 +203,15 @@
      a title should introduce the writing, not replace it. */
   h1, h2, h3, h4 {
     font-family: var(--font-serif);
-    font-weight: 600;
+    font-weight: 500;
+    font-optical-sizing: auto;
     letter-spacing: -0.015em;
     line-height: 1.2;
     margin: 0;
     text-wrap: balance;
   }
-  h1 { font-size: 32px; }
-  h2 { font-size: 22px; }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; letter-spacing: -0.025em; }
+  h2 { font-size: 24px; }
   h3 { font-size: 18px; }
   h4 { font-size: 16px; }
 
@@ -151,7 +230,7 @@
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: var(--corner);
   }
 
   .skip-link {
@@ -163,7 +242,7 @@
     background: var(--ink);
     color: var(--paper);
     font-size: 14px;
-    border-radius: 4px;
+    border-radius: var(--corner);
   }
   .skip-link:focus { top: 12px; }
 
@@ -218,6 +297,9 @@
 /* #main, not `main`. A view-transition-name has to be unique in the document, and
    a bare tag selector is one nested landmark away from matching twice and taking
    the whole transition down with it. The id is the guarantee. */
+/* The header is fixed to the top now, so a page starts a step below it. The
+   home page starts with its full-bleed film and needs no step. */
+#main:not(:has(.hero)) { padding-top: clamp(28px, 4.5vw, 64px); }
 #main {
   view-transition-name: hark-main;
   /* Anchors .backdrop, which is absolutely positioned to main's full height. */
@@ -241,7 +323,8 @@
   inset-block: 0;
   left: 50%;
   translate: -50% 0;
-  width: min(100%, calc(var(--measure) + var(--gutter) * 2));
+  /* The frame, on every page, now that reading pages start at its left edge. */
+  width: min(100%, var(--frame));
   background: color-mix(in srgb, var(--paper) 82%, transparent);
   z-index: -1;
   pointer-events: none;
@@ -271,11 +354,12 @@
 
 /* ── The column ─────────────────────────────────────────────────────── */
 
+/* The frame, with the text held to the reading measure at its left edge. */
 .column {
   width: 100%;
-  max-width: var(--measure);
+  max-width: var(--frame);
   margin-inline: auto;
-  padding-inline: var(--gutter);
+  padding-inline: var(--gutter) var(--rest);
 }
 
 /* ── Small shared pieces ────────────────────────────────────────────── */
@@ -364,14 +448,23 @@
 
 .prose {
   font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 1.7;
+  font-size: clamp(18px, 1.35vw, 20px);
+  line-height: 1.72;
   color: var(--ink);
+  font-optical-sizing: auto;
+  hanging-punctuation: first;
+  text-wrap: pretty;
 }
-.prose > * + * { margin-top: 1.25em; }
+.prose > * + * { margin-top: 1.2em; }
 
-.prose h2 { font-size: 22px; margin-top: 2em; }
-.prose h3 { font-size: 18px; margin-top: 1.75em; }
+.prose h2 {
+  font-size: 1.6em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin-top: 2.2em;
+}
+.prose h3 { font-size: 1.15em; margin-top: 1.8em; }
 
 /* Body links read as ink with a grey underline, and turn accent on hover. See
    the .link rule above for why the text colour moves and the thickness does
@@ -395,7 +488,7 @@
 .prose li + li { margin-top: 0.4em; }
 
 .prose blockquote {
-  border-left: 2px solid var(--rule);
+  border-left: 3px solid color-mix(in oklab, var(--gold) 70%, transparent);
   padding-left: 1em;
   color: var(--ink-2);
   font-style: italic;
@@ -405,7 +498,7 @@
 .prose video {
   max-width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .prose hr {
@@ -476,4 +569,724 @@
 .prose figure:has(img[src$="portrait-dark.svg"]) img {
   width: 330px;
   max-width: 100%;
+}
+
+/* ── The wide frame ─────────────────────────────────────────────────── */
+
+.wide {
+  width: 100%;
+  max-width: var(--frame);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ── Motion shared by every page ────────────────────────────────────── */
+
+/*
+  Reveal on scroll. The class is only armed once the script in Base.astro has
+  run, so a reader with scripts off never gets content stuck at opacity 0.
+*/
+.js [data-reveal] {
+  opacity: 0;
+  translate: 0 18px;
+  transition:
+    opacity 600ms var(--ease-out),
+    translate 700ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* A hand-drawn underline that draws itself. Put an svg.ink inside the element. */
+.ink {
+  position: absolute;
+  left: -2%;
+  bottom: -0.18em;
+  width: 104%;
+  height: 0.32em;
+  overflow: visible;
+  pointer-events: none;
+}
+.ink path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 900ms var(--ease-in-out) 500ms;
+}
+.in .ink path,
+.ink.in path { stroke-dashoffset: 0; }
+
+/* The one button the site has. It leans toward the cursor (see Base.astro). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border-radius: var(--corner);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  font-size: var(--type-3);
+  font-weight: 500;
+  text-decoration: none;
+  translate: var(--mx, 0) var(--my, 0);
+  transition:
+    translate 400ms var(--ease-out),
+    scale 140ms var(--ease-out),
+    background-color 0.15s ease;
+}
+.btn:hover { background: var(--accent); }
+.btn:active { scale: 0.96; }
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  background: var(--rule);
+  color: var(--ink-3);
+  box-shadow: none;
+  cursor: not-allowed;
+  translate: none;
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.btn.ghost:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/*
+  How far down a post or a poem the reader is. Only those pages have a length
+  worth measuring, so the bar is off everywhere else. Pure CSS, no listener.
+*/
+.progress {
+  display: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 70;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  scale: 0 1;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  body:has(main article) .progress {
+    display: block;
+    animation: hark-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes hark-progress {
+  to { scale: 1 1; }
+}
+
+/*
+  A loop that nobody can see still costs a frame. Base.astro puts .is-off on a
+  [data-loop] block while it is off screen, and every animation in it waits.
+*/
+.is-off,
+.is-off * {
+  animation-play-state: paused !important;
+}
+
+/*
+  One row in a list of posts or poems. Home, /posts and /poems each had their
+  own copy of this. A gold bar slides in from the left and the row steps aside
+  for it.
+*/
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.row {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+  transition: padding 380ms var(--ease-out);
+}
+.row .title {
+  font-size: clamp(21px, 2.3vw, 28px);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  transition: color 0.15s ease;
+}
+.row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22px;
+  bottom: 22px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--gold);
+  scale: 1 0;
+  transition: scale 380ms var(--ease-out);
+}
+.row:hover,
+.row:focus-visible { padding-left: 20px; }
+.row:hover::before,
+.row:focus-visible::before { scale: 1 1; }
+.row:hover .title { color: var(--accent); }
+.row:active .title { color: var(--ink-2); }
+
+/* The page title on a list page and on about. */
+.display {
+  font-size: clamp(56px, 11vw, 140px);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+/*
+  Theme change opens as a circle from the toggle. ThemeToggle.astro sets
+  .theme-vt for the length of the transition. #main gives up its own
+  transition name for that moment, or it would crossfade on its own clock and
+  change colour before the circle reaches it.
+*/
+.theme-vt #main { view-transition-name: none; }
+.theme-vt::view-transition-old(root) { animation: none; }
+.theme-vt::view-transition-new(root) {
+  animation: 620ms var(--ease-in-out) both hark-iris;
+}
+@keyframes hark-iris {
+  from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 0%)); }
+  to { clip-path: circle(150vmax at var(--tx, 50%) var(--ty, 0%)); }
+}
+
+/* A list page title with 1 tipped photo beside it. */
+.masthead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.masthead img {
+  flex: none;
+  width: clamp(110px, 22vw, 260px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 15%;
+  border-radius: var(--corner);
+  rotate: 3deg;
+  mask-image: var(--deckle);
+  mask-size: 100% 100%;
+}
+
+/* ── Parts of the design system ─────────────────────────────────────── */
+
+/* The start of a section: a strong rule, the name, and 1 link. */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--line-strong);
+}
+.section-head h2 {
+  font-family: var(--font-sans);
+  font-size: var(--type-3);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.section-head h2 .kicker { margin-left: var(--space-2); font-weight: 400; }
+.section-head a {
+  font-size: var(--type-2);
+  color: var(--ink-2);
+}
+
+/* A small word about a thing: a topic, a year, a kind. It is mono text with
+   no box, so it does not look like a control. */
+.tag {
+  font-family: var(--font-sans);
+  font-size: var(--type-1);
+  color: var(--ink-2);
+}
+
+/* The small mono voice: a date, a count, a label above a title. */
+.kicker {
+  font-family: var(--font-sans);
+  font-size: var(--type-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/*
+  The name. The one very large line on a page: serif, tight, weight 400.
+  Geist Serif has 1 weight, so do not set a heavier one.
+*/
+.display-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--type-display);
+  font-weight: 400;
+  letter-spacing: var(--display-tracking);
+  line-height: var(--display-leading);
+}
+
+/*
+  A list of posts, poems, or links. Rules divide the rows, so a row needs no
+  box. The title is on the left, a short note is next, the year is last.
+*/
+.index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.index a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 14ch) 5ch;
+  align-items: baseline;
+  gap: var(--space-5);
+  padding: var(--space-4) 0;
+  border-bottom: var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.index .title {
+  font-family: var(--font-serif);
+  font-size: var(--type-6);
+  line-height: 1.25;
+  transition: color var(--time-2) ease;
+}
+.index a:hover .title,
+.index a:focus-visible .title { color: var(--accent); }
+.index .kicker:last-child { text-align: right; }
+@media (max-width: 699px) {
+  .index a {
+    grid-template-columns: minmax(0, 1fr) 5ch;
+    gap: var(--space-1) var(--space-4);
+  }
+  .index .title { grid-column: 1 / -1; }
+}
+
+/* The quiet action: an underlined link with an arrow of space, not a box. */
+.cta {
+  font-size: var(--type-4);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color var(--time-2) ease;
+}
+.cta:hover,
+.cta:focus-visible { color: var(--accent); }
+
+/* A link to 1 thing, with a picture on top and text below. */
+.card {
+  display: grid;
+  align-content: start;
+  border: var(--line);
+  border-radius: var(--corner);
+  background: var(--raised);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--time-2) ease;
+}
+.card:hover,
+.card:focus-visible { border-color: var(--ink); }
+.card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-bottom: var(--line);
+}
+.card .body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.card .title {
+  font-family: var(--font-serif);
+  font-size: var(--type-6);
+  line-height: 1.2;
+}
+.card p {
+  margin: 0;
+  font-size: var(--type-3);
+  color: var(--ink-2);
+}
+
+/* A film, a book, or a video: the picture keeps its shape, the text is below. */
+.poster {
+  display: grid;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+.poster img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--corner);
+  outline: 1px solid rgb(0 0 0 / 0.1);
+  outline-offset: -1px;
+  transition: opacity var(--time-2) ease;
+}
+.dark .poster img { outline-color: rgb(255 255 255 / 0.1); }
+.poster.video img { aspect-ratio: 16 / 9; }
+.poster:hover img { opacity: 0.85; }
+.poster .title {
+  font-family: var(--font-serif);
+  font-size: var(--type-5);
+  line-height: 1.25;
+}
+.poster:hover .title { color: var(--accent); }
+.poster .meta { display: block; }
+
+/* A form row: the label is above the control. 16px stops the zoom on iOS. */
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+.field label {
+  font-size: var(--type-2);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.field input,
+.field textarea {
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--corner);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-4);
+}
+.field input:hover,
+.field textarea:hover { border-color: var(--ink); }
+.field .error {
+  font-size: var(--type-2);
+  color: var(--accent);
+}
+.field:has(.error) input { border-color: var(--accent); }
+
+/* ── Tales: paper, paint and keys ───────────────────────────────────── */
+
+/*
+  The paper. Two layers of SVG noise drawn once as an image: a fine tooth, and
+  a slow mottle like cold-pressed paper that has taken water. It is fixed and
+  above everything, pointer-events none, so it lies over the photos too and
+  pulls the whole page onto one sheet.
+*/
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.12 0 0 0 0 0.2 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.45 0 0 0 0 0.3 0 0 0 0.22 -0.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  /* A deckled edge for photos: a rectangle whose sides wander. */
+  --deckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='none'%3E%3Cfilter id='d' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='3' seed='9'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='12' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3Crect x='7' y='7' width='386' height='386' filter='url(%23d)'/%3E%3C/svg%3E");
+}
+.dark {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.88 0 0 0 0 0.8 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25 0 0 0 0 0.45 0 0 0 0 0.55 0 0 0 0.2 -0.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  background-image: var(--grain), var(--mottle);
+  opacity: var(--grain-opacity);
+}
+@media print {
+  body::after { display: none; }
+}
+
+/*
+  A wash: a bloom of paint behind something. Wash.astro draws the shapes and
+  the #wc filter in Base.astro gives them wet edges. With scroll-driven
+  animation the paint blooms as it comes into view and settles. Without it,
+  the paint is simply there.
+*/
+.wash {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--wash-strength);
+  overflow: visible;
+}
+.wash * { fill: var(--tone, var(--gold)); }
+
+/*
+  At night the paint is light on dark water. Laid over navy with plain
+  transparency, a warm wash turns brown, which is what looked muddy. Screen
+  instead adds the colour as light, so gold glows gold. Screen needs the page
+  behind it, so the wash's parent stops isolating it at night, and the wash
+  sits in main's own layer, just above the paper panel.
+*/
+html.dark :has(> .wash) { isolation: auto !important; }
+html.dark .wash { mix-blend-mode: screen; }
+html.dark .paint g[filter],
+html.dark .cup g[filter] { mix-blend-mode: screen; }
+html.dark :is(.wash, .paint, .cup, .water) g[filter],
+html.dark .water .wet { filter: url(#wc-night); }
+
+/* The header island is only a wrapper for Tina. It must not box the header
+   in, or position: sticky would have nothing to stick within. */
+[data-tina-island='/tina-island/global'] { display: contents; }
+
+/*
+  Arrivals. The script in Base.astro adds .in the moment each one enters the
+  screen, and the change is quick, so a reader paging with J and K never meets
+  a half-faded ghost. These used to be scrubbed to the scroll position, which
+  left photos at a third of their colour until they were well into view.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .js .bloom:not(.in) { scale: 0.7; opacity: 0; }
+  .js .bloom { transition: scale 700ms var(--ease-bleed), opacity 500ms ease; }
+  /* Photos arrive like paint drying: a breath pale, then true. */
+  .js .dry:not(.in) { opacity: 0; translate: 0 14px; filter: saturate(0.2); }
+  .js .dry { transition: opacity 280ms ease, translate 420ms var(--ease-out), filter 700ms ease 120ms; }
+  .js .rise:not(.in) { opacity: 0; translate: 0 12px; }
+  .js .rise { transition: opacity 240ms ease, translate 360ms var(--ease-out); }
+}
+
+/* A photo with a deckled edge, like a print torn from a pad. */
+.deckle {
+  mask-image: var(--deckle);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  border-radius: 0;
+}
+
+/* A key on a keyboard. Sans, tabular, raised a little like a real cap. */
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.4em;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* Keys only mean something where there is a keyboard, and while they are on. */
+@media (hover: none) {
+  .keys-only { display: none !important; }
+}
+.keys-off .keys-only:not(.keys-door) { display: none !important; }
+
+/* The keys sheet: a native dialog, opened with ? */
+.keysheet {
+  width: min(92vw, 440px);
+  margin: auto;
+  padding: 28px 28px 22px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.45);
+}
+.keysheet::backdrop {
+  background: color-mix(in oklab, var(--paper) 55%, transparent);
+  backdrop-filter: blur(3px);
+}
+.keysheet[open] { animation: hark-sheet 220ms var(--ease-out); }
+@keyframes hark-sheet {
+  from { opacity: 0; translate: 0 8px; scale: 0.98; }
+}
+.keysheet h2 { font-size: 26px; font-style: italic; }
+.keysheet dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 18px;
+  align-items: center;
+  margin: 18px 0 0;
+  font-size: 15px;
+}
+.keysheet dt { display: flex; gap: 4px; }
+.keysheet dd { margin: 0; color: var(--ink-2); }
+.keysheet form { margin-top: 22px; }
+.keysheet .close {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 14px var(--font-sans);
+  cursor: pointer;
+}
+.keysheet .close:hover { border-color: var(--ink); }
+.keys-lede { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); }
+.keys-off .keysheet dl { opacity: 0.5; }
+.keys-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font: 500 15px var(--font-sans);
+  cursor: pointer;
+}
+.keys-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.keys-switch .track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--rule);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 25%, transparent);
+  transition: background-color 0.2s ease;
+}
+.keys-switch .track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: translate 200ms var(--ease-out);
+}
+.keys-switch input:checked + .track { background: var(--accent); }
+.keys-switch input:checked + .track::after { translate: 16px 0; }
+.keys-switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 3px; }
+.keys-note-off { display: none; margin: 6px 0 0; font-size: 13px; color: var(--ink-3); }
+.keys-off .keys-note-off { display: block; }
+
+/* The item a J or K landed on. A brushed mark on its left, nothing else. */
+[data-k] { scroll-margin-block: 96px; }
+[data-k].k-here { position: relative; }
+
+/* A list page title stands in a wash. */
+.masthead {
+  position: relative;
+  isolation: isolate;
+  padding-top: clamp(16px, 3vw, 40px);
+}
+.mast-wash {
+  left: -4%;
+  top: 0;
+  width: min(560px, 70%);
+  /* Behind the title only, never under the lede. */
+  height: clamp(90px, 13vw, 190px);
+}
+@media (max-width: 560px) {
+  .masthead { align-items: start; }
+  .masthead img { width: 88px; margin-top: 8px; }
+}
+/* A lede under a list page title: one or two lines, in the story voice. */
+.lede {
+  max-width: 34em;
+  margin: 18px 0 0;
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 1.7vw, 22px);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/*
+  The recommendations: a long shelf to browse. The page leaves the reading
+  measure so the lists can run in columns, each shelf opens with a large
+  italic name on a rule, and a ticked item recedes.
+*/
+.column:has([data-checklist]) { padding-right: var(--gutter); }
+.column:has([data-checklist]) > h1 {
+  font-size: clamp(40px, 10.5vw, 128px);
+  overflow-wrap: anywhere;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.prose:has([data-checklist]) > p { max-width: var(--measure); }
+.prose:has([data-checklist]) > h2 {
+  margin-top: 2.4em;
+  padding-top: 0.5em;
+  border-top: 2px solid var(--ink);
+  font-size: clamp(32px, 4vw, 48px);
+}
+.prose:has([data-checklist]) > h3 {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.3em;
+  color: var(--ink-2);
+}
+.prose:has([data-checklist]) > :is(ul, ol) {
+  columns: 2 320px;
+  column-gap: 56px;
+}
+.prose:has([data-checklist]) li {
+  break-inside: avoid;
+  padding-block: 6px;
+  border-bottom: 1px solid color-mix(in oklab, var(--rule) 70%, transparent);
+}
+.prose:has([data-checklist]) li + li { margin-top: 0; }
+.prose[hidden], .prose [hidden] { display: none !important; }
+
+/* A poem sits in the middle of the sheet, the way it would on paper. */
+.column.poem-page {
+  max-width: calc(var(--measure) + var(--gutter) * 2);
+  padding-inline: var(--gutter);
+}
+main:has(.poem-page) .column[aria-label='Comments'] {
+  max-width: calc(var(--measure) + var(--gutter) * 2);
+  padding-inline: var(--gutter);
+}
+
+/* The title of a plain page (Hawky and friends): the same italic display. */
+article.column > h1 {
+  font-size: clamp(48px, 8vw, 96px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+/* Split poem titles (see PoemTitle.astro). */
+.pt-pa {
+  font-family: var(--font-gurmukhi);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.9em;
+  letter-spacing: 0;
+}
+.pt-gloss {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+.pt-gloss.pt-stack {
+  display: block;
+  margin-top: 0.15em;
+  font-size: 0.5em;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
 }

@@ -1,6 +1,7 @@
 ---
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsPoem } from '../../lib/data';
+import PoemTitle from '../PoemTitle.astro';
 
 interface Props { data?: CmsPoem | null; }
 
@@ -13,27 +14,37 @@ const date = data?.date
     })
   : '';
 const lines = (data?.lines ?? []).filter((l) => l !== null);
+const hasTranslation = lines.some((l) => (l?.translation ?? '').trim());
 ---
 
 {data && (
-  <div class="column">
-    <header class="mb-10">
+  <div class="column poem-page">
+    <header class="poem-head">
       <h1
         data-tina-field={tinaField(data, 'title')}
-        class:list={[isPa ? 'gurmukhi' : 'serif']}
+        class:list={['serif', { 'pa-title': isPa }]}
       >
-        {data.title}
+        <PoemTitle title={data.title} pa={isPa} stack />
       </h1>
-      {date && <p class="meta mt-2">{date}</p>}
+      <p class="meta about">
+        {data.language && <span>{data.language}</span>}
+        {data.language && date && <span aria-hidden="true"> · </span>}
+        {date && <span>{date}</span>}
+      </p>
+      {hasTranslation && (
+        <button type="button" class="tr-toggle" data-tr-toggle aria-pressed="true">
+          <span class="dot" aria-hidden="true"></span> English under each line
+        </button>
+      )}
     </header>
 
-    <div data-tina-field={tinaField(data, 'lines')} class="poem">
+    <div data-tina-field={tinaField(data, 'lines')} class="poem" data-poem>
       {lines.map((line) => {
         const text = line?.text ?? '';
         const translation = line?.translation?.trim() ?? '';
         return (
           <p class:list={['line', { blank: !text.trim() }]}>
-            <span class:list={[isPa ? 'gurmukhi' : 'serif']}>{text || ' '}</span>
+            <span class:list={['verse', isPa ? 'gurmukhi' : 'serif']} lang={isPa ? 'pa' : undefined}>{text || ' '}</span>
             {translation && <span class="serif translation">{translation}</span>}
           </p>
         );
@@ -42,25 +53,101 @@ const lines = (data?.lines ?? []).filter((l) => l !== null);
   </div>
 )}
 
+<script>
+  /* Translations can be folded away, to read the poem as it was written. */
+  function wireTr() {
+    const btn = document.querySelector<HTMLButtonElement>('[data-tr-toggle]');
+    const poem = document.querySelector<HTMLElement>('[data-poem]');
+    if (!btn || !poem || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => {
+      const on = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(on));
+      poem.classList.toggle('bare', !on);
+    });
+  }
+  document.addEventListener('astro:page-load', wireTr);
+</script>
+
 <style>
+  .poem-head {
+    position: relative;
+    isolation: isolate;
+    margin-bottom: 48px;
+    padding-top: clamp(8px, 2vw, 24px);
+  }
+  .poem-head h1 {
+    font-size: clamp(36px, 5vw, 60px);
+    font-weight: 400;
+    font-style: italic;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  /* A Punjabi title: the Gurmukhi in its own sans, the English gloss under it
+     in the serif italic (PoemTitle). */
+  .poem-head h1.pa-title { line-height: 1.5; }
+  .poem-head h1.pa-title :global(.pt-gloss) { margin-top: 4px; }
+  .about { margin: 14px 0 0; font-size: 14px; }
+  .tr-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    margin-top: 16px;
+    padding: 0 14px 0 10px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--ink-2);
+    font: 500 14px var(--font-sans);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .tr-toggle:hover { border-color: var(--ink-3); color: var(--ink); }
+  .tr-toggle .dot {
+    width: 26px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--rule);
+    position: relative;
+    transition: background-color 0.2s ease;
+  }
+  .tr-toggle .dot::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--paper);
+    transition: translate 200ms var(--ease-out);
+  }
+  .tr-toggle[aria-pressed='true'] .dot { background: var(--accent); }
+  .tr-toggle[aria-pressed='true'] .dot::after { translate: 10px 0; }
+  .poem.bare .translation { display: none; }
+
   .poem {
     display: flex;
     flex-direction: column;
-    gap: 1.1em;
+    gap: 1.15em;
+    padding-left: 18px;
+    border-left: 2px solid color-mix(in oklab, var(--gold) 55%, transparent);
   }
   .line {
     display: grid;
-    gap: 2px;
+    gap: 4px;
     margin: 0;
-    font-size: 18px;
-    line-height: 1.55;
+    font-size: clamp(20px, 1.6vw, 23px);
+    line-height: 1.6;
     white-space: pre-wrap;
   }
+  .verse.gurmukhi { font-size: max(21px, 1.05em); line-height: 1.85; }
   .line.blank { min-height: 0.5em; }
   .translation {
-    font-size: 15px;
+    font-size: 17px;
     font-style: italic;
-    color: var(--ink-3);
-    line-height: 1.45;
+    color: var(--ink-2);
+    line-height: 1.5;
   }
 </style>

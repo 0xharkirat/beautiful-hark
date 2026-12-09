@@ -58,14 +58,14 @@ const isActive = (href: string) => {
 <!-- Persist across swaps so the nav does not flash on every navigation. The
      directive has to sit on the element: putting it on <Header> in Base.astro
      emitted no marker at all. -->
-<header class="column pt-10 pb-8" transition:persist>
-  <a href="/" class="wordmark" aria-label="Home">
-    <HarkLogo trackEyes={true} className="size-8" />
-    <span class="serif">{header?.name ?? 'Tales of Hark'}</span>
-  </a>
+<header class="site-head" data-site-header transition:persist>
+  <div class="wide bar">
+    <a href="/" class="wordmark" aria-label="Tales of Hark, home">
+      <HarkLogo trackEyes={true} className="size-8" />
+      <span class="serif">{header?.name ?? 'Tales of Hark'}</span>
+    </a>
 
-  <div class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-    <nav aria-label="Primary" class="contents">
+    <nav aria-label="Primary" class="primary">
       {nav.map((item) => {
         const href = item.href ?? '#';
         const off = external(href);
@@ -73,7 +73,7 @@ const isActive = (href: string) => {
           <a
             href={href}
             data-tina-field={tinaField(item, 'label')}
-            class:list={['nav', 'tap', { 'is-active': !off && isActive(href) }]}
+            class:list={['nav', { 'is-active': !off && isActive(href) }]}
             aria-current={!off && isActive(href) ? 'page' : undefined}
             target={off ? '_blank' : undefined}
             rel={off ? 'noopener noreferrer' : undefined}
@@ -83,8 +83,49 @@ const isActive = (href: string) => {
         );
       })}
     </nav>
-    <ThemeToggle />
+
+    <div class="tools">
+      <ThemeToggle />
+      <button type="button" class="menu-btn" data-menu-open aria-haspopup="dialog" aria-controls="site-menu">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h9" /></svg>
+        <span>Menu</span>
+      </button>
+    </div>
   </div>
+
+  <!--
+    The menu on a phone. A native dialog: it traps focus, closes on Esc and
+    hands focus back to the Menu button by itself. Every link fits; nothing
+    scrolls sideways.
+  -->
+  <dialog class="menu" id="site-menu" data-menu aria-label="Menu">
+    <div class="menu-top">
+      <span class="menu-title serif">Tales of Hark</span>
+      <form method="dialog"><button class="menu-close" type="submit">Close</button></form>
+    </div>
+    <nav aria-label="Menu">
+      <ul>
+        {nav.map((item) => {
+          const href = item.href ?? '#';
+          const off = external(href);
+          return (
+            <li>
+              <a
+                href={href}
+                class:list={['nav', { 'is-active': !off && isActive(href) }]}
+                aria-current={!off && isActive(href) ? 'page' : undefined}
+                target={off ? '_blank' : undefined}
+                rel={off ? 'noopener noreferrer' : undefined}
+              >
+                {item.label}{off && <ExternalMark />}
+              </a>
+            </li>
+          );
+        })}
+        <li><a class="nav" href="/tea">Tea with me</a></li>
+      </ul>
+    </nav>
+  </dialog>
 </header>
 
 <script is:inline>
@@ -104,7 +145,7 @@ const isActive = (href: string) => {
   (() => {
     const sync = () => {
       const p = location.pathname.replace(/\/+$/, '') || '/';
-      for (const a of document.querySelectorAll('header a.nav')) {
+      for (const a of document.querySelectorAll('[data-site-header] a.nav')) {
         /*
           Resolve through URL rather than string-matching the raw href.
 
@@ -132,88 +173,205 @@ const isActive = (href: string) => {
     // page-load fires on first load and after every view transition.
     document.addEventListener('astro:page-load', sync);
     sync();
+
+    // The phone menu. Opened by the Menu button, closed by Close, Esc, a tap
+    // on the backdrop, or picking a link. Delegated, because the header is
+    // carried across navigations.
+    if (!window.__harkMenu) {
+      window.__harkMenu = true;
+      document.addEventListener('click', (e) => {
+        const t = e.target;
+        const menu = document.querySelector('[data-menu]');
+        if (!menu) return;
+        if (t.closest('[data-menu-open]')) { menu.showModal(); return; }
+        if (t === menu) { menu.close(); return; }
+        if (menu.open && t.closest('[data-menu] a')) menu.close();
+      });
+      document.addEventListener('astro:before-swap', () => document.querySelector('[data-menu]')?.close());
+    }
   })();
 </script>
 
 <style>
+  /*
+    The header stays at the top on every page: wordmark, the six links and
+    the theme switch, on one quiet line on a paper ground. It never shrinks,
+    because the bird perches on the T and would be left in the air.
+  */
+  .site-head {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: color-mix(in oklab, var(--paper) 92%, transparent);
+    backdrop-filter: blur(10px) saturate(1.1);
+    -webkit-backdrop-filter: blur(10px) saturate(1.1);
+    border-bottom: 1px solid color-mix(in oklab, var(--rule) 70%, transparent);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 64px;
+  }
   .wordmark {
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    min-height: 44px;
     text-decoration: none;
   }
   .wordmark span {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    white-space: nowrap;
+    font-size: 23px;
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
+  /* The face tips when the wordmark is hovered, and dips when it is pressed. */
+  .wordmark :global(.hark-logo) {
+    transition: rotate 500ms var(--ease-out), scale 140ms var(--ease-out);
+  }
+  .wordmark:hover :global(.hark-logo) { rotate: -10deg; }
+  .wordmark:active :global(.hark-logo) { scale: 0.92; }
 
-  .nav {
-    font-size: 15px;
-    color: var(--ink-3);
-    text-decoration: none;
-    transition: color 0.15s ease;
+  .primary {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
   }
-  .nav:hover { color: var(--accent); }
-  .nav.is-active {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
-
-  /* The toggle is furniture, so it keeps a nav link's weight and baseline. */
-  header :global(button) {
-    color: var(--ink-3);
-    transition: color 0.15s ease;
-  }
-  header :global(button:hover) { color: var(--accent); }
 
   /*
-    The toggle flows with the links instead of being positioned against them.
-
-    It has now been wrong in both directions. A fixed 24px margin pushed it off
-    the right of a phone screen entirely, 115px past the viewport, and with
-    overflow-x: clip on html that was unreachable rather than merely ugly. An
-    auto margin fixed the reachability and stranded it instead: the nav wrapped
-    to two lines, the toggle landed alone on a third, and the auto margin threw
-    it to the far right of that line.
-
-    Both failures come from the same cause. The toggle was a sibling of the
-    whole nav block, so it could only ever be positioned relative to all of the
-    links at once, never placed among them.
-
-    `display: contents` on the nav dissolves that box, so the links become items
-    of the same row the toggle is in and it simply wraps as the seventh thing in
-    the line. No margin needed, and nothing to re-guess when a link is added.
-    The nav element stays for the landmark; only its box is gone.
+    The underline is a gold stroke that grows from the left. On the current
+    page it is already drawn. background-size, not a pseudo-element, so it
+    follows the word when the row wraps.
   */
-  header nav.contents {
-    display: contents;
+  .primary .nav {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 15px;
+    color: var(--ink-2);
+    text-decoration: none;
+    background: linear-gradient(var(--accent), var(--accent)) no-repeat 10px calc(100% - 9px) / 0 2px;
+    transition: color 0.15s ease, background-size 320ms var(--ease-out);
+  }
+  .primary .nav:hover { color: var(--ink); }
+  .primary .nav:hover,
+  .primary .nav.is-active {
+    background-size: calc(100% - 20px) 2px;
+  }
+  .primary .nav.is-active { color: var(--ink); }
+
+  .menu-btn {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--ink);
+    font: 500 15px var(--font-sans);
+    cursor: pointer;
+    transition: border-color 0.15s ease, scale 140ms var(--ease-out);
+  }
+  .menu-btn:hover { border-color: var(--ink-3); }
+  .menu-btn:active { scale: 0.96; }
+  .menu-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+  @media (max-width: 1023px) {
+    .primary { display: none; }
+    .tools { margin-left: auto; }
+    .menu-btn { display: inline-flex; }
+  }
+  @media (max-width: 480px) {
+    .bar { gap: 10px; min-height: 60px; }
+    .wordmark span { font-size: 21px; }
+    /* The switch keeps its name for screen readers; on a phone the sun and
+       moon say it. */
+    .tools :global(.theme .word) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .menu-btn { padding: 0 12px; }
   }
 
-  header :global([data-theme-toggle]) {
-    /*
-      Right edge of the column, at every width.
-
-      This only works because of display: contents above, and the two have to
-      stay together. The toggle used to be a sibling of the whole nav block, so
-      the nav consumed entire lines and the toggle was pushed onto one of its
-      own, where an auto margin threw it into a corner by itself. As a sibling
-      of the individual links it lands on a line that already has links on it,
-      and the auto margin pushes it to the right of that line.
-
-      Remove display: contents and this margin strands the toggle again. Remove
-      this margin and the toggle sits at nav-link spacing and stops reading as a
-      separate control.
-
-      Swept 320 to 1440 across 13 widths: never alone on its line, never
-      off-screen, always at the column edge.
-
-      -10px rather than 0 to the edge is .tap's negative margin, which widens the
-      hit area without moving the glyph. It is what puts the word itself on the
-      column edge instead of its padding box.
-    */
-    margin-inline-start: auto !important;
+  /* The sheet. Full height on a phone, from the right on anything wider. */
+  .menu {
+    width: min(100vw, 420px);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    padding: 18px var(--gutter) 32px;
+    border: 0;
+    border-left: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .menu::backdrop {
+    background: color-mix(in oklab, var(--night) 45%, transparent);
+    backdrop-filter: blur(2px);
+  }
+  .menu[open] { animation: menu-in 260ms var(--ease-out); }
+  @keyframes menu-in { from { translate: 24px 0; opacity: 0; } }
+  .menu-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+  }
+  .menu-title { font-size: 21px; font-style: italic; }
+  .menu-close {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--ink);
+    font: 500 15px var(--font-sans);
+    cursor: pointer;
+  }
+  .menu ul {
+    display: grid;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rule);
+  }
+  .menu li { border-bottom: 1px solid var(--rule); }
+  .menu .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 60px;
+    font-family: var(--font-serif);
+    font-size: 28px;
+    font-style: italic;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .menu .nav.is-active { color: var(--accent); }
+  .menu .nav.is-active::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu[open] { animation: none; }
   }
 </style>

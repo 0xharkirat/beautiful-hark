@@ -15,6 +15,7 @@ import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { tinaField } from '@tinacms/astro/tina-field';
 import { richTextComponents } from '../../lib/richtext';
 import type { CmsTea } from '../../lib/data';
+import Wash from '../Wash.astro';
 
 interface Props {
   data?: CmsTea | null;
@@ -39,7 +40,10 @@ const teas = (data?.teas ?? []).flatMap((t) =>
 ---
 
 <section class="column pt-10">
-  {data?.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+  <div class="tea-head">
+    <Wash class="bloom tea-wash" tone="leaf" shape={1} />
+    {data?.title && <h1 class="display" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+  </div>
 
   {data?.quote && (
     <figure class="pull">
@@ -107,13 +111,19 @@ const teas = (data?.teas ?? []).flatMap((t) =>
     figure's UA margin and setting the gap in one declaration means there is
     only ever one rule deciding.
   */
+  .tea-head { position: relative; isolation: isolate; }
+  .tea-head :global(.tea-wash) { left: -8%; top: -10%; width: min(420px, 90%); height: 130%; }
+
   .pull {
     margin: 28px 0 0;
+    padding-left: 18px;
+    border-left: 3px solid var(--leaf);
   }
 
   .pull blockquote {
     margin: 0;
-    font-size: 21px;
+    font-style: italic;
+    font-size: clamp(24px, 2.4vw, 30px);
     line-height: 1.45;
     color: var(--ink);
     text-wrap: pretty;

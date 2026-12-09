@@ -4,21 +4,38 @@ import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { richTextComponents } from '../../lib/richtext';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { AboutBlock } from '../../lib/data';
+import Wash from '../Wash.astro';
 
 interface Props { data: AboutBlock }
 
 const { data } = Astro.props;
 const sections = (data.sections ?? []).filter((s) => s !== null);
 const gallery = (data.gallery ?? []).filter((g) => g !== null);
+const idOf = (t?: string | null) => (t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const parts = sections.filter((s) => s.title).map((s) => ({ id: idOf(s.title), title: s.title as string }));
 ---
 
-<section class="column">
-  {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+<section class="wide about">
+  <div class="title-wrap">
+    <Wash class="bloom about-wash" tone="gold" shape={0} />
+    {data.title && <h1 class="display" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+  </div>
 
   {data.subtitle && (
     <div data-tina-field={tinaField(data, 'subtitle')} class="subtitle mt-3">
       <TinaMarkdown content={data.subtitle} components={richTextComponents} />
     </div>
+  )}
+
+  {parts.length > 0 && (
+    <nav class="jump" aria-label="On this page">
+      <p class="jump-title">The long version, in {parts.length} parts. <a class="link" href="/#amritsar">The short one is the 7 chapters on the home page.</a></p>
+      <ol>
+        {parts.map((p, i) => (
+          <li><a href={`#${p.id}`}><span class="jn" aria-hidden="true">{i + 1}</span>{p.title}</a></li>
+        ))}
+      </ol>
+    </nav>
   )}
 
   {data.profileImage && (
@@ -49,7 +66,7 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
   )}
 
   {sections.map((section) => (
-    <section class="mt-12" data-tina-field={tinaField(section)}>
+    <section class="part" id={idOf(section.title) || undefined} data-reveal data-tina-field={tinaField(section)}>
       {section.title && <h2>{section.title}</h2>}
       {section.content && (
         <div class="prose mt-3">
@@ -81,6 +98,8 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
 </section>
 
 <style>
+  .title-wrap { position: relative; isolation: isolate; padding-top: clamp(8px, 2vw, 24px); }
+  .title-wrap :global(.about-wash) { left: -4%; top: -8%; width: min(680px, 90%); height: 120%; }
   .subtitle {
     font-family: var(--font-serif);
     font-size: 18px;
@@ -89,7 +108,93 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     color: var(--ink-2);
   }
 
-  .portrait { margin: 32px 0 0; }
+  /*
+    About leaves the reading column. The title is large, the portrait is a
+    tipped print, and from 900px each section puts its heading in a left rail
+    that stays in view while its text scrolls past.
+  */
+  .about > :global(.prose),
+  .subtitle { max-width: var(--measure); }
+
+  .part { margin-top: 56px; }
+  .part h2 {
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .part h2::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin-bottom: 14px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    scale: 0 1;
+    transition: scale 700ms var(--ease-out) 250ms;
+  }
+  .part:global(.in) h2::before { scale: 1 1; }
+  .part :global(.prose) { max-width: var(--measure); }
+
+  @media (min-width: 900px) {
+    .part {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 0 56px;
+      margin-top: 88px;
+    }
+    .part h2 { position: sticky; top: 92px; align-self: start; }
+    .part :global(.prose) { margin-top: 0; }
+  }
+
+  .jump { margin-top: 28px; max-width: var(--measure); }
+  .jump-title { margin: 0; font-size: 15px; color: var(--ink-2); }
+  .jump ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jump a:not(.link) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px 0 8px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--ink);
+    font: 500 15px var(--font-sans);
+    text-decoration: none;
+  }
+  .jump a:not(.link):hover { border-color: var(--accent); color: var(--accent); }
+  .jn {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--gold) 30%, var(--paper));
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .part { scroll-margin-top: 88px; }
+
+  .portrait {
+    margin: 40px 0 0;
+    max-width: 760px;
+    padding: 8px 8px 12px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--rule), 0 24px 40px -28px rgba(0, 0, 0, 0.45);
+    rotate: -1.2deg;
+    transition: rotate 600ms var(--ease-out);
+  }
+  .portrait:hover { rotate: 0deg; }
   .portrait :global(img) {
     display: block;
     width: 100%;
@@ -102,7 +207,10 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     gap: 16px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .gallery figure { margin: 0; }
+  .gallery figure { margin: 0; transition: rotate 500ms var(--ease-out), scale 500ms var(--ease-out); }
+  .gallery figure:nth-child(odd) { rotate: -1deg; }
+  .gallery figure:nth-child(even) { rotate: 1deg; }
+  .gallery figure:hover { rotate: 0deg; scale: 1.02; }
   .gallery :global(img) {
     display: block;
     width: 100%;

@@ -1,23 +1,41 @@
 ---
 import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import Wash from '../components/Wash.astro';
 ---
 
 <Base title="Not found" description="This page drifted away.">
   <div class="column">
-    <h1>Not found</h1>
+    <Photo class="shrug" name="hark-shrug" sizes="(min-width: 700px) 420px, 80vw" eager />
+    <div class="head">
+      <Wash class="bloom w" tone="sea" shape={3} />
+      <h1>Error 404, page not found</h1>
+    </div>
     <p class="serif body mt-3">
-      This page drifted away, or never existed. The parts that do:
+      This page drifted downstream, or never existed. The last 404 sign I saw got me a job, so maybe this one is lucky too. The pages that do exist:
     </p>
     <ul class="mt-6 flex flex-wrap gap-x-4 gap-y-1">
-      <li><a href="/" class="link">home</a></li>
-      <li><a href="/posts" class="link">writing</a></li>
-      <li><a href="/poems" class="link">poems</a></li>
-      <li><a href="/about" class="link">about</a></li>
+      <li><a href="/" class="link">Home</a></li>
+      <li><a href="/posts" class="link">Posts</a></li>
+      <li><a href="/poems" class="link">Poems</a></li>
+      <li><a href="/about" class="link">About</a></li>
     </ul>
   </div>
 </Base>
 
 <style>
+  .column :global(.shrug) {
+    width: min(80%, 420px);
+    height: auto;
+    margin-bottom: 28px;
+    rotate: -2deg;
+    mask-image: var(--deckle);
+    mask-size: 100% 100%;
+  }
+  .head { position: relative; isolation: isolate; }
+  .head h1 { font-style: italic; font-weight: 400; }
+  .head :global(.w) { left: -5%; bottom: -14px; width: 90%; height: 80px; }
+  li a { display: inline-block; padding-block: 6px; font-size: 18px; }
   .body {
     font-size: 18px;
     line-height: 1.6;

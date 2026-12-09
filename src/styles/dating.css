@@ -1,3 +1,6 @@
+@import '@fontsource-variable/newsreader/wght.css';
+@import '@fontsource-variable/newsreader/wght-italic.css';
+
 /*
  * Tokens + base for /dating only.
  * Imported by src/pages/dating.astro and nowhere else, so it never touches
@@ -44,10 +47,34 @@
   --pad: 18px;
 
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  /* The site's own serif, from local files: nothing render-blocking. */
+  --serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
+
+  /* Names the shared theme switch reads. */
+  --ink-2: var(--ink-muted);
+  --raised: var(--surface);
+  --font-sans: var(--sans);
+  --focus: var(--accent);
 
   --ease-out: cubic-bezier(0.22, 0.9, 0.3, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.85, 0.4);
+}
+
+/* Night, the same harbour colours as the rest of the site. */
+html.dark {
+  color-scheme: dark;
+  --paper: #0d1820;
+  --surface: #132330;
+  --surface-2: #1a2d3b;
+  --ink: #efe8da;
+  --ink-muted: #b8b2a6;
+  --line: rgba(239, 232, 218, 0.12);
+  --line-strong: rgba(239, 232, 218, 0.22);
+  --accent: #f0a24e;
+  --voice: #7d4a7b;
+  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.2), 0 10px 26px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 14px rgba(0, 0, 0, 0.35);
+  --shadow-sheet: 0 -1px 2px rgba(0, 0, 0, 0.3), 0 -12px 40px rgba(0, 0, 0, 0.5);
 }
 
 *,

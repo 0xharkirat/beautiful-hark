@@ -30,6 +30,7 @@
     "@tinacms/mdx": "2.2.3",
     "astro": "^6.4.4",
     "clsx": "^2.1.1",
+    "geist": "1.9.2",
     "sharp": "^0.34.5",
     "tailwind-merge": "^3.6.0",
     "tailwind-variants": "^3.2.2",

@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Comments from '../../components/Comments.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PoemBody from '../../components/islands/PoemBody.astro';
+import PoemTitle from '../../components/PoemTitle.astro';
 import { getPoem, listPoems } from '../../lib/data';
 import { islands } from '../../lib/islands';
 
@@ -26,7 +27,12 @@ if (!data) return new Response('Not Found', { status: 404 });
 const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
 ---
 
-<Base title={data.title ?? 'Poem'} description={`A poem — ${data.title}`}>
+<Base
+  title={data.title ?? 'Poem'}
+  description={`A poem by Hark Singh: ${data.title}`}
+  type="article"
+  published={data.date}
+>
   <TinaIsland
     name="poem"
     wrapper={islands.poem.wrapper}
@@ -37,22 +43,22 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
   </TinaIsland>
 
   {(prev || next) && (
-    <nav class="column mt-16" aria-label="More poems">
+    <nav class="column poem-page mt-16" aria-label="More poems">
       <hr class="rule" />
       <div class="mt-6 flex flex-col gap-4">
         {next && (
           <a href={`/poems/${next.slug}`} class="adjacent">
-            <span class="meta">next</span>
-            <span class:list={[isPa(next.lang) ? 'gurmukhi' : 'serif']}>
-              {next.title}
+            <span class="meta">Next</span>
+            <span class:list={['serif', { 'pa-title': isPa(next.lang) }]}>
+              <PoemTitle title={next.title} pa={isPa(next.lang)} />
             </span>
           </a>
         )}
         {prev && (
           <a href={`/poems/${prev.slug}`} class="adjacent">
-            <span class="meta">previous</span>
-            <span class:list={[isPa(prev.lang) ? 'gurmukhi' : 'serif']}>
-              {prev.title}
+            <span class="meta">Previous</span>
+            <span class:list={['serif', { 'pa-title': isPa(prev.lang) }]}>
+              <PoemTitle title={prev.title} pa={isPa(prev.lang)} />
             </span>
           </a>
         )}
@@ -68,8 +74,9 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
     gap: 2px;
     text-decoration: none;
   }
+  .adjacent { min-height: 44px; }
   .adjacent > span:last-child {
-    font-size: 17px;
+    font-size: 20px;
     line-height: 1.35;
     text-decoration: underline;
     text-decoration-thickness: 1px;
@@ -78,4 +85,5 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
     transition: text-decoration-color 0.15s ease;
   }
   .adjacent:hover > span:last-child { text-decoration-color: var(--accent); }
+  .adjacent > .pa-title { line-height: 1.6; }
 </style>

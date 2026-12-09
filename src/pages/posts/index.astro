@@ -1,5 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import Wash from '../../components/Wash.astro';
 import { listPosts } from '../../lib/data';
 
 const posts = await listPosts();
@@ -19,18 +21,25 @@ const shortDate = (d?: string | null) =>
     : '';
 ---
 
-<Base title="Writing" description="Essays, engineering notes, and small dispatches.">
-  <div class="column">
-    <h1>Writing</h1>
+<Base title="Posts" description="Posts by Hark Singh on engineering, AI, Azure and life.">
+  <div class="wide">
+    <header class="masthead">
+      <Wash class="bloom mast-wash" tone="sea" shape={2} />
+      <div>
+        <h1 class="display">Posts</h1>
+        <p class="lede">Notes on engineering, AI, Azure and life.<span class="keys-only"> Press <kbd>J</kbd> to walk the list.</span></p>
+      </div>
+      <Photo name="ssw-tv-talk" sizes="260px" eager />
+    </header>
 
-    <div class="mt-10 flex flex-col gap-10">
+    <div class="years">
       {[...byYear.entries()].map(([year, group]) => (
-        <section>
+        <section data-reveal>
           <h2 class="year">{year}</h2>
-          <ul class="mt-4 flex flex-col gap-5">
+          <ul class="rows">
             {group.map((p) => (
-              <li>
-                <a href={`/posts/${p._sys.filename}`} class="entry">
+              <li data-k>
+                <a href={`/posts/${p._sys.filename}`} class="row">
                   <span class="serif title">{p.title}</span>
                   <span class="meta">{shortDate(p.date)}</span>
                 </a>
@@ -44,24 +53,33 @@ const shortDate = (d?: string | null) =>
 </Base>
 
 <style>
-  .year {
-    font-size: 17px;
-    color: var(--ink-2);
-  }
-
-  .entry {
+  /* From 900px the year stands in a left rail and stays in view while its
+     posts scroll past, so the list uses the frame and not one narrow strip. */
+  .years {
     display: grid;
-    gap: 2px;
-    text-decoration: none;
+    gap: clamp(40px, 6vw, 72px);
+    margin-top: clamp(32px, 5vw, 64px);
   }
-  .entry .title {
-    font-size: 18px;
-    line-height: 1.35;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
+  .year {
+    margin-bottom: 14px;
+    font-size: clamp(32px, 4vw, 52px);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--ink-3);
+    font-variant-numeric: lining-nums;
   }
-  .entry:hover .title { text-decoration-color: var(--accent); }
+  @media (min-width: 900px) {
+    section {
+      display: grid;
+      grid-template-columns: minmax(160px, 1fr) 3fr;
+      gap: 0 48px;
+      align-items: start;
+    }
+    .year {
+      position: sticky;
+      top: 28px;
+      margin: 14px 0 0;
+    }
+  }
 </style>

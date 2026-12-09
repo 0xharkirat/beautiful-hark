@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { HeroBlock } from '../../lib/data';
+import { roles } from '../../lib/home';
 
 interface Props { data: HeroBlock }
 
@@ -9,50 +10,131 @@ const { data } = Astro.props;
 const videoSrc = (data.image as any)?.videoSrc as string | undefined;
 const videoUrl = (data.image as any)?.videoUrl as string | undefined;
 const imgSrc = data.image?.src;
+
+// The hero film has 2 sizes, made by film/render.mjs: `-wide.webm` (16:9) and
+// `-tall.webm` (9:16). When the source is the wide one, a phone held upright
+// gets the tall one. Any other video plays as it is.
+const tallSrc = videoSrc?.endsWith('-wide.webm')
+  ? videoSrc.replace(/-wide\.webm$/, '-tall.webm')
+  : undefined;
+const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.jpg');
+// Keep this the same as the media query on .film below.
+const tallScreen = '(orientation: portrait) and (max-width: 699px)';
+
+// The name is set one letter per span so the letters can rise in turn. A
+// visually hidden copy holds the whole name, so a screen reader reads one name
+// and not ten letters. Not aria-label: some readers ignore it on a heading.
+const words = (data.headline ?? '').split(/\s+/).filter(Boolean);
+let n = 0;
 ---
 
-<section class="column">
+<section class="hero" data-loop>
+  <div class="over">
   {data.headline && (
-    <h1 data-tina-field={tinaField(data, 'headline')}>{data.headline}</h1>
+    <h1 class="display-name" data-tina-field={tinaField(data, 'headline')}>
+      <span class="sr-only">{data.headline}</span>
+      {words.map((word) => (
+        <span class="word" aria-hidden="true">
+          {[...word].map((ch) => (
+            <span class="ch" style={`--i:${n++}`}>{ch}</span>
+          ))}
+        </span>
+      ))}
+    </h1>
   )}
 
-  {data.tagline && (
-    <p
-      data-tina-field={tinaField(data, 'tagline')}
-      class="tagline mt-3 whitespace-pre-line"
-    >
-      {data.tagline}
+  <div class="intro">
+    <p class="native gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</p>
+
+    {data.tagline && (
+      <p
+        data-tina-field={tinaField(data, 'tagline')}
+        class="tagline whitespace-pre-line"
+      >
+        {data.tagline}
+      </p>
+    )}
+
+    <!-- The list is read once by a screen reader. The moving copy is hidden from it. -->
+    <p class="roles">
+      <span>I am a</span>
+      <span class="sr-only">{roles.join(', ')}.</span>
+      <span class="reel" aria-hidden="true">
+        <span class="track">
+          {[...roles, roles[0]].map((r) => <span>{r}</span>)}
+        </span>
+      </span>
     </p>
-  )}
+
+    <div class="actions">
+      <a class="btn" href="#amritsar">Read the chapters</a>
+      <span class="hint keys-only">or press <kbd>J</kbd></span>
+    </div>
+  </div>
+  </div>
 
   {videoSrc && (
-    <figure class="hero-media" data-tina-field={tinaField(data, 'image')}>
+    <figure
+      class:list={['hero-media', { film: tallSrc }]}
+      data-film-sound={tallSrc && videoSrc.replace(/-wide\.webm$/, '-sound.flac')}
+      data-tina-field={tinaField(data, 'image')}
+    >
+      <!--
+        A video has 1 poster and it cannot change with the screen. So a film
+        has no poster attribute: the figure shows the correct poster as its
+        background until the first frame is drawn.
+      -->
+      {tallSrc ? (
+        <picture class="poster">
+          <source srcset={posterOf(tallSrc)} media={tallScreen} />
+          <img src={posterOf(videoSrc)} alt="" width="1600" height="900" fetchpriority="high" decoding="async" />
+        </picture>
+      ) : (
+        <img class="poster" src={posterOf(videoSrc)} alt="" width="1600" height="900" fetchpriority="high" decoding="async" />
+      )}
+      <!--
+        The film never competes with first paint. No autoplay attribute and
+        preload="none": the painted poster above is what the reader sees
+        first, and the script starts the film once the page has loaded and
+        the browser is idle. Then it fades in over the poster.
+      -->
       <video
-        src={videoSrc}
-        poster={videoSrc.replace(/\.webm$/, '-poster.jpg')}
-        autoplay
+        data-src={tallSrc ? undefined : videoSrc}
         muted
         loop
         playsinline
-        preload="metadata"
-        aria-label={data.image?.alt ?? 'Hark, sitting still'}
-      ></video>
-      <!--
-        The whole figure is the hit area, so this is one real <button> at
-        inset:0 rather than a small control in the corner. That buys
-        click-anywhere, keyboard access and a correct screen-reader
-        announcement from a single element. The chip inside is decoration.
-      -->
-      <button
-        type="button"
-        class="sound-toggle"
-        aria-pressed="false"
-        aria-label="Turn sound on"
+        preload="none"
+        aria-label={data.image?.alt ?? 'Hark, sitting still on a stone in golden water, as leaves fall'}
       >
-        <span class="chip" aria-hidden="true">
-          <span class="dot"></span>
-          <span class="chip-label">click</span>
+        {tallSrc && (
+          <>
+            <source data-src={tallSrc} type="video/webm" media={tallScreen} />
+            <source data-src={videoSrc} type="video/webm" />
+          </>
+        )}
+      </video>
+      <!--
+        The sound control is the chip and only the chip. Its words are its
+        name, and they say both the state and what a tap will do, so nothing
+        else on the film (selecting the name, say) ever starts the sound.
+      -->
+      <button type="button" class="sound-toggle" data-on="false">
+        <span class="chip">
+          <svg class="speaker" viewBox="0 0 20 16" width="15" height="12" aria-hidden="true">
+            <path class="cone" d="M1 5.5h3.5L9 1.5v13l-4.5-4H1z" />
+            <path class="wave" d="M12.5 5a4.2 4.2 0 0 1 0 6M15 2.5a8 8 0 0 1 0 11" />
+            <path class="mute" d="M12.5 5.5l5 5m0-5l-5 5" />
+          </svg>
+          <span class="chip-label">Sound off, tap to unmute</span>
         </span>
+      </button>
+      <!--
+        A film that moves for more than 5 seconds needs a way to stop it. This
+        button is after the sound button in the code, so it is above it and
+        takes its own click.
+      -->
+      <button type="button" class="pause" data-paused="false">
+        <span class="pause-chip">Pause</span>
       </button>
     </figure>
   )}
@@ -82,11 +164,215 @@ const imgSrc = data.image?.src;
 </section>
 
 <style>
+  /*
+    The hero is the video, edge to edge, with the name set on it.
+
+    Everything sits in one grid cell. Wide screens: the video fills the cell
+    and the name, the words and the buttons stand on its lower left, on the
+    same left edge as the header. Phones: only the name stands on the video,
+    and the words move below it onto the page, so the face is never covered.
+    .over is display: contents on a phone for that reason: its two children
+    become grid items of their own.
+  */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero .hero-media {
+    grid-area: 1 / 1;
+    margin: 0;
+    border-radius: 0;
+    background: var(--night);
+  }
+  .hero .hero-media :is(video, iframe, img) {
+    width: 100%;
+    height: min(72svh, 125vw);
+    aspect-ratio: auto;
+    object-fit: cover;
+    /* A screen that is wider than the clip crops it in height. The crop comes
+       off the water at the bottom, never off his head. */
+    object-position: center top;
+  }
+  /* The film: the poster of the size that plays, under the video. */
+  /* The poster is the first paint. The film lies on it, invisible until it
+     is really playing, then fades in, so there is never a black frame. */
+  .hero .hero-media video {
+    position: absolute;
+    inset: 0;
+    height: 100% !important;
+    opacity: 0;
+    transition: opacity 900ms ease;
+  }
+  .hero .hero-media.is-playing video { opacity: 1; }
+  .poster { display: block; }
+  /* A scrim under the words. On top of the video, under the sound button. */
+  .hero .hero-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(8, 14, 20, 0.4), transparent 30%);
+    pointer-events: none;
+  }
+
+  .over { display: contents; }
+
+  /* On a phone the name stands on the paper under the film, in ink, so it
+     never covers him and never fights the bright water. From 900px it moves
+     onto the film's dark lower left. */
+  h1 {
+    grid-area: 2 / 1;
+    align-self: end;
+    justify-self: start;
+    position: relative;
+    z-index: 2;
+    margin: 22px var(--gutter) 0;
+    /* The weight, the tracking, and the leading come from .display-name. A
+       phone shows the name on 2 short lines, so it can be larger than the
+       display size there. */
+    font-size: clamp(72px, 22vw, 132px);
+    color: var(--ink);
+    /* Balance would re-break a name that is broken on purpose. */
+    text-wrap: nowrap;
+    /* The name does not take the tap. The sound button under it does. */
+    pointer-events: none;
+  }
+  .word {
+    display: block;
+    overflow: clip;
+    /* Room for the g and the S to swing without being clipped. */
+    overflow-clip-margin: 0.2em;
+    padding-bottom: 0.2em;
+    margin-bottom: -0.06em;
+  }
+  .ch {
+    display: inline-block;
+    animation: rise 900ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 55ms + 80ms);
+  }
+  @keyframes rise {
+    from { translate: 0 1.05em; rotate: 7deg; }
+  }
+  .intro {
+    grid-area: 3 / 1;
+    display: grid;
+    gap: 12px;
+    margin: 14px var(--gutter) 0;
+    animation: settle 800ms var(--ease-out) 620ms both;
+  }
+  @keyframes settle {
+    from { opacity: 0; translate: 0 12px; }
+  }
+
+  .native {
+    margin: 0;
+    font-size: 20px;
+    color: var(--accent);
+  }
+
   .tagline {
+    margin: 0;
     font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.6;
+    font-size: clamp(19px, 1.7vw, 23px);
+    line-height: 1.5;
     color: var(--ink-2);
+    max-width: 30em;
+  }
+
+  /* One line that changes its ending. The reel is one line tall and the track
+     steps up through it, holding on each role. */
+  .roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.35em;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.7vw, 23px);
+    line-height: 1.5;
+  }
+  .reel {
+    display: inline-block;
+    height: 1lh;
+    overflow: hidden;
+  }
+  .track {
+    display: grid;
+    font-style: italic;
+    color: var(--sea);
+    animation: reel 15s var(--ease-in-out) infinite;
+  }
+  .track span { height: 1lh; white-space: nowrap; }
+  @keyframes reel {
+    0%, 16% { translate: 0 0; }
+    20%, 36% { translate: 0 -1lh; }
+    40%, 56% { translate: 0 -2lh; }
+    60%, 76% { translate: 0 -3lh; }
+    80%, 96% { translate: 0 -4lh; }
+    100% { translate: 0 -5lh; }
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: 10px;
+  }
+  .hint { font-size: 15px; color: var(--ink-2); }
+  h1 :global(.word:last-child) { font-style: italic; }
+
+  /* Two lines at every width. On one line the name ran across the figure in
+     the video. Stacked, it stays in the left third and he stays clear. */
+  @media (min-width: 560px) {
+    h1 { font-size: var(--type-display); }
+  }
+
+  @media (min-width: 900px) {
+    .hero .hero-media :is(video, iframe, img) {
+      height: clamp(520px, 86svh, 62vw);
+    }
+    .hero .hero-media::after {
+      background:
+        linear-gradient(to top, rgba(8, 14, 20, 0.86), rgba(8, 14, 20, 0.35) 48%, transparent 78%),
+        linear-gradient(to right, rgba(8, 14, 20, 0.45), transparent 60%);
+    }
+    /* A real box again: the frame, standing on the bottom of the video. */
+    .over {
+      grid-area: 1 / 1;
+      align-self: end;
+      display: grid;
+      width: 100%;
+      max-width: var(--frame);
+      margin-inline: auto;
+      padding-bottom: clamp(36px, 5vw, 64px);
+      z-index: 2;
+      pointer-events: none;
+    }
+    h1 { grid-area: 1 / 1; margin: 0 var(--gutter) 6px; color: #fffaf0; }
+    .intro { grid-area: 2 / 1; }
+    /* Rings on the dark film are paper, not ink. */
+    .intro :is(a, button):focus-visible { outline-color: #fffaf0; }
+    /* Held to the left third for the same reason as the name. Links and
+       buttons take their own clicks. The rest falls through to the sound
+       button. */
+    .intro {
+      margin-top: 26px;
+      max-width: max(340px, 29vw);
+    }
+    .intro :is(a, button) { pointer-events: auto; }
+    .native { color: var(--gold); }
+    .tagline { color: rgba(255, 250, 240, 0.86); }
+    .roles { color: #fffaf0; }
+    .track { color: #8fd6e6; }
+    .actions :global(.btn) { background: #fffaf0; color: #14110c; }
+    .actions :global(.btn:hover) { background: var(--gold); }
+    .hint { color: rgba(255, 250, 240, 0.86); }
+    .hint :global(kbd) { background: rgba(255, 250, 240, 0.12); border-color: rgba(255, 250, 240, 0.3); color: #fffaf0; }
+    .actions :global(.btn.ghost) {
+      background: transparent;
+      color: #fffaf0;
+      box-shadow: inset 0 0 0 1.5px rgba(255, 250, 240, 0.85);
+    }
+    .actions :global(.btn.ghost:hover) { background: #fffaf0; color: #14110c; }
   }
 
   /* The video sits in the column like a figure, not a billboard.
@@ -96,7 +382,7 @@ const imgSrc = data.image?.src;
   .hero-media {
     position: relative;
     margin: 40px 0 0;
-    border-radius: 4px;
+    border-radius: var(--corner);
     overflow: hidden;
     background: color-mix(in oklab, var(--ink) 5%, transparent);
     line-height: 0;
@@ -118,9 +404,13 @@ const imgSrc = data.image?.src;
      the entire surface and carries no look of its own. */
   .sound-toggle {
     position: absolute;
-    inset: 0;
-    display: block;
-    padding: 0;
+    top: max(10px, env(safe-area-inset-top));
+    right: calc(var(--gutter) - 8px);
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 6px 8px;
     border: 0;
     background: transparent;
     cursor: pointer;
@@ -134,33 +424,77 @@ const imgSrc = data.image?.src;
      and white clears 3:1 against every frame of this clip. Recheck if the
      hero is ever swapped for a lighter one. */
   .sound-toggle:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.9);
-    outline-offset: -4px;
-    border-radius: 4px;
+    outline: 2px solid #fffaf0;
+    outline-offset: -2px;
+    border-radius: 14px;
   }
 
   /* The chip is an indicator, not the control, so it is free to be small:
      the 44px target is the figure itself. 4px radius and the sans stack
      match the rest of the site rather than inventing a pill. */
   .chip {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 7px;
     padding: 7px 10px;
-    border-radius: 4px;
+    border-radius: var(--corner);
     /* Must stay legible over a photograph, so it cannot use --paper. */
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(8, 14, 20, 0.66);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    color: rgba(255, 255, 255, 0.92);
+    color: #fffaf0;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1;
-    opacity: 0.6;
     transition: opacity 0.18s ease, transform 140ms var(--ease-out);
+  }
+
+  /* The pause control. The button is 44px high for a finger. The chip in it
+     has the look of the sound chip. */
+  .pause {
+    position: absolute;
+    /* Above the scrim (::after), which otherwise greys the chip out. */
+    z-index: 4;
+    /* The lower right is the one corner with no words on it. */
+    right: calc(var(--gutter) - 8px);
+    bottom: 6px;
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .pause-chip {
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 250, 240, 0.4);
+    border-radius: var(--corner);
+    background: rgba(8, 14, 20, 0.72);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+    font-weight: 500;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fffaf0;
+    font-family: var(--font-sans);
+    font-size: var(--type-2);
+    line-height: 1;
+    transition: opacity var(--time-2) ease;
+  }
+  .pause:hover .pause-chip,
+  .pause:focus-visible .pause-chip,
+  .pause[data-paused='true'] .pause-chip { opacity: 1; }
+  .pause:focus-visible {
+    outline: 2px solid #fffaf0;
+    outline-offset: -2px;
+    border-radius: 12px;
+  }
+  @media (hover: none) {
+    .pause-chip { opacity: 1; }
   }
 
   /* The chip moves; the video does not. It is already a moving, meditative
@@ -228,17 +562,25 @@ const imgSrc = data.image?.src;
     opacity: 0.7;
   }
 
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.5);
-    transition: background 0.18s ease, box-shadow 0.18s ease;
+  /*
+    The chip says only "click", so the speaker says what the click is for.
+    A cross when the sound is off, waves and green when it is on: the state
+    reads from the shape and the word, not from the colour alone.
+  */
+  .speaker {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: color 0.18s ease;
   }
-  .sound-toggle[aria-pressed='true'] .dot {
-    background: #8fe3b8;
-    box-shadow: 0 0 0 3px rgba(143, 227, 184, 0.25);
-  }
+  .speaker .cone { fill: currentColor; stroke: none; }
+  .speaker .wave { display: none; }
+  .sound-toggle[data-on='true'] .speaker { color: #8fe3b8; }
+  .sound-toggle[data-on='true'] .wave { display: inline; }
+  .sound-toggle[data-on='true'] .mute { display: none; }
 
   /* Touch has no hover to reveal it, so show it at full strength. */
   @media (hover: none) {
@@ -277,9 +619,43 @@ const imgSrc = data.image?.src;
         not reliably re-run the media load algorithm, so the autoplay
         attribute never fires. Kick it by hand.
       */
-      if (video.autoplay && video.readyState === 0) {
+      /*
+        A reader who asked the system for less motion gets a film that does not
+        start. The poster shows, and the Play control starts the film.
+      */
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pause = media.querySelector<HTMLButtonElement>('.pause');
+      const pauseLabel = pause?.querySelector<HTMLElement>('.pause-chip');
+      const showPaused = (paused: boolean) => {
+        if (pause) pause.dataset.paused = String(paused);
+        if (pauseLabel) pauseLabel.textContent = paused ? 'Play' : 'Pause';
+      };
+
+      /*
+        Give the film its sources only now. Until this runs the video has
+        none, so it costs nothing while the page paints.
+      */
+      const arm = () => {
+        if (video.dataset.armed) return;
+        video.dataset.armed = '1';
+        if (video.dataset.src) video.src = video.dataset.src;
+        video.querySelectorAll<HTMLSourceElement>('source[data-src]').forEach((s) => { s.src = s.dataset.src ?? ''; });
         video.load();
-        void video.play().catch(() => {});
+      };
+      video.addEventListener('playing', () => media.classList.add('is-playing'));
+      const start = () => {
+        arm();
+        void video.play().catch(() => showPaused(true));
+        showPaused(false);
+      };
+      (video as HTMLVideoElement & { start?: () => void }).start = start;
+
+      if (still) {
+        showPaused(true);
+      } else {
+        const later = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 2500 }) : setTimeout(start, 400));
+        if (document.readyState === 'complete') later();
+        else window.addEventListener('load', later, { once: true });
       }
 
       if (media.dataset.soundBound) return;
@@ -328,6 +704,7 @@ const imgSrc = data.image?.src;
         if (!label) return 0;
         if (!measurer) {
           measurer = document.createElement('span');
+          measurer.setAttribute('aria-hidden', 'true');
           /*
             Positioned inline, not by class. Astro scopes component styles with a
             generated data attribute, and an element created here never carries
@@ -384,15 +761,90 @@ const imgSrc = data.image?.src;
         real muted state. The chip is the only signal the reader has, and a
         chip reading "click again" over a silent video is worse than no chip.
       */
-      const setSound = (on: boolean) => {
-        button.setAttribute('aria-pressed', String(on));
-        button.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
-        // The chip invites rather than narrates - it never says "sound". State
-        // still reads two ways without relying on colour: the words differ,
-        // and the dot goes green. The aria-label above stays explicit, so
-        // screen readers are told plainly what the control does.
-        swapLabel(on ? 'click again' : 'click');
+      /*
+        The film plays its sound apart from the video. A browser leaves a
+        short gap in the sound each time a video starts its loop again. An
+        audio buffer that loops in Web Audio has no gap, so the film's sound
+        comes from data-film-sound and the video stays muted.
 
+        The file loads on the first click only. If it does not load or
+        decode, the sound of the video itself is the fallback.
+      */
+      const soundSrc = media.dataset.filmSound;
+      let useLoop = Boolean(soundSrc && 'AudioContext' in window);
+      let playing = false;
+      let ctx: AudioContext | null = null;
+      let gain: GainNode | null = null;
+      let buffer: Promise<AudioBuffer> | null = null;
+      let source: AudioBufferSourceNode | null = null;
+
+      const loopSound = async (on: boolean) => {
+        if (!on) {
+          if (!ctx || !gain) return;
+          const now = ctx.currentTime;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(gain.gain.value, now);
+          gain.gain.linearRampToValueAtTime(0, now + 0.4);
+          source?.stop(now + 0.45);
+          source = null;
+          return;
+        }
+        ctx ??= new AudioContext();
+        if (!gain) {
+          gain = ctx.createGain();
+          gain.connect(ctx.destination);
+        }
+        void ctx.resume();
+        const audio = ctx;
+        buffer ??= fetch(soundSrc!)
+          .then((response) => {
+            if (!response.ok) throw new Error(`No sound file (${response.status})`);
+            return response.arrayBuffer();
+          })
+          .then((bytes) => audio.decodeAudioData(bytes));
+        const data = await buffer;
+        // The reader turned the sound off while the file loaded.
+        if (!playing) return;
+        source?.stop();
+        source = ctx.createBufferSource();
+        source.buffer = data;
+        source.loop = true;
+        source.connect(gain);
+        // Start at the place in the loop where the picture is.
+        source.start(0, video.currentTime % data.duration);
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(1, now + 0.6);
+      };
+
+      // Sound must not continue on the next page after a client-side navigation.
+      document.addEventListener(
+        'astro:before-swap',
+        () => {
+          source?.stop();
+          void ctx?.close().catch(() => {});
+        },
+        { once: true }
+      );
+
+      const setSound = (on: boolean) => {
+        playing = on;
+        button.dataset.on = String(on);
+        // The words are the name: the state now, and what a tap does next.
+        swapLabel(on ? 'Sound on, tap to mute' : 'Sound off, tap to unmute');
+
+        if (useLoop) {
+          loopSound(on).catch(() => {
+            useLoop = false;
+            if (playing) videoSound(true);
+          });
+          return;
+        }
+        videoSound(on);
+      };
+
+      const videoSound = (on: boolean) => {
         if (on) {
           video.volume = 0;
           video.muted = false;
@@ -407,7 +859,24 @@ const imgSrc = data.image?.src;
       };
 
       // Enter and Space come free with a real <button>.
-      button.addEventListener('click', () => setSound(video.muted));
+      button.addEventListener('click', () => {
+        // Sound with a still picture is confusing, so the film starts with it.
+        if (!playing && video.paused) {
+          (video as HTMLVideoElement & { start?: () => void }).start?.();
+        }
+        setSound(!playing);
+      });
+
+      // A paused film is silent.
+      pause?.addEventListener('click', () => {
+        if (video.paused) {
+          (video as HTMLVideoElement & { start?: () => void }).start?.();
+        } else {
+          video.pause();
+          if (playing) setSound(false);
+          showPaused(true);
+        }
+      });
 
       /*
         Audio trailing a reader down into a poem is the failure case being
@@ -417,7 +886,7 @@ const imgSrc = data.image?.src;
       new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
-            if (!entry.isIntersecting && !video.muted) setSound(false);
+            if (!entry.isIntersecting && playing) setSound(false);
           }
         },
         { threshold: 0.5 }

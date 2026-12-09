@@ -3,6 +3,7 @@ import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { richTextComponents } from '../../lib/richtext';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsPost } from '../../lib/data';
+import Wash from '../Wash.astro';
 
 interface Props {
   data?: CmsPost | null;
@@ -34,11 +35,41 @@ const heroWidth = ((data as any)?.heroImgWidth as string) || 'md';
 const author = (data as any)?.author as
   | { name?: string; avatar?: string; bio?: string }
   | undefined;
+
+/*
+  The contents rail. Built here from the h2 nodes of the body, so it is in the
+  first paint and does not pop in. A post needs 3 headings to get one: with
+  fewer, a list of contents is longer than the scroll it saves.
+*/
+const text = (node: any): string =>
+  node?.text ?? (node?.children ?? []).map(text).join('');
+const headings: string[] = ((data as any)?._body?.children ?? [])
+  .filter((n: any) => n?.type === 'h2')
+  .map((n: any) => text(n).trim())
+  .filter(Boolean);
+const showRail = headings.length >= 3;
+
+// Minutes to read, from the words in the body at a calm 220 a minute.
+const words = text((data as any)?._body).split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 220));
 ---
 
 {data && (
-  <div class="column">
-    <header class="mb-8">
+  <div class="column post">
+    {showRail && (
+      <aside class="rail">
+        <nav aria-label="In this post" data-toc>
+          <p class="rail-title">In this post</p>
+          <ol>
+            {headings.map((h, i) => (
+              <li><a href={`#part-${i + 1}`}>{h}</a></li>
+            ))}
+          </ol>
+        </nav>
+      </aside>
+    )}
+    <header class="post-head">
+      <Wash class="bloom title-wash" tone="sea" shape={3} />
       {data.title && (
         <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
       )}
@@ -55,6 +86,8 @@ const author = (data as any)?.author as
           )}
           {date && author?.name && <span aria-hidden="true" class="sep">·</span>}
           {date && <span data-tina-field={tinaField(data, 'date')}>{date}</span>}
+          {words > 0 && <span aria-hidden="true" class="sep">·</span>}
+          {words > 0 && <span>{minutes} min read</span>}
         </p>
       )}
     </header>
@@ -80,7 +113,108 @@ const author = (data as any)?.author as
   </div>
 )}
 
+<script>
+  /*
+    The server wrote the links as #part-1, #part-2 in heading order. This gives
+    the rendered h2s the same ids, in the same order, and marks the link of the
+    part the reader is in.
+  */
+  function wireToc() {
+    const toc = document.querySelector<HTMLElement>('[data-toc]');
+    if (!toc) return;
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>('a')];
+    const heads = [...document.querySelectorAll<HTMLElement>('.post .prose h2')];
+    heads.forEach((h, i) => { if (links[i]) h.id = 'part-' + (i + 1); });
+    const mark = (i: number) =>
+      links.forEach((a, n) => {
+        if (n === i) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    // The current part is the last heading above the top third of the screen.
+    // The observer only says when a heading crosses that line; the answer is
+    // then read from all of them, so a fast scroll cannot leave it stale.
+    const io = new IntersectionObserver(
+      () => {
+        let at = -1;
+        heads.forEach((h, i) => {
+          if (h.getBoundingClientRect().top < window.innerHeight * 0.34) at = i;
+        });
+        mark(at);
+      },
+      { rootMargin: '0px 0px -66% 0px', threshold: [0, 1] },
+    );
+    heads.forEach((h) => io.observe(h));
+  }
+  document.addEventListener('astro:page-load', wireToc);
+</script>
+
 <style>
+  /*
+    The rail lives in the space the column leaves on its right. It only shows
+    when that space is at least 260px wide, and it stays in view as the post
+    scrolls.
+  */
+  .post { position: relative; }
+  .post-head {
+    position: relative;
+    isolation: isolate;
+    margin-bottom: 40px;
+    padding-top: clamp(8px, 2vw, 24px);
+  }
+  .post-head h1 {
+    font-size: clamp(38px, 5.4vw, 64px);
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+  header :global(.title-wash) {
+    left: -6%;
+    top: 8%;
+    width: min(560px, 95%);
+    height: 70%;
+  }
+  .byline { margin-top: 18px !important; font-size: 14px; }
+  .post :global(h2) { scroll-margin-top: 24px; }
+  .rail { display: none; }
+  @media (min-width: 1100px) {
+    .rail {
+      display: block;
+      position: absolute;
+      top: 6px;
+      bottom: 0;
+      left: calc(var(--gutter) + var(--measure) + 72px);
+      width: min(260px, calc(100% - var(--measure) - var(--gutter) * 2 - 72px));
+    }
+    .rail nav { position: sticky; top: 28px; }
+  }
+  .rail-title {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .rail ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-left: 1px solid var(--rule);
+  }
+  .rail a {
+    display: block;
+    margin-left: -1px;
+    padding: 6px 0 6px 14px;
+    border-left: 2px solid transparent;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink-3);
+    text-decoration: none;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .rail a:hover { color: var(--ink); }
+  .rail a[aria-current] {
+    color: var(--ink);
+    border-left-color: var(--accent);
+  }
+
   .byline {
     display: flex;
     align-items: center;
@@ -128,6 +262,8 @@ const author = (data as any)?.author as
   .hero[data-hero-width='lg'] img { max-width: 100%; }
   .hero[data-hero-width='full'] {
     width: min(880px, calc(100vw - (var(--gutter) * 2)));
-    margin-inline: calc((min(880px, 100vw - (var(--gutter) * 2)) - 100%) / -2);
+    /* Grows to the right only. The column starts at the frame's left edge, so
+       there is no room on the left to grow into. */
+    margin-inline: 0;
   }
 </style>

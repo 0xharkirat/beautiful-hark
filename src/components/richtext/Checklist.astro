@@ -12,7 +12,7 @@
 ---
 
 <div class="checklist" data-checklist="rec" aria-live="polite">
-  <span class="count" data-count>Loading your progress</span>
+  <span class="count" data-count></span>
   <button type="button" class="clear" data-clear hidden>Clear</button>
 </div>
 
@@ -81,12 +81,11 @@
           box.type = 'checkbox';
           box.className = 'tick';
           /*
-            A bare checkbox with an aria-label, deliberately not a <label>
-            wrapped around the item. Wrapping would make a click anywhere in the
-            row toggle the box, and most of these rows are links: you would tick
-            a film off every time you tried to watch it.
+            The whole item is the label, so the words are part of the target,
+            not just a 20px box. A link inside a label still only follows the
+            link: the browser does not hand a click on interactive content to
+            the checkbox, so watching a film never ticks it off.
           */
-          box.setAttribute('aria-label', text.length > 80 ? text.slice(0, 80) + '...' : text);
 
           let on = false;
           try { on = localStorage.getItem(key) === '1'; } catch {}
@@ -102,7 +101,11 @@
             paint();
           });
 
-          li.prepend(box);
+          const label = document.createElement('label');
+          label.className = 'tick-label';
+          while (li.firstChild) label.appendChild(li.firstChild);
+          label.prepend(box);
+          li.appendChild(label);
         }
 
         clearEl.addEventListener('click', () => {
@@ -138,28 +141,31 @@
     Without JS this stays a perfectly good list, which is the point: the
     checklist is an enhancement, not the content.
   */
-  .prose[data-checklist-ready] ul {
+  /*
+    The room for the box is there from the first paint, so the script adding
+    the boxes moves nothing (no layout shift). The box sits in that gutter.
+  */
+  .prose:has([data-checklist]) ul {
     list-style: none;
     padding-left: 0;
   }
-
-  .prose[data-checklist-ready] li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 10px;
-    align-items: baseline;
+  .prose:has([data-checklist]) li {
+    position: relative;
+    padding-left: 34px;
   }
-
+  .prose .tick-label {
+    display: block;
+    cursor: pointer;
+  }
   .prose .tick {
-    /* Sized and positioned to sit on the text baseline rather than float above
-       it, which is what a default checkbox does next to 18px serif. */
-    width: 15px;
-    height: 15px;
+    position: absolute;
+    left: 0;
+    top: calc(6px + 0.3em);
+    width: 22px;
+    height: 22px;
     margin: 0;
-    translate: 0 2px;
     accent-color: var(--accent);
     cursor: pointer;
-    flex: none;
   }
 
   /* Ticked items recede rather than vanish. Someone scanning for what is left
@@ -183,11 +189,9 @@
     font-size: 13px;
     color: var(--ink-3);
   }
-  .checklist:not(:has([data-count]:not(:empty))) {
-    margin: 0;
-    min-height: 0;
-  }
-  .checklist:has([data-count]:not(:empty)) {
+  /* Its line is reserved whether or not there is a count yet. */
+  .checklist {
+    min-height: 28px;
     margin-bottom: 8px;
   }
 

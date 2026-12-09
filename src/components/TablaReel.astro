@@ -10,13 +10,25 @@
  * It loads nothing until it is mostly on screen (preload="none"), then starts
  * silently. The sound button is the one control that matters, so it is big,
  * and its label always says both the state and what a tap will do.
+ *
+ * Two reels are hosted. A small segmented control above the player picks one;
+ * the same player swaps its source, and the frame eases to the new reel's
+ * shape (9:16 for one, about 8:9 for the other) so nothing is letterboxed.
  */
-import { featuredReel, reels } from '../lib/reels';
+import { hostedReels, reels } from '../lib/reels';
 
-const reel = featuredReel;
-const others = reels.filter((r) => r !== reel);
+const reel = hostedReels[0];
+const others = reels.filter((r) => !r.src);
 const src = reel.src ?? '';
-const seconds = reel.seconds ?? 0;
+const clock = (s = 0) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const reelData = hostedReels.map((r) => ({
+  title: r.title,
+  note: r.note,
+  url: r.url,
+  src: r.src ?? '',
+  w: r.w ?? 9,
+  h: r.h ?? 16,
+}));
 const igProfile = 'https://www.instagram.com/talesofhark/reels/';
 ---
 
@@ -31,7 +43,31 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
 
   <div class="layout">
     <div class="slot" data-reel-home>
-      <figure class="reel" data-reel data-state="idle">
+      {hostedReels.length > 1 && (
+        <div class="seg" role="group" aria-label="Choose a reel" data-reel-seg style="--i: 0">
+          <span class="seg-pill" aria-hidden="true"></span>
+          {hostedReels.map((r, i) => (
+            <button
+              type="button"
+              class="seg-btn"
+              data-reel-pick={i}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+              aria-controls="tabla-reel"
+            >
+              <span class="seg-title">{r.title}</span>
+              {r.seconds && <span class="seg-time" aria-hidden="true">{clock(r.seconds)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <figure
+        class="reel"
+        id="tabla-reel"
+        data-reel
+        data-state="idle"
+        data-reels={JSON.stringify(reelData)}
+        style={`--rw: ${reel.w ?? 9}; --rh: ${reel.h ?? 16}`}
+      >
         <video
           playsinline
           loop
@@ -71,10 +107,10 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
         I like and film it.
       </p>
 
-      <p class="now-playing">
-        <span class="oc-title">{reel.title}</span>
-        <span class="meta">{reel.note}</span>
-        <a class="more ig" href={reel.url} target="_blank" rel="noopener noreferrer">
+      <p class="now-playing" aria-live="polite">
+        <span class="oc-title" data-reel-title>{reel.title}</span>
+        <span class="meta" data-reel-note>{reel.note}</span>
+        <a class="more ig" href={reel.url} data-reel-ig target="_blank" rel="noopener noreferrer">
           Watch on Instagram
           <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <span class="sr-only">(opens in a new tab)</span>
@@ -119,6 +155,7 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let userPaused = false;
+    let onScreen = false;
 
     const paint = () => {
       fig.dataset.state = video.paused ? (video.currentTime > 0 ? 'paused' : 'idle') : 'playing';
@@ -162,6 +199,7 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
       new IntersectionObserver(
         (entries) => {
           for (const e of entries) {
+            onScreen = e.isIntersecting;
             if (e.isIntersecting && !userPaused && !still) play();
             else if (!e.isIntersecting && !video.paused) video.pause();
           }
@@ -169,6 +207,55 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
         { threshold: 0.6 },
       ).observe(fig);
     }
+
+    /*
+      Switching reels: one player, new source. The old reel is paused first,
+      the frame's ratio moves to the new reel's (CSS eases it), the poster and
+      sources swap, and the new one plays only if the player is on screen. The
+      mute choice carries over: a press is a gesture, so sound stays opt-in.
+    */
+    type ReelData = { title: string; note: string; url: string; src: string; w: number; h: number };
+    const data: ReelData[] = JSON.parse(fig.dataset.reels ?? '[]');
+    const seg = root.querySelector<HTMLElement>('[data-reel-seg]');
+    const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-reel-pick]')];
+    const playBtn = root.querySelector<HTMLButtonElement>('[data-reel-play]');
+    const title = root.querySelector<HTMLElement>('[data-reel-title]');
+    const note = root.querySelector<HTMLElement>('[data-reel-note]');
+    const ig = root.querySelector<HTMLAnchorElement>('[data-reel-ig]');
+    let current = 0;
+
+    const select = (i: number) => {
+      const r = data[i];
+      if (!r || i === current) return;
+      current = i;
+      video.pause();
+      seg?.style.setProperty('--i', String(i));
+      picks.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+      fig.style.setProperty('--rw', String(r.w));
+      fig.style.setProperty('--rh', String(r.h));
+      video.width = r.w;
+      video.height = r.h;
+      video.poster = `${r.src}-poster.webp`;
+      const [webm, mp4] = video.querySelectorAll('source');
+      if (webm) webm.src = `${r.src}.webm`;
+      if (mp4) mp4.src = `${r.src}.mp4`;
+      video.setAttribute('aria-label', `Hark playing tabla along with ${r.title}`);
+      playBtn?.setAttribute('aria-label', `Play ${r.title}`);
+      video.load();
+      if (title) title.textContent = r.title;
+      if (note) note.textContent = r.note;
+      if (ig) ig.href = r.url;
+      if (!still) {
+        video.animate([{ opacity: 0.2, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], {
+          duration: 320,
+          easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+        });
+      }
+      userPaused = false;
+      if (onScreen && !still) play();
+      else paint();
+    };
+    picks.forEach((b) => b.addEventListener('click', () => select(Number(b.dataset.reelPick))));
 
     paint();
   }
@@ -183,10 +270,72 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
     align-items: start;
   }
 
+  /*
+    The segmented control. A grey well with a raised white pill that slides
+    under the chosen reel, like a native switch. Each half is a real button
+    with aria-pressed, so it reads as two toggles in one group.
+  */
+  .seg {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 12px;
+    padding: 3px;
+    border-radius: var(--radius);
+    background: var(--sunken);
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+  .seg-pill {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: calc(var(--radius) - 3px);
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
+    translate: calc(var(--i) * 100%) 0;
+    transition: translate var(--time-3) var(--ease-drawer);
+  }
+  .seg-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    min-height: 44px;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: calc(var(--radius) - 3px);
+    background: transparent;
+    color: var(--ink-3);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+    transition: color var(--time-1) ease, scale var(--time-press) var(--ease-out);
+  }
+  .seg-btn:active { scale: 0.97; }
+  .seg-btn[aria-pressed='true'] { color: var(--ink); }
+  @media (hover: hover) and (pointer: fine) {
+    .seg-btn:hover { color: var(--ink); }
+  }
+  .seg-btn:focus-visible { outline-offset: -2px; }
+  .seg-time {
+    font-size: var(--text-xs);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+
   .reel {
     position: relative;
     margin: 0;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: var(--rw) / var(--rh);
+    transition: aspect-ratio var(--time-3) var(--ease-in-out);
     border-radius: var(--radius-lg);
     overflow: hidden;
     background: #111;
@@ -300,7 +449,11 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
   /* Phones: the reel first, the whole column wide, then the words. */
   @media (max-width: 639px) {
     .layout { display: block; }
-    .reel { max-height: 78svh; aspect-ratio: auto; height: min(78svh, calc((100vw - var(--gutter) * 2) * 16 / 9)); }
+    .reel { max-height: 78svh; }
     .text { margin-top: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seg-pill, .reel { transition: none; }
   }
 </style>

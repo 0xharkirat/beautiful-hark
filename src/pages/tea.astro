@@ -283,103 +283,20 @@ const data = (await getTea()).data?.tea ?? null;
 </script>
 
 <style>
-  /* ── The calendar ────────────────────────────────────────────────── */
-
-  /*
-    The calendar sits on the reading measure, same as everything else.
-
-    It used to get its own 1040px track on the grounds that cal.com's month view
-    prefers the room. It does, but the price was the only element on the site
-    that broke the column, so the page had one edge above the calendar and a
-    different one at it. A booking panel is not important enough to be the thing
-    that bends the layout.
-
-    Below roughly 700px cal.com stacks its three panes and grows taller instead,
-    which is the same layout phones get and is already the case this page was
-    tested at. Taller inside the column beats wider outside it.
-  */
+  /* The calendar, on the same reading column as the words above it. */
   .stage {
     width: 100%;
-    max-width: var(--measure);
+    max-width: calc(var(--reading) + var(--gutter) * 2);
     margin-inline: auto;
     padding-inline: var(--gutter);
   }
-
-  .stage-title {
-    font-size: 18px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--rule);
-  }
-  /* The heading is focused when the calendar opens, so it must not look
-     focused-by-mouse; :focus-visible still draws the ring for keyboard. */
-  .stage-title:focus {
-    outline: none;
-  }
-
-  /*
-    Reserve most of the height the stacked layout settles at, so opening a tea
-    does not shove the footer down and then pull it back a second later.
-
-    This is the phone and narrow-window case, and the fallback for a browser
-    without zoom. Measured 927px at a 360px screen; 880 clears it and anything
-    taller simply grows past it.
-
-    The two guards above are deliberate. @supports drops a browser without zoom
-    back to the stacked layout rather than overflowing the page with a 770px
-    box, and the media query keeps phones stacked, where scaling 770px onto a
-    345px screen would leave 6px text.
-  */
+  .stage-title { font-size: 18px; font-weight: 600; }
+  .stage-title:focus { outline: none; }
   .frames {
-    min-height: 880px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    background: var(--card);
   }
-
-  /*
-    cal.com switches to its horizontal three-pane layout above 768px of iframe
-    width, and stacks below it. Measured on the real embed: 768px wide renders
-    stacked and 951px tall, 770px renders three-pane and 538px tall. The
-    breakpoint is that sharp.
-
-    The reading measure only offers 592px, so the panel is rendered at 770 and
-    scaled down to fit. That buys the layout that actually reads well without
-    the calendar being the one element on the site that breaks the column.
-
-    zoom, not transform: scale(). zoom changes the element's layout size, so
-    the space under the calendar collapses with it. A transform would leave the
-    original 538px reserved and open a gap the height of the page.
-  */
-  @supports (zoom: 1) {
-    @media (min-width: 700px) {
-      /*
-        :global on the child, because this element does not exist in the
-        template. build() creates it at runtime, so it never receives the
-        data-astro-cid attribute Astro appends to scoped selectors, and an
-        unqualified `.frames > [data-frame]` compiles to a selector that cannot
-        match it. Measured: zoom computed as 1 until this was added.
-      */
-      .frames > :global([data-frame]) {
-        width: 770px;
-        /*
-          592 / 770 = 0.7688, rounded down so a sub-pixel rounding error cannot
-          spill past the column. Text lands at about 10.8px, small but legible,
-          and the browser's own zoom still works on top of it.
-        */
-        zoom: 0.768;
-      }
-
-      /* The three-pane panel settles near 413px once scaled. */
-      .frames {
-        min-height: 400px;
-      }
-    }
-  }
-
-  /* cal.com writes inline styles onto the container it is handed, so the
-     plain [hidden] behaviour is not guaranteed to survive. This is the only
-     place on the page where a third party can outrank us.
-
-     :global for the same reason as the rule above: these containers are built
-     by script, so a scoped selector would never reach them. */
-  .frames > :global([hidden]) {
-    display: none !important;
-  }
+  .frames > :global([hidden]) { display: none !important; }
 </style>

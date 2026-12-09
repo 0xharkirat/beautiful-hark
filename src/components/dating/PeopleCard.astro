@@ -12,7 +12,7 @@ const { heading, items } = Astro.props;
       <li class="voucher">
         <p class="q">{t.q}</p>
         <blockquote class="display body">{t.body}</blockquote>
-        <cite class="by">— {t.by}</cite>
+        <cite class="by">- {t.by}</cite>
       </li>
     ))}
   </ul>
@@ -37,6 +37,9 @@ const { heading, items } = Astro.props;
     padding: 4px var(--pad) 8px;
     list-style: none;
     scroll-snap-type: x mandatory;
+    /* Fade the cut card at the right edge so it reads as "more this way". */
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent 100%);
   }
 
   .voucher {
@@ -60,5 +63,18 @@ const { heading, items } = Astro.props;
 
   @media (min-width: 760px) {
     .voucher { flex-basis: 300px; }
+  }
+
+  /* Wide screens: no rail, every card whole, stacked in its column. */
+  @media (min-width: 1000px) {
+    .rail {
+      display: grid;
+      grid-template-columns: 1fr;
+      margin: 0;
+      padding: 4px 0 8px;
+      overflow: visible;
+      mask-image: none;
+      -webkit-mask-image: none;
+    }
   }
 </style>

@@ -1,0 +1,491 @@
+---
+/**
+ * A rich-text page with a <Checklist /> in it, drawn as a browsable list:
+ * one tab per h2, a filter box, and a progress bar for what has been ticked.
+ *
+ * Everything is in the HTML. The script only reads and writes ticks, filters,
+ * and remembers the tab in the URL. Ticks live in localStorage under the same
+ * keys the old checklist used, so nobody loses theirs.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsPage } from '../lib/data';
+import { richTextComponents } from '../lib/richtext';
+import { type RichNode, splitRecs, textOf } from '../lib/recs';
+import Icon from './ui/Icon.astro';
+
+interface Props {
+  data: CmsPage;
+  body: RichNode;
+}
+
+const { data, body } = Astro.props;
+const { intro, sections } = splitRecs(body);
+
+// Same djb2 hash as the client, over the item's whole text.
+const hash = (s: string) => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return 'k' + (h >>> 0).toString(36);
+};
+
+const DURATION = /\s+-\s+((?:\d+\s*(?:hr|min|sec|lectures?)\s*)+)$/;
+
+interface Row {
+  key: string;
+  text: string;
+  nodes: RichNode[];
+  time?: string;
+  host?: string;
+  isLink: boolean;
+}
+
+/*
+  One list item, made ready to draw: its paragraph nodes, the trailing
+  " - 10 min" lifted out into a badge, and the site it links to.
+*/
+const toRow = (li: RichNode): Row => {
+  const text = textOf(li).trim();
+  let time: string | undefined;
+  const clone: RichNode[] = (li.children ?? []).map((c) => ({
+    ...c,
+    type: c.type === 'lic' ? 'p' : c.type,
+    children: c.children ? [...c.children] : undefined,
+  }));
+  const first = clone[0];
+  const kids = first?.children;
+  const last = kids?.at(-1);
+  if (kids && last && typeof last.text === 'string') {
+    const m = last.text.match(DURATION);
+    if (m) {
+      time = m[1].trim();
+      kids[kids.length - 1] = { ...last, text: last.text.replace(DURATION, '') };
+    }
+  }
+  const findUrl = (n: RichNode): string | undefined =>
+    n.type === 'a' && n.url ? n.url : (n.children ?? []).map(findUrl).find(Boolean);
+  const url = findUrl(li);
+  let host: string | undefined;
+  if (url) {
+    try {
+      const h = new URL(url).hostname.replace(/^www\./, '');
+      host = /youtube|youtu\.be/.test(h) ? 'YouTube' : /instagram/.test(h) ? 'Instagram' : h;
+    } catch {
+      host = undefined;
+    }
+  }
+  return { key: hash(text), text, nodes: clone, time, host, isLink: !!url };
+};
+
+// A section is a run of blocks: lists become rows, an h3 starts a sub group,
+// anything else (a paragraph) is drawn as it is.
+type Part = { kind: 'h3'; title: string } | { kind: 'rows'; rows: Row[] } | { kind: 'rich'; node: RichNode };
+const partsOf = (nodes: RichNode[]): Part[] =>
+  nodes.map((n) =>
+    n.type === 'h3'
+      ? { kind: 'h3', title: textOf(n).trim() }
+      : n.type === 'ul' || n.type === 'ol'
+        ? { kind: 'rows', rows: (n.children ?? []).map(toRow) }
+        : { kind: 'rich', node: n },
+  );
+
+const total = sections.reduce((n, s) => n + s.items.length, 0);
+const ICONS: Record<string, 'film' | 'monitor' | 'file' | 'code' | 'music' | 'user' | 'play' | 'globe'> = {
+  films: 'film',
+  shows: 'monitor',
+  books: 'file',
+  learning: 'code',
+  music: 'music',
+  talks: 'user',
+  scenes: 'film',
+  clips: 'play',
+  websites: 'globe',
+};
+---
+
+<div class="recs page container" data-recs>
+  <nav aria-label="Breadcrumb">
+    <ol class="crumbs">
+      <li><a href="/">Home</a></li>
+      <li><span aria-current="page">{data.title}</span></li>
+    </ol>
+  </nav>
+
+  <header class="page-head head">
+    {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+    {intro.length > 0 && (
+      <div class="lead intro">
+        <TinaMarkdown content={{ type: 'root', children: intro } as never} components={richTextComponents} />
+      </div>
+    )}
+  </header>
+
+  <div class="card toolbar">
+    <div class="filter">
+      <label for="rec-q" class="sr-only">Filter recommendations</label>
+      <Icon name="search" class="lens" />
+      <input id="rec-q" class="input" type="search" placeholder={`Filter ${total} things...`} autocomplete="off" data-rec-q />
+    </div>
+    <div class="progress-box">
+      <div class="progress-label">
+        <span class="label">Your progress</span>
+        <span class="muted tabular" data-rec-count aria-live="polite">0 of {total} ticked</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Ticked off" aria-valuemin="0" aria-valuemax={total} aria-valuenow="0" data-rec-bar>
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+    <div class="tools">
+      <label class="toggle">
+        <input type="checkbox" data-rec-hide />
+        <span>Hide ticked</span>
+      </label>
+      <button type="button" class="btn ghost sm clear" data-rec-clear>Clear ticks</button>
+    </div>
+    <p class="muted note">Ticks stay in this browser. Nothing is sent anywhere.</p>
+  </div>
+
+  <div class="browse" data-tina-field={tinaField(data, 'body')}>
+    <nav class="jump" aria-label="Categories">
+      <p class="jump-head">On this page</p>
+      <ul>
+        {sections.map((s) => (
+          <li>
+            <a href={`#${s.slug}`} data-jump={s.slug}>
+              <Icon name={ICONS[s.slug] ?? 'list'} size={14} />
+              <span class="grow">{s.title}</span>
+              <span class="count tabular" data-tab-count={s.slug}>{s.items.length}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="sections">
+    <p class="results muted" data-rec-results hidden aria-live="polite"></p>
+
+    {sections.map((s) => (
+      <section class="panel" id={s.slug} aria-labelledby={`h-${s.slug}`} data-slug={s.slug}>
+        <h2 class="panel-title" id={`h-${s.slug}`}>
+          <Icon name={ICONS[s.slug] ?? 'list'} size={18} />
+          {s.title}
+          <span class="panel-count muted tabular">{s.items.length}</span>
+        </h2>
+        {partsOf(s.nodes).map((part) =>
+          part.kind === 'h3' ? (
+            <h3 class="sub-title">{part.title}</h3>
+          ) : part.kind === 'rich' ? (
+            <div class="prose rich"><TinaMarkdown content={{ type: 'root', children: [part.node] } as never} components={richTextComponents} /></div>
+          ) : (
+            <ul class="card rows">
+              {part.rows.map((r) => (
+                <li class="rec" data-key={r.key} data-text={r.text.toLowerCase()} data-done="0">
+                  <label class="rec-row">
+                    <input type="checkbox" class="check" />
+                    <span class="rec-text prose">
+                      <TinaMarkdown content={{ type: 'root', children: r.nodes } as never} components={richTextComponents} />
+                    </span>
+                    {(r.time || r.host) && (
+                      <span class="rec-meta">
+                        {r.host && <span class="host">{r.host}</span>}
+                        {r.time && <span class="badge secondary">{r.time}</span>}
+                      </span>
+                    )}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          ),
+        )}
+      </section>
+    ))}
+
+    <div class="empty card" data-rec-empty hidden>
+      <Icon name="search" size={20} />
+      <p class="label">Nothing matches that.</p>
+      <p class="muted">Try a shorter word, like a name or a year.</p>
+    </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  const NS = 'hark:checklist:rec:';
+
+  function wireRecs() {
+    const root = document.querySelector<HTMLElement>('[data-recs]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+
+    const q = root.querySelector<HTMLInputElement>('[data-rec-q]');
+    const hide = root.querySelector<HTMLInputElement>('[data-rec-hide]');
+    const clear = root.querySelector<HTMLButtonElement>('[data-rec-clear]');
+    const count = root.querySelector<HTMLElement>('[data-rec-count]');
+    const bar = root.querySelector<HTMLElement>('[data-rec-bar]');
+    const results = root.querySelector<HTMLElement>('[data-rec-results]');
+    const empty = root.querySelector<HTMLElement>('[data-rec-empty]');
+    const panels = [...root.querySelectorAll<HTMLElement>('.panel')];
+    const items = [...root.querySelectorAll<HTMLElement>('.rec')];
+    if (!q || !hide || !clear || !count || !bar || !results || !empty) return;
+
+    const get = (k: string) => { try { return localStorage.getItem(NS + k) === '1'; } catch { return false; } };
+    const set = (k: string, on: boolean) => {
+      try { if (on) localStorage.setItem(NS + k, '1'); else localStorage.removeItem(NS + k); } catch { /* private mode */ }
+    };
+
+    const paint = () => {
+      const done = items.filter((li) => li.dataset.done === '1').length;
+      count.textContent = `${done} of ${items.length} ticked`;
+      bar.setAttribute('aria-valuenow', String(done));
+      bar.style.setProperty('--value', String(items.length ? done / items.length : 0));
+      clear.classList.toggle('is-off', done === 0);
+      clear.disabled = done === 0;
+      for (const p of panels) {
+        const mine = [...p.querySelectorAll<HTMLElement>('.rec')];
+        const d = mine.filter((li) => li.dataset.done === '1').length;
+        const c = root.querySelector(`[data-tab-count="${p.dataset.slug}"]`);
+        if (c) c.textContent = d ? `${d}/${mine.length}` : String(mine.length);
+      }
+    };
+
+    for (const li of items) {
+      const box = li.querySelector<HTMLInputElement>('.check');
+      if (!box) continue;
+      const on = get(li.dataset.key ?? '');
+      box.checked = on;
+      li.dataset.done = on ? '1' : '0';
+      box.addEventListener('change', () => {
+        li.dataset.done = box.checked ? '1' : '0';
+        set(li.dataset.key ?? '', box.checked);
+        paint();
+        filter();
+      });
+    }
+
+    clear.addEventListener('click', () => {
+      for (const li of items) {
+        const box = li.querySelector<HTMLInputElement>('.check');
+        if (box) box.checked = false;
+        li.dataset.done = '0';
+        set(li.dataset.key ?? '', false);
+      }
+      paint();
+      filter();
+    });
+
+    function filter() {
+      const words = q!.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const searching = words.length > 0;
+      const hideDone = hide!.checked;
+      root!.classList.toggle('searching', searching);
+      let shown = 0;
+      for (const li of items) {
+        const match = words.every((w) => (li.dataset.text ?? '').includes(w));
+        const visible = match && !(hideDone && li.dataset.done === '1');
+        li.hidden = !visible;
+        if (visible) shown++;
+      }
+      // Lists and sub headings with nothing left in them step aside too.
+      root!.querySelectorAll<HTMLElement>('.rows').forEach((ul) => {
+        ul.hidden = !ul.querySelector('.rec:not([hidden])');
+        const prev = ul.previousElementSibling as HTMLElement | null;
+        if (prev?.classList.contains('sub-title')) prev.hidden = ul.hidden;
+      });
+      for (const p of panels) {
+        p.hidden = !p.querySelector('.rec:not([hidden])');
+        const link = root!.querySelector<HTMLElement>(`[data-jump="${p.dataset.slug}"]`);
+        link?.closest('li')?.toggleAttribute('hidden', p.hidden);
+      }
+      results!.hidden = !searching;
+      if (searching) results!.textContent = `${shown} ${shown === 1 ? 'match' : 'matches'} across every category`;
+      empty!.hidden = shown > 0;
+    }
+
+    q.addEventListener('input', () => {
+      filter();
+      const url = new URL(location.href);
+      if (q.value) url.searchParams.set('q', q.value);
+      else url.searchParams.delete('q');
+      history.replaceState(history.state, '', url);
+    });
+    hide.addEventListener('change', filter);
+    // Arriving from the command menu: ?tab=films&q=heat
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    const query = params.get('q');
+    if (query) {
+      q.value = query;
+      const url = new URL(location.href);
+      url.searchParams.set('q', query);
+      history.replaceState(history.state, '', url);
+    }
+    paint();
+    filter();
+    if (tab && !query) document.getElementById(tab)?.scrollIntoView();
+  }
+
+  document.addEventListener('astro:page-load', wireRecs);
+</script>
+
+<style>
+  .head { margin-top: 20px; }
+  .intro :global(p) { margin: 0; }
+
+  .toolbar {
+    display: grid;
+    gap: 16px 24px;
+    align-items: center;
+    margin-top: 28px;
+    padding: 16px;
+  }
+  @media (min-width: 900px) {
+    .toolbar { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+    .note { grid-column: 1 / -1; }
+  }
+  .filter { position: relative; }
+  .filter :global(.lens) {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  .filter .input { padding-left: 36px; height: 40px; }
+  .progress-box { display: grid; gap: 8px; }
+  .progress-label { display: flex; justify-content: space-between; gap: 12px; }
+  .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+  .note { margin: 0; font-size: 13px; }
+
+  /* Keeps its space so nothing moves when it appears. */
+  .clear.is-off { visibility: hidden; }
+
+  .browse { display: grid; gap: 24px; margin-top: 28px; }
+  @media (min-width: 1000px) {
+    .browse { grid-template-columns: 200px minmax(0, 1fr); gap: 48px; align-items: start; }
+    .jump { position: sticky; top: calc(var(--header-h) + 24px); }
+  }
+  .jump-head { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+  .jump ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .jump li[hidden] { display: none; }
+  .jump a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--foreground);
+    text-decoration: none;
+    transition: background-color 150ms ease;
+  }
+  .jump a:hover { background: var(--hover); }
+  .jump :global(svg) { color: var(--muted-foreground); flex: none; }
+  .jump .count { font-size: 12px; color: var(--muted-foreground); }
+  @media (min-width: 1000px) {
+    .jump ul { display: grid; gap: 0; }
+    .jump a { border: 0; border-radius: var(--radius-md); padding: 0 8px; margin-inline: -8px; color: var(--muted-foreground); }
+    .jump a:hover { color: var(--foreground); }
+    .jump .grow { flex: 1; }
+  }
+
+  .sections { min-width: 0; }
+  .results { margin: 0 0 8px; font-size: 14px; }
+  .panel { scroll-margin-top: calc(var(--header-h) + 20px); }
+  .panel + .panel { margin-top: 48px; }
+  .panel[hidden] { display: none; }
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+  .panel-title :global(svg) { color: var(--muted-foreground); }
+  .panel-count { font-size: 14px; font-weight: 500; letter-spacing: 0; }
+  .sub-title { margin: 28px 0 12px; font-size: 15px; font-weight: 600; }
+  .rich { margin-bottom: 12px; }
+
+  .rows { margin: 0; padding: 0; list-style: none; }
+  .rows + .sub-title { margin-top: 32px; }
+  .rec { transition: background-color 150ms ease; }
+  .rec-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    padding: 10px 16px;
+    cursor: pointer;
+  }
+  .rec + .rec { border-top: 1px solid var(--border); }
+  .rec:hover { background: var(--subtle); }
+  .rec[hidden] { display: none; }
+  .check {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid var(--input);
+    border-radius: 5px;
+    background: var(--background);
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  /* A 32px hit area around the 20px box. */
+  .check { box-shadow: 0 0 0 6px transparent; }
+  .check:hover { border-color: var(--foreground); }
+  .check:checked { background: var(--primary); border-color: var(--primary); }
+  .check:checked::after {
+    content: '';
+    width: 10px;
+    height: 5px;
+    margin-top: -2px;
+    border: solid var(--primary-foreground);
+    border-width: 0 0 2px 2px;
+    rotate: -45deg;
+  }
+  .rec-text { display: block; font-size: 15px; line-height: 1.5; }
+  .rec-text :global(p) { margin: 0; }
+  .rec[data-done='1'] .rec-text { color: var(--muted-foreground); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--muted-foreground) 50%, transparent); }
+  .rec-meta { display: inline-flex; align-items: center; gap: 8px; justify-self: end; }
+  .host { font-size: 12px; color: var(--muted-foreground); }
+  @media (max-width: 600px) {
+    .rec-row { grid-template-columns: auto minmax(0, 1fr); padding: 12px; gap: 6px 12px; align-items: start; }
+    .check { margin-top: 2px; }
+    .rec-meta { grid-column: 2; justify-self: start; }
+  }
+
+  .empty {
+    align-items: center;
+    gap: 4px;
+    margin-top: 20px;
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+  .empty p { margin: 0; }
+  .empty .label { color: var(--foreground); margin-top: 8px; }
+</style>

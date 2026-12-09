@@ -19,7 +19,10 @@ const cta = data?.cta ?? 'Say hi. I always reply.';
 ---
 <header class="bar">
   <div class="bar-in">
-    <p class="who">{name}</p>
+    <div class="id">
+      <a class="home" href="/"><span aria-hidden="true">&larr;</span> Tales of Hark</a>
+      <h1 class="who">{name}</h1>
+    </div>
     <button class="round" type="button" data-share aria-label="Copy the link to this page">
       <Icon name="share" size={19} />
     </button>
@@ -37,6 +40,7 @@ const cta = data?.cta ?? 'Say hi. I always reply.';
     <a class="cta" data-cta href={`https://ig.me/m/${instagram}`} target="_blank" rel="noopener noreferrer">
       {cta}
     </a>
+    <p class="back"><a href="/">Back to harksingh.com</a> <span aria-hidden="true">·</span> <a href="/about">About me</a> <span aria-hidden="true">·</span> <a href="/tea">Tea with me</a></p>
   </section>
 </main>
 
@@ -65,6 +69,29 @@ const cta = data?.cta ?? 'Say hi. I always reply.';
     margin-inline: auto;
     padding-inline: var(--pad);
   }
+
+  .id { display: grid; gap: 2px; }
+  .home {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+  .home:hover { color: var(--ink); }
+  .back {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 10px;
+    margin: 28px 0 0;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .back a { display: inline-flex; align-items: center; min-height: 24px; color: var(--ink); text-underline-offset: 3px; }
 
   .who {
     margin: 0;
@@ -128,5 +155,9 @@ const cta = data?.cta ?? 'Say hi. I always reply.';
   @media (min-width: 760px) {
     .bar { padding-top: 26px; padding-bottom: 16px; }
     .who { font-size: 34px; }
+  }
+  @media (min-width: 1000px) {
+    .bar { border-bottom: 1px solid var(--line); margin-bottom: 28px; }
+    .bar-in { max-width: var(--wide); }
   }
 </style>

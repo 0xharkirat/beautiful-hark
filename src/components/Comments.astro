@@ -29,9 +29,8 @@ const GISCUS = {
 };
 ---
 
-<section class="column mt-16" aria-label="Comments">
-  <hr class="rule" />
-  <h2 class="meta mt-6 mb-4">Comments</h2>
+<section class="comments" aria-label="Comments">
+  <h2 class="comments-title">Comments</h2>
   <div
     data-giscus
     data-term={term}
@@ -112,13 +111,8 @@ const GISCUS = {
 </script>
 
 <style>
-  h2.meta {
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 400;
-    color: var(--ink-3);
-    letter-spacing: 0.02em;
-  }
+  .comments { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .comments-title { margin-bottom: 16px; font-size: 18px; font-weight: 600; }
   /* Giscus injects its own iframe height, so this only needs to stop the
      widget touching the rule above it. */
   [data-giscus] {

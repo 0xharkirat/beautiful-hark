@@ -4,113 +4,171 @@ import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { richTextComponents } from '../../lib/richtext';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { AboutBlock } from '../../lib/data';
+import { slugify } from '../../lib/recs';
+import Icon from '../ui/Icon.astro';
 
 interface Props { data: AboutBlock }
 
 const { data } = Astro.props;
 const sections = (data.sections ?? []).filter((s) => s !== null);
 const gallery = (data.gallery ?? []).filter((g) => g !== null);
+
+// Facts only, each one from the About text itself.
+const facts = [
+  { k: 'Lives in', v: 'Newcastle, Australia' },
+  { k: 'Born in', v: 'Amritsar, India' },
+  { k: 'Works at', v: 'SSW, on EagleEye' },
+  { k: 'Plays', v: 'Tabla, since Year 5' },
+  { k: 'Drinks', v: 'Tea, all day' },
+];
 ---
 
-<section class="column">
-  {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+<div class="docs about page">
+  <div class="docs-main">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="/">Home</a></li>
+        <li><span aria-current="page">About</span></li>
+      </ol>
+    </nav>
 
-  {data.subtitle && (
-    <div data-tina-field={tinaField(data, 'subtitle')} class="subtitle mt-3">
-      <TinaMarkdown content={data.subtitle} components={richTextComponents} />
-    </div>
-  )}
-
-  {data.profileImage && (
-    <figure class="portrait" data-tina-field={tinaField(data, 'profileImage')}>
-      <Image
-        src={data.profileImage}
-        alt={data.imageCaption ?? ''}
-        width={1280}
-        height={854}
-        format="webp"
-        quality={82}
-      />
-      {data.imageCaption && (
-        <figcaption
-          data-tina-field={tinaField(data, 'imageCaption')}
-          class="meta mt-2"
-        >
-          {data.imageCaption}
-        </figcaption>
-      )}
-    </figure>
-  )}
-
-  {data.summary && (
-    <div data-tina-field={tinaField(data, 'summary')} class="prose mt-8">
-      <TinaMarkdown content={data.summary} components={richTextComponents} />
-    </div>
-  )}
-
-  {sections.map((section) => (
-    <section class="mt-12" data-tina-field={tinaField(section)}>
-      {section.title && <h2>{section.title}</h2>}
-      {section.content && (
-        <div class="prose mt-3">
-          <TinaMarkdown content={section.content} components={richTextComponents} />
+    <header class="page-head head">
+      {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+      {data.subtitle && (
+        <div data-tina-field={tinaField(data, 'subtitle')} class="lead subtitle">
+          <TinaMarkdown content={data.subtitle} components={richTextComponents} />
         </div>
       )}
-    </section>
-  ))}
+    </header>
 
-  {gallery.length > 0 && (
-    <div data-tina-field={tinaField(data, 'gallery')} class="gallery mt-12">
-      {gallery.map((g) => (
-        <figure>
-          {g.url && (
-            <Image
-              src={g.url}
-              alt={g.alt ?? ''}
-              width={800}
-              height={600}
-              format="webp"
-              quality={80}
-            />
-          )}
-          {g.caption && <figcaption class="meta mt-2">{g.caption}</figcaption>}
-        </figure>
+    {data.profileImage && (
+      <figure class="card portrait" data-tina-field={tinaField(data, 'profileImage')}>
+        <Image src={data.profileImage} alt={data.imageCaption ?? ''} width={1280} height={854} format="webp" quality={82} loading="eager" />
+        {data.imageCaption && (
+          <figcaption data-tina-field={tinaField(data, 'imageCaption')}>{data.imageCaption}</figcaption>
+        )}
+      </figure>
+    )}
+
+    {data.summary && (
+      <div data-tina-field={tinaField(data, 'summary')} class="prose summary">
+        <TinaMarkdown content={data.summary} components={richTextComponents} />
+      </div>
+    )}
+
+    <dl class="card facts">
+      {facts.map((f) => (
+        <div><dt>{f.k}</dt><dd>{f.v}</dd></div>
       ))}
+    </dl>
+
+    {sections.map((section) => (
+      <section class="part" data-tina-field={tinaField(section)}>
+        {section.title && <h2 id={slugify(section.title)}>{section.title}</h2>}
+        {section.content && (
+          <div class="prose">
+            <TinaMarkdown content={section.content} components={richTextComponents} />
+          </div>
+        )}
+      </section>
+    ))}
+
+    {gallery.length > 0 && (
+      <div data-tina-field={tinaField(data, 'gallery')} class="gallery">
+        {gallery.map((g) => (
+          <figure class="card">
+            {g.url && <Image src={g.url} alt={g.alt ?? ''} width={800} height={600} format="webp" quality={80} />}
+            {g.caption && <figcaption>{g.caption}</figcaption>}
+          </figure>
+        ))}
+      </div>
+    )}
+
+    <div class="card next">
+      <div class="card-header">
+        <h2 class="card-title">Say hello</h2>
+        <p class="card-description">The easiest way is over a tea. Newcastle or online, it is on me.</p>
+      </div>
+      <div class="card-footer">
+        <a class="btn sm" href="/tea"><Icon name="coffee" /> Book a tea</a>
+        <a class="btn outline sm" href="/posts">Read the blog</a>
+      </div>
     </div>
+  </div>
+
+  {sections.length > 0 && (
+    <aside class="docs-rail">
+      <nav class="toc" aria-label="On this page" data-toc>
+        <p class="toc-title">On this page</p>
+        <ol>
+          {sections.filter((s) => s.title).map((s) => (
+            <li><a href={`#${slugify(s.title ?? '')}`}>{s.title}</a></li>
+          ))}
+        </ol>
+      </nav>
+    </aside>
   )}
-</section>
+</div>
 
 <style>
-  .subtitle {
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.6;
-    font-style: italic;
-    color: var(--ink-2);
-  }
+  .head { margin-top: 20px; }
+  .subtitle :global(p) { margin: 0; }
+  .subtitle :global(a) { color: var(--foreground); }
 
   .portrait { margin: 32px 0 0; }
+  /* The source is a 3:1 banner; crop in on Hark so the half-cut sign at the
+     left edge falls away and the photo reads as a portrait. */
   .portrait :global(img) {
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 4px;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: 52% 30%;
   }
+  @media (min-width: 640px) { .portrait :global(img) { aspect-ratio: 16 / 9; } }
+  .portrait figcaption,
+  .gallery figcaption {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+
+  .summary { margin-top: 32px; font-size: 18px; }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+    margin: 28px 0 0;
+    padding: 0;
+  }
+  .facts > div { padding: 14px 16px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: -1px -1px 0 0; }
+  .facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  @media (min-width: 700px) { .facts > div:last-child:nth-child(odd) { grid-column: auto; } }
+  .facts dt { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+  .facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; }
+
+  .part { margin-top: 8px; }
+  .part h2 {
+    margin-top: 48px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 24px;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+  }
+  .part .prose { margin-top: 18px; }
 
   .gallery {
     display: grid;
-    gap: 16px;
+    gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 48px;
   }
   .gallery figure { margin: 0; }
-  .gallery :global(img) {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 4px;
-  }
+  .gallery :global(img) { display: block; width: 100%; height: auto; }
+  @media (max-width: 520px) { .gallery { grid-template-columns: 1fr; } }
 
-  @media (max-width: 520px) {
-    .gallery { grid-template-columns: 1fr; }
-  }
+  .next { margin-top: 56px; }
 </style>

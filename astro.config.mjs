@@ -49,7 +49,7 @@ export default defineConfig({
 			},
 		},
 		// Bundle @tinacms/astro into the SSR build instead of resolving it
-		// per-module on every cold request — otherwise each
+		// per-module on every cold request, otherwise each
 		// `import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'`
 		// triggers a full Vite resolve + Astro-plugin compile of the
 		// package's source `.astro` files on the first request.

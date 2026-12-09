@@ -22,6 +22,7 @@ if (!data) return new Response('Not Found', { status: 404 });
 <Base
   title={data.title ?? 'Tales of Hark'}
   description={(data as any).description ?? ''}
+  wide={slug === 'about'}
 >
   <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug }} primary>
     <PageBody data={data} />

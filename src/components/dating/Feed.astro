@@ -59,4 +59,15 @@ const { feed, chips, details } = Astro.props;
   @media (min-width: 760px) {
     .feed { gap: 18px; }
   }
+
+  /* Wide screens: two columns of cards, read down then across. */
+  @media (min-width: 1000px) {
+    .feed {
+      display: block;
+      max-width: var(--wide);
+      columns: 2;
+      column-gap: 24px;
+    }
+    .feed > :global(*) { break-inside: avoid; margin-bottom: 24px; }
+  }
 </style>

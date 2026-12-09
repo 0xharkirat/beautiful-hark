@@ -1,10 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Comments from '../../components/Comments.astro';
+import Icon from '../../components/ui/Icon.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PostBody from '../../components/islands/PostBody.astro';
 import { getPost, listPosts } from '../../lib/data';
 import { islands } from '../../lib/islands';
+import { postLd } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const posts = await listPosts();
@@ -46,6 +48,17 @@ const description = excerpt
   title={data.title ?? 'Post'}
   description={description}
   image={(data as any).heroImg ?? undefined}
+  type="article"
+  published={data.date}
+  jsonLd={[
+    postLd(Astro.site ?? new URL(Astro.url.origin), {
+      slug,
+      title: data.title ?? 'Post',
+      description,
+      date: data.date,
+      image: (data as any).heroImg,
+    }),
+  ]}
 >
   <TinaIsland
     name="post"
@@ -57,41 +70,29 @@ const description = excerpt
   </TinaIsland>
 
   {(prev || next) && (
-    <nav class="column mt-16" aria-label="More writing">
-      <hr class="rule" />
-      <div class="mt-6 flex flex-col gap-4">
-        {next && (
-          <a href={`/posts/${next.slug}`} class="adjacent">
-            <span class="meta">next</span>
-            <span class="serif">{next.title}</span>
-          </a>
-        )}
-        {prev && (
-          <a href={`/posts/${prev.slug}`} class="adjacent">
-            <span class="meta">previous</span>
-            <span class="serif">{prev.title}</span>
-          </a>
-        )}
-      </div>
-    </nav>
+    <div class="docs"><nav class="docs-main pager" aria-label="More posts">
+      {prev ? (
+        <a href={`/posts/${prev.slug}`} class="card pager-card">
+          <span class="muted"><Icon name="arrowLeft" size={14} /> Previous</span>
+          <span class="pager-title">{prev.title}</span>
+        </a>
+      ) : <span />}
+      {next && (
+        <a href={`/posts/${next.slug}`} class="card pager-card end">
+          <span class="muted">Next <Icon name="arrowRight" size={14} /></span>
+          <span class="pager-title">{next.title}</span>
+        </a>
+      )}
+    </nav><div class="docs-rail"></div></div>
   )}
-  <Comments term={`/posts/${slug}`} />
+  <div class="docs"><div class="docs-main"><Comments term={`/posts/${slug}`} /></div><div class="docs-rail"></div></div>
 </Base>
 
 <style>
-  .adjacent {
-    display: grid;
-    gap: 2px;
-    text-decoration: none;
-  }
-  .adjacent .serif {
-    font-size: 17px;
-    line-height: 1.35;
-    transition: text-decoration-color 0.15s ease;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-  }
-  .adjacent:hover .serif { text-decoration-color: var(--accent); }
+  .pager { display: grid; gap: 12px; margin-top: 56px; }
+  @media (min-width: 640px) { .pager { grid-template-columns: 1fr 1fr; } }
+  .pager-card { gap: 6px; padding: 16px 18px; }
+  .pager-card .muted { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .pager-card.end { text-align: right; align-items: flex-end; }
+  .pager-title { font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; }
 </style>

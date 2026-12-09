@@ -3,41 +3,71 @@ import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { richTextComponents } from '../../lib/richtext';
 import { tinaField } from '@tinacms/astro/tina-field';
 import Blocks from '../blocks/Blocks.astro';
+import Recommendations from '../Recommendations.astro';
 import type { CmsPage } from '../../lib/data';
+import { hasChecklist, type RichNode, slugify, textOf } from '../../lib/recs';
 
 interface Props {
-	data?: CmsPage | null;
+  data?: CmsPage | null;
 }
 
 const { data } = Astro.props;
 
-// A page is blocks, or prose, or both. Home and About are block pages and must
-// keep rendering exactly as before, so the heading is drawn only for a prose
-// page: a block page gets its title from inside a block, and adding an h1 here
-// would give those two pages a second one.
-const blocks = (data as any)?.blocks ?? null;
-const hasBlocks = Array.isArray(blocks) && blocks.length > 0;
-const body = (data as any)?.body ?? null;
+// A page is blocks, or prose, or both. Home and About are block pages and get
+// their title from inside a block. A prose page with a <Checklist /> in it is
+// a list to tick off, and is drawn as tabs (see Recommendations.astro).
+const page = data as (CmsPage & { blocks?: unknown[]; body?: RichNode; description?: string }) | null | undefined;
+const hasBlocks = Array.isArray(page?.blocks) && page.blocks.length > 0;
+const rawBody = page?.body ?? null;
+// An empty body (home has one) draws nothing, not an empty page frame.
+const body = (rawBody?.children ?? []).some((n) => n.type !== 'p' || textOf(n).trim()) ? rawBody : null;
+const checklist = hasChecklist(body);
+const headings = (body?.children ?? []).filter((n) => n.type === 'h2').map((n) => textOf(n).trim()).filter(Boolean);
+const showToc = headings.length >= 3;
 ---
 {data && (
-	<>
-		{hasBlocks && <Blocks data={data} />}
+  <>
+    {hasBlocks && <Blocks data={data} />}
 
-		{body && (
-			<article class="column">
-				{!hasBlocks && data.title && (
-					<h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
-				)}
-				<div data-tina-field={tinaField(data, 'body')} class="prose mt-6">
-					<TinaMarkdown content={body} components={richTextComponents} />
-				</div>
-			</article>
-		)}
-	</>
+    {body && checklist && <Recommendations data={data} body={body} />}
+
+    {body && !checklist && (
+      <div class="docs page">
+        <article class="docs-main">
+          {!hasBlocks && (
+            <>
+              <nav aria-label="Breadcrumb">
+                <ol class="crumbs">
+                  <li><a href="/">Home</a></li>
+                  <li><span aria-current="page">{data.title}</span></li>
+                </ol>
+              </nav>
+              <header class="page-head prose-head">
+                {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+                {page?.description && <p class="lead">{page.description}</p>}
+              </header>
+            </>
+          )}
+          <div data-tina-field={tinaField(data, 'body')} class="prose body">
+            <TinaMarkdown content={body} components={richTextComponents} />
+          </div>
+        </article>
+        {showToc && (
+          <aside class="docs-rail">
+            <nav class="toc" aria-label="On this page" data-toc data-toc-auto=".docs-main .prose h2">
+              <p class="toc-title">On this page</p>
+              <ol>
+                {headings.map((h) => <li><a href={`#${slugify(h)}`}>{h}</a></li>)}
+              </ol>
+            </nav>
+          </aside>
+        )}
+      </div>
+    )}
+  </>
 )}
 
-<!--
-  No image styling here any more. It lived in this file as a `:global` selector
-  reaching into the rich text, which worked but put image concerns in the page
-  wrapper. MarkdownImage.astro renders images now and owns it.
--->
+<style>
+  .prose-head { margin-top: 20px; }
+  .body { margin-top: 32px; }
+</style>

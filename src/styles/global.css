@@ -971,7 +971,7 @@ body > div:has(> header.bar) {
   padding: 0;
   list-style: none;
 }
-.page-recommendations .prose li p { margin: 0; }
+.page-recommendations .prose li > :is(p, div) { margin: 0; }
 .page-recommendations .prose li {
   margin: 0;
   padding: 10px 0;

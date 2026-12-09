@@ -65,7 +65,7 @@ if (!data) return new Response('Not Found', { status: 404 });
     bar.dataset.bound = '1';
 
     for (const li of prose.querySelectorAll('li')) {
-      const host = li.querySelector(':scope > p') ?? li;
+      const host = li.querySelector(':scope > :is(p, div)') ?? li;
       const last = host.lastChild;
       if (!last || last.nodeType !== Node.TEXT_NODE) continue;
       const m = /^(.*?)( - )([\d][^-]*?(?:sec|min|hr|lectures)[^-]*)$/.exec(last.textContent ?? '');

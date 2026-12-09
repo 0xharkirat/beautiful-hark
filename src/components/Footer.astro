@@ -318,9 +318,8 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     font-size: 13px;
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
-  .geo span { display: inline-block; }
+  .geo span { display: inline-block; white-space: nowrap; }
   .what {
     align-self: center;
     font-size: clamp(16px, 1.6vw, 20px);

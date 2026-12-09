@@ -98,7 +98,12 @@ const tilts = [-3, 4, -6, 2, -1];
       });
       const top = cards[order[0]];
       const cap = top.querySelector('figcaption span')?.textContent ?? '';
-      if (status && deck.dataset.touched) status.textContent = `${order[0] + 1} of ${cards.length}: ${cap}`;
+      if (status && deck.dataset.touched) {
+        const sr = document.createElement('span');
+        sr.className = 'sr-only';
+        sr.textContent = `: ${cap}`;
+        status.replaceChildren(`Photo ${order[0] + 1} of ${cards.length}`, sr);
+      }
     };
 
     const go = (dir: 1 | -1, fromX = 0) => {

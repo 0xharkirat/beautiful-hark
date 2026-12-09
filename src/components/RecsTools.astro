@@ -296,9 +296,9 @@
     color: var(--ink);
     transition: background-color 0.15s ease, color 0.2s ease;
   }
-  .recs-main .prose .rec-group li + li { box-shadow: 0 -1px 0 var(--rule); }
-  .recs-main .prose .rec-group li:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); box-shadow: none; }
-  .recs-main .prose .rec-group li:hover + li { box-shadow: none; }
+  .recs-main .prose .rec-group li + li { background: linear-gradient(var(--rule), var(--rule)) 8px 0 / calc(100% - 16px) 1px no-repeat; }
+  .recs-main .prose .rec-group li:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); }
+  .recs-main .prose .rec-group li:hover + li { background: none; }
   .recs-main .prose .rec-group li[hidden] { display: none; }
   .rec-text { display: block; min-width: 0; }
   .rec-dash { display: none; }
@@ -344,7 +344,7 @@
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 0 1px rgb(150 85 0 / 0.35), 0 2px 6px -2px rgb(150 85 0 / 0.5);
   }
   .recs-main .prose .tick:checked::after { clip-path: inset(0 0 0 0); }
-  .recs-main .prose li[data-done='1'] { color: var(--ink-3); }
+  .recs-main .prose[data-checklist-ready] .rec-group li[data-done='1'] { color: var(--ink-3); }
   .recs-main .prose li[data-done='1'] .rec-text {
     text-decoration: line-through;
     text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent);

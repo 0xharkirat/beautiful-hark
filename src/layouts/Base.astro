@@ -3,6 +3,9 @@ import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Phoenix from '../components/Phoenix.astro';
+import CommandMenu from '../components/CommandMenu.astro';
+import TabsScript from '../components/ui/TabsScript.astro';
+import TocScript from '../components/ui/TocScript.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import { getGlobal } from '../lib/data';
 import { islands } from '../lib/islands';
@@ -51,6 +54,9 @@ const config = (await getGlobal()).data?.global ?? null;
       <Footer config={config} />
     </TinaIsland>
 
+    <CommandMenu />
+    <TabsScript />
+    <TocScript />
     <Phoenix />
 
     <script>
@@ -60,8 +66,6 @@ const config = (await getGlobal()).data?.global ?? null;
         Reveal: anything with data-reveal gets .in the first time it is on
         screen. One observer per page load, dropped on the next navigation.
 
-        Magnet: a .btn leans a few pixels toward the cursor. Mouse only. A
-        finger has no hover, and a button that moves under a thumb is a bug.
       */
       let io: IntersectionObserver | null = null;
 
@@ -120,30 +124,6 @@ const config = (await getGlobal()).data?.global ?? null;
       }
       document.addEventListener('astro:page-load', playVisible);
 
-      const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
-      let held: HTMLElement | null = null;
-
-      const release = () => {
-        held?.style.removeProperty('--mx');
-        held?.style.removeProperty('--my');
-        held = null;
-      };
-
-      document.addEventListener(
-        'pointermove',
-        (e) => {
-          if (still.matches || !mouse.matches) return;
-          const btn = (e.target as Element | null)?.closest<HTMLElement>('.btn') ?? null;
-          if (btn !== held) release();
-          if (!btn) return;
-          held = btn;
-          const r = btn.getBoundingClientRect();
-          btn.style.setProperty('--mx', ((e.clientX - (r.left + r.width / 2)) * 0.22).toFixed(1) + 'px');
-          btn.style.setProperty('--my', ((e.clientY - (r.top + r.height / 2)) * 0.3).toFixed(1) + 'px');
-        },
-        { passive: true },
-      );
-      document.addEventListener('pointerleave', release, true);
     </script>
   </body>
 </html>

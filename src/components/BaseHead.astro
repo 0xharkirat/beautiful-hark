@@ -43,28 +43,26 @@ const graph = {
 
 <script is:inline>
 	(function () {
-		// Light is the default, and the OS setting is deliberately not consulted.
-		// Dark is only ever reached by pressing the toggle, which is what writes
-		// the key. A reader on a dark OS who never pressed it gets light.
+		// A choice made with the toggle wins. Without one, follow the system.
 		function isDark() {
 			try {
-				return localStorage.getItem('theme') === 'dark';
-			} catch (e) {
-				return false;
-			}
+				var t = localStorage.getItem('theme');
+				if (t === 'dark') return true;
+				if (t === 'light') return false;
+			} catch (e) {}
+			return window.matchMedia('(prefers-color-scheme: dark)').matches;
 		}
 		function apply() {
 			document.documentElement.classList.toggle('dark', isDark());
-			// Arms the scroll reveals in global.css. Set here because the router
-			// replaces the html element's classes on every navigation.
 			document.documentElement.classList.add('js');
 		}
 		apply();
-		// ClientRouter swaps in the SSR'd <html> (no .dark) on navigation,
-		// so re-apply the persisted theme after each swap, before paint.
+		// ClientRouter swaps in the SSR'd <html> (no .dark) on navigation.
 		document.addEventListener('astro:after-swap', apply);
 	})();
 </script>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
 
 <!-- Global Metadata -->
 {noindex && <meta name="robots" content="noindex, nofollow" />}

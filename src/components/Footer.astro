@@ -2,119 +2,124 @@
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsGlobal } from '../lib/data';
 import { isExternal } from '../lib/links';
-import ExternalMark from './richtext/ExternalMark.astro';
+import Icon from './ui/Icon.astro';
+import type { IconName } from '../lib/icons';
+import Kbd from './ui/Kbd.astro';
 
 interface Props {
   config?: CmsGlobal | null;
 }
 
-const LABELS: Record<string, string> = {
-  FaGithub: 'github',
-  FaXTwitter: 'x',
-  FaLinkedin: 'linkedin',
-  FaYoutube: 'youtube',
-  FaFacebookF: 'facebook',
-  AiFillInstagram: 'instagram',
-  'ssw-icon': 'ssw',
+const SOCIAL: Record<string, { label: string; icon: IconName }> = {
+  FaGithub: { label: 'GitHub', icon: 'github' },
+  FaXTwitter: { label: 'X', icon: 'x_social' },
+  FaLinkedin: { label: 'LinkedIn', icon: 'linkedin' },
+  FaYoutube: { label: 'YouTube', icon: 'youtube' },
+  AiFillInstagram: { label: 'Instagram', icon: 'instagram' },
+  'ssw-icon': { label: 'SSW profile', icon: 'globe' },
 };
-
-function label(raw?: string | null) {
-  if (!raw) return '';
-  if (LABELS[raw]) return LABELS[raw];
-  return raw.replace(/^(Fa6?|Ai(Fill|Outline)?|Bi)/i, '').toLowerCase() || raw;
-}
 
 const { config } = Astro.props;
 const footer = config?.footer ?? null;
 const social = (footer?.social ?? []).filter((s) => s !== null);
+const columns = (footer?.columns ?? []).filter((c) => c !== null);
 const tagline = footer?.tagline ?? null;
 const colophon = footer?.colophon ?? null;
-
-// These three URLs come from Tina, so "external" is a fact about the data, not
-// something to hardcode. They were all unconditionally target="_blank", which
-// is wrong the moment someone points the tagline at a page on this site: a new
-// tab for an internal link is never what a reader wants.
 const ext = (u?: string | null) => isExternal(u, Astro.site);
+
+// Hardcoded, not in Tina: the easter eggs and standing invitations.
+const more = [
+  { label: 'Recommendations', href: '/recommendations' },
+  { label: 'Tea with me', href: '/tea' },
+  { label: 'Hawky the phoenix', href: '/hawky' },
+  { label: 'Tags', href: '/tags' },
+];
 ---
 
-<footer class="mt-24">
-<div class="wide">
-  <hr class="rule" />
-
-  <!-- gap-y clears the .tap negative margins so wrapped rows can't overlap -->
-  <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-6">
-    <a href="/feed.xml" class="quiet tap">rss</a>
-    <!-- Hardcoded next to rss rather than added to the Tina nav: the bird is
-         an easter egg, and a fifth nav item would announce it. -->
-    <a href="/hawky" class="quiet tap">hawky</a>
-    <!-- Also hardcoded rather than added to the Tina nav. /tea is a standing
-         invitation, not a section of the site, and a seventh nav item would
-         give it more weight in the header than it wants. -->
-    <a href="/tea" class="quiet tap">tea</a>
-    {social.map((s) => (
-      <a
-        href={s.url ?? '#'}
-        target={ext(s.url) ? '_blank' : undefined}
-        rel={ext(s.url) ? 'noopener noreferrer' : undefined}
-        data-tina-field={tinaField(s, 'url')}
-        class="quiet tap"
-      >
-        {label(s.icon?.name)}{ext(s.url) && <ExternalMark />}
-      </a>
-    ))}
-  </div>
-
-  <!-- Tagline left, colophon right. flex-wrap means a narrow viewport puts
-       each on its own line, and a lone item on a wrapped line sits at the
-       start, so the colophon left-aligns instead of hanging off the right
-       edge against nothing. -->
-  {(tagline?.label || colophon?.label) && (
-    <div class="mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+<footer class="site-footer">
+  <div class="container top">
+    <div class="intro">
+      <p class="name">Tales of Hark</p>
       {tagline?.label && (
-        <p class="serif italic tagline">
+        <p class="tagline">
           <a
             href={tagline.url ?? '#'}
             target={ext(tagline.url) ? '_blank' : undefined}
             rel={ext(tagline.url) ? 'noopener noreferrer' : undefined}
             data-tina-field={tinaField(tagline, 'label')}
             class="link"
-          >{tagline.label}{ext(tagline.url) && <ExternalMark />}</a>{tagline.suffix && (
-            <span data-tina-field={tinaField(tagline, 'suffix')}>{tagline.suffix}</span>
-          )}
+          >{tagline.label}</a>{tagline.suffix && <span data-tina-field={tinaField(tagline, 'suffix')}>{tagline.suffix}</span>}
         </p>
       )}
-
-      {colophon?.label && (
-        <p class="colophon">
-          {colophon.prefix && (
-            <span data-tina-field={tinaField(colophon, 'prefix')}>{colophon.prefix}</span>
-          )}<a
-            href={colophon.url ?? '#'}
-            target={ext(colophon.url) ? '_blank' : undefined}
-            rel={ext(colophon.url) ? 'noopener noreferrer' : undefined}
-            data-tina-field={tinaField(colophon, 'label')}
-            class="link"
-          >{colophon.label}{ext(colophon.url) && <ExternalMark />}</a>
-        </p>
-      )}
+      <button type="button" class="btn outline sm jump" data-cmdk-open>
+        <Icon name="search" size={14} /> Jump to anything <Kbd />
+      </button>
     </div>
-  )}
-</div>
+
+    {columns.map((col) => (
+      <div class="col" data-tina-field={tinaField(col)}>
+        <p class="col-head">{col.heading}</p>
+        <ul>
+          {(col.links ?? []).filter((l) => l !== null).map((l) => (
+            <li><a href={l.href ?? '#'} class="tap">{l.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    ))}
+
+    <div class="col">
+      <p class="col-head">More</p>
+      <ul>
+        {more.map((l) => <li><a href={l.href} class="tap">{l.label}</a></li>)}
+      </ul>
+    </div>
+  </div>
+
+  <div class="container bottom">
+    <ul class="social" aria-label="Elsewhere">
+      {social.map((s) => {
+        const meta = SOCIAL[s.icon?.name ?? ''] ?? { label: s.icon?.name ?? 'Link', icon: 'globe' as IconName };
+        return (
+          <li>
+            <a
+              href={s.url ?? '#'}
+              target={ext(s.url) ? '_blank' : undefined}
+              rel={ext(s.url) ? 'noopener noreferrer' : undefined}
+              data-tina-field={tinaField(s, 'url')}
+              class="btn ghost icon"
+              aria-label={meta.label}
+              title={meta.label}
+            >
+              <Icon name={meta.icon} />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    {colophon?.label && (
+      <p class="colophon">
+        {colophon.prefix && <span data-tina-field={tinaField(colophon, 'prefix')}>{colophon.prefix}</span>}<a
+          href={colophon.url ?? '#'}
+          target={ext(colophon.url) ? '_blank' : undefined}
+          rel={ext(colophon.url) ? 'noopener noreferrer' : undefined}
+          data-tina-field={tinaField(colophon, 'label')}
+          class="link"
+        >{colophon.label}</a> and Astro, in Newcastle.
+      </p>
+    )}
+  </div>
 
   <!--
-    The painting. Two files, one per theme, and only the visible one loads:
-    a display:none image with loading=lazy is never requested.
-
-    Each was painted on a flat ground, white for day and black for night, so a
-    blend mode drops the ground and leaves the paint on the page colour.
+    The painting. One file per theme, and only the visible one loads: a
+    display:none image with loading=lazy is never requested.
   -->
-  <figure class="art" data-art data-loop>
+  <figure class="art" data-art>
     <div class="canvas">
       <img
         class="day"
         src="/art/amritsar-newcastle-day-1920.webp"
         srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 180vw"
+        sizes="(min-width: 900px) 100vw, 900px"
         width="1920"
         height="440"
         alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
@@ -125,27 +130,25 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
         class="night"
         src="/art/amritsar-newcastle-night-1920.webp"
         srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 180vw"
+        sizes="(min-width: 900px) 100vw, 900px"
         width="1920"
         height="440"
         alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
         loading="lazy"
         decoding="async"
       />
-      <span class="lamp" aria-hidden="true"></span>
-      <span class="shimmer" aria-hidden="true"></span>
     </div>
-    <figcaption class="wide">
-      <span class="place"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
-      <span class="what">One water, two homes. The Golden Temple in Amritsar, and Nobbys Lighthouse in Newcastle.</span>
-      <span class="place end">Newcastle, where I live</span>
+    <figcaption class="container caption">
+      <span class="badge"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
+      <span class="what">One water, two homes</span>
+      <span class="badge end">Newcastle, where I live <span class="dot" aria-hidden="true"></span></span>
     </figcaption>
   </figure>
 </footer>
 
 <script>
-  // The painting drifts sideways a little as the footer scrolls into view, so
-  // the two homes seem to move toward each other. Mouse or touch, same thing.
+  // On a phone the painting is wider than the screen. It starts on Amritsar
+  // and slides to Newcastle as the reader reaches the end of the page.
   function wireArt() {
     const art = document.querySelector<HTMLElement>('[data-art]');
     if (!art || art.dataset.bound) return;
@@ -155,8 +158,6 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     const tick = () => {
       raf = 0;
       const r = art.getBoundingClientRect();
-      // 0 when the top of the figure enters the screen, 1 when all of it is in
-      // view. The figure is the last thing on the page, so 1 is the page end.
       const p = Math.min(1, Math.max(0, (window.innerHeight - r.top) / r.height));
       art.style.setProperty('--p', p.toFixed(3));
     };
@@ -172,142 +173,84 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
   document.addEventListener('astro:page-load', wireArt);
 </script>
 
-
-
 <style>
-  /*
-    The footer is the last thing on every page, so on a phone it ends where the
-    home indicator begins and the bottom row sits under it. env() is 0 on every
-    device without a notch, and max() means the existing pb-16 still wins there,
-    so this only ever adds space where space is actually taken.
-  */
-  figcaption {
-    padding-bottom: max(1.5rem, calc(1rem + env(safe-area-inset-bottom)));
+  .site-footer {
+    margin-top: clamp(80px, 12vw, 140px);
+    border-top: 1px solid var(--border);
   }
+  .top {
+    display: grid;
+    gap: 32px;
+    padding-block: 48px 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .intro { grid-column: 1 / -1; display: grid; gap: 10px; justify-items: start; }
+  @media (min-width: 800px) {
+    .top { grid-template-columns: 2fr 1fr 1fr 1fr; }
+    .intro { grid-column: auto; }
+  }
+  .name { margin: 0; font-weight: 650; letter-spacing: -0.02em; }
+  .tagline { margin: 0; max-width: 34ch; font-size: 14px; color: var(--muted-foreground); }
+  .jump { margin-top: 6px; gap: 8px; }
+  .col-head { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .col ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .col a {
+    display: inline-block;
+    font-size: 14px;
+    color: var(--muted-foreground);
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+  .col a:hover { color: var(--foreground); }
 
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding-block: 8px 20px;
+  }
+  .social { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 0 -8px; padding: 0; list-style: none; }
+  .social .btn { color: var(--muted-foreground); }
+  .social .btn:hover { color: var(--foreground); }
+  .colophon { margin: 0; font-size: 13px; color: var(--muted-foreground); }
+
+  /* ── The painting ── */
   .art {
     --p: 1;
-    margin: 56px 0 0;
+    margin: 0;
     overflow: hidden;
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
   }
-
-  /*
-    On a phone the painting is wider than the screen, or both buildings would
-    be 40px tall. It starts on Amritsar and slides to Newcastle as the reader
-    reaches the end of the page. On a wide screen it only settles a few pixels.
-  */
   .canvas {
     position: relative;
     width: max(100%, 900px);
-    translate: calc(var(--p) * (100vw - 100%) * var(--slide, 0)) calc((1 - var(--p)) * 22px);
+    background: var(--background);
+    translate: calc(var(--p) * (100vw - 100%) * var(--slide, 0)) 0;
   }
-  @media (max-width: 899px) {
-    .canvas { --slide: 1; }
-  }
-
-  .canvas img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-  /* The canvas moves, which makes it a stacking context, and a blend mode
-     cannot see out of one. So the page colour is painted on the canvas itself
-     and the image blends against that. */
-  .canvas { background: var(--paper); }
-  /* The night sky is not pure black, so against the dark paper its top edge
-     showed as a step. The ground falls from paper to black behind it. */
-  :global(.dark) .canvas { background: linear-gradient(var(--paper), #000 45%); }
+  @media (max-width: 899px) { .canvas { --slide: 1; } }
+  .canvas img { display: block; width: 100%; height: auto; }
   .canvas .day { mix-blend-mode: multiply; }
   .canvas .night { display: none; mix-blend-mode: lighten; }
+  :global(.dark) .canvas { background: linear-gradient(var(--background), #000 45%); }
   :global(.dark) .canvas .day { display: none; }
   :global(.dark) .canvas .night { display: block; }
 
-  /* The lighthouse lamp. Placed in percent of the painting, per theme, because
-     the two paintings put the tower in slightly different spots. */
-  .lamp {
-    position: absolute;
-    left: 77.3%;
-    top: 19.5%;
-    width: 1.1%;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border-radius: 50%;
-    background: #fff6cf;
-    box-shadow: 0 0 14px 6px rgba(255, 221, 128, 0.75);
-    animation: lamp 4.2s ease-in-out infinite;
-  }
-  :global(.dark) .lamp {
-    left: 82.4%;
-    top: 36.6%;
-    box-shadow: 0 0 22px 10px rgba(255, 232, 160, 0.8);
-  }
-  @keyframes lamp {
-    0%, 62%, 100% { opacity: 0; scale: 0.4; }
-    74% { opacity: 1; scale: 1; }
-    86% { opacity: 0.25; scale: 0.7; }
-  }
-
-  /* A band of light that crosses the water now and then. */
-  .shimmer {
-    position: absolute;
-    inset: 52% 0 6% 0;
-    background: linear-gradient(100deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%);
-    background-size: 300% 100%;
-    mix-blend-mode: soft-light;
-    animation: shimmer 11s linear infinite;
-    pointer-events: none;
-  }
-  @keyframes shimmer {
-    from { background-position: 120% 0; }
-    to { background-position: -60% 0; }
-  }
-
-  figcaption {
+  .caption {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-    align-items: baseline;
-    gap: 6px 24px;
-    padding-top: 14px;
-    font-family: var(--font-sans);
-    font-size: 13px;
-    color: var(--ink-3);
+    align-items: center;
+    gap: 10px 16px;
+    padding-block: 16px max(20px, calc(12px + env(safe-area-inset-bottom)));
   }
-  .what {
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-size: 15px;
-    color: var(--ink-2);
-    text-align: center;
-  }
-  /* Accent, not gold. Gold is 2.3:1 on the paper and fails as text. */
-  .place .gurmukhi { color: var(--accent); margin-right: 6px; }
-  .place.end { text-align: right; }
-  @media (max-width: 759px) {
-    figcaption { grid-template-columns: 1fr 1fr; }
+  .caption .badge { justify-self: start; height: auto; min-height: 24px; padding-block: 3px; white-space: normal; }
+  .caption .badge.end { justify-self: end; }
+  .caption .gurmukhi { font-weight: 500; }
+  .what { font-size: 13px; font-weight: 500; color: var(--muted-foreground); text-align: center; }
+  @media (max-width: 700px) {
+    .caption { grid-template-columns: 1fr 1fr; }
     .what { grid-column: 1 / -1; grid-row: 1; text-align: left; }
-  }
-
-  .quiet {
-    display: inline-block;
-    font-size: 14px;
-    color: var(--ink-3);
-    text-decoration: none;
-    transition: color 0.15s ease, translate 220ms var(--ease-out);
-  }
-  .quiet:hover { color: var(--accent); translate: 0 -2px; }
-  .quiet:active { translate: 0 1px; }
-
-  .tagline {
-    font-size: 15px;
-    color: var(--ink-3);
-    margin: 0;
-  }
-
-  /* Sans and a step down: this is machine credit, not Hark's voice. */
-  .colophon {
-    font-family: var(--font-sans);
-    font-size: 13px;
-    color: var(--ink-3);
-    margin: 0;
   }
 </style>

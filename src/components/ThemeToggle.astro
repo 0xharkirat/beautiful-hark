@@ -1,74 +1,37 @@
 ---
-// Sits on the nav baseline as a word, not a floating icon button.
+import Icon from './ui/Icon.astro';
 ---
-<button data-theme-toggle class="tap" type="button" aria-label="Toggle color theme">
-  <span class="light-only">dark</span>
-  <span class="dark-only">light</span>
+<button data-theme-toggle class="btn ghost icon theme-toggle" type="button" aria-label="Toggle dark mode">
+  <Icon name="sun" class="sun" />
+  <Icon name="moon" class="moon" />
 </button>
 
 <style>
-  button {
-    /* No padding reset here — it would beat .tap's hit-area padding,
-       since a scoped element selector outranks a global class. */
-    padding-inline: 0;
-    border: 0;
-    background: none;
-    font-family: var(--font-sans);
-    font-size: 15px;
-    color: var(--ink-3);
-    cursor: pointer;
-  }
-  button:hover { color: var(--ink); }
-
-  /* The attribute is in this selector to win a specificity fight, not for
-     precision: Header.astro reaches in with `header :global(button)`, which
-     outranks a bare scoped `button` and would replace this whole shorthand
-     with its own colour-only transition. Losing it leaves the press snapping
-     back with no ease on release, which is the half of a press people
-     actually notice. */
-  button[data-theme-toggle] {
-    transition: color 0.15s ease, transform 140ms var(--ease-out);
-  }
-
-  /* Same 0.96 as the hero chip so presses read as one system, and not gated
-     behind (hover: hover) because touch has nothing else. Colour moves with
-     the scale, so the reduced-motion rule below can drop the transform and
-     still leave the tap answered. */
-  button:active {
-    color: var(--ink);
-    transform: scale(0.96);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    button:active { transform: none; }
-  }
-
-  .dark-only { display: none; }
-  :global(.dark) .light-only { display: none; }
-  :global(.dark) .dark-only { display: inline; }
+  .theme-toggle :global(.moon) { display: none; }
+  :global(.dark) .theme-toggle :global(.sun) { display: none; }
+  :global(.dark) .theme-toggle :global(.moon) { display: block; }
 </style>
 
 <script is:inline>
-  // Delegate from document so the handler survives DOM swaps from Astro's
-  // ClientRouter and Tina's visual-editor re-renders.
+  // Delegated from document, so it survives ClientRouter swaps and Tina
+  // re-rendering the header. Anything with data-theme-toggle flips the theme,
+  // including the command menu's "Toggle theme" item.
   if (!window.__themeToggleBound) {
     window.__themeToggleBound = true;
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('[data-theme-toggle]')) return;
+    window.__flipTheme = function () {
       const root = document.documentElement;
       const flip = () => {
         const isDark = root.classList.toggle('dark');
-        localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch (e) {}
       };
-      // The new theme opens as a circle from the click. See .theme-vt in
-      // global.css. Without the API, or with reduced motion, it just flips.
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!document.startViewTransition || still) return flip();
-      root.style.setProperty('--tx', e.clientX + 'px');
-      root.style.setProperty('--ty', e.clientY + 'px');
       root.classList.add('theme-vt');
       const done = () => root.classList.remove('theme-vt');
       document.startViewTransition(flip).finished.then(done, done);
+    };
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-theme-toggle]')) window.__flipTheme();
     });
   }
 </script>

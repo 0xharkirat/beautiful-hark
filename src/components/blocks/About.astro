@@ -75,7 +75,7 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
 
   {gallery.length > 0 && (
     <div class="gallery-wrap">
-      <h2 class="g-title">A few more</h2>
+      <h2 class="g-title">More photos</h2>
       <div data-tina-field={tinaField(data, 'gallery')} class="gallery">
         {gallery.map((g, i) => (
           <figure style={`--t:${[-3, 2, -1.5, 3][i % 4]}deg`}>

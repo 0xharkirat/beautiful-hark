@@ -4,7 +4,7 @@ import { listPosts } from '../../lib/data';
 
 const posts = await listPosts();
 
-// listPosts() is already newest-first, so the groups come out in order.
+// listPosts() is newest first, so the groups come out in order.
 const byYear = new Map<string, typeof posts>();
 for (const p of posts) {
   const year = p.date ? String(new Date(p.date).getFullYear()) : 'Undated';
@@ -14,54 +14,40 @@ for (const p of posts) {
 }
 
 const shortDate = (d?: string | null) =>
-  d
-    ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: '2-digit' })
-    : '';
+  d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
 ---
 
-<Base title="Writing" description="Essays, engineering notes, and small dispatches.">
+<Base title="Writing" description="Posts by Hark Singh on engineering, AI, Azure, and life.">
   <div class="column">
-    <h1>Writing</h1>
+    <header class="page-head" data-enter>
+      <h1>Writing</h1>
+      <p>Engineering notes, AI, Azure, and the odd thing about life. {posts.length} posts.</p>
+    </header>
 
-    <div class="mt-10 flex flex-col gap-10">
-      {[...byYear.entries()].map(([year, group]) => (
-        <section>
-          <h2 class="year">{year}</h2>
-          <ul class="mt-4 flex flex-col gap-5">
-            {group.map((p) => (
-              <li>
-                <a href={`/posts/${p._sys.filename}`} class="entry">
-                  <span class="serif title">{p.title}</span>
-                  <span class="meta">{shortDate(p.date)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+    {[...byYear.entries()].map(([year, group]) => (
+      <section class="year" aria-label={year}>
+        <h2>{year}</h2>
+        <ul class="rows">
+          {group.map((p) => (
+            <li>
+              <a href={`/posts/${p._sys.filename}`} class="row">
+                <span class="title">{p.title}</span>
+                <span class="meta">{shortDate(p.date)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
   </div>
 </Base>
 
 <style>
-  .year {
-    font-size: 17px;
-    color: var(--ink-2);
+  .year + .year { margin-top: 40px; }
+  .year h2 {
+    margin-bottom: 6px;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
-
-  .entry {
-    display: grid;
-    gap: 2px;
-    text-decoration: none;
-  }
-  .entry .title {
-    font-size: 18px;
-    line-height: 1.35;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
-  }
-  .entry:hover .title { text-decoration-color: var(--accent); }
 </style>

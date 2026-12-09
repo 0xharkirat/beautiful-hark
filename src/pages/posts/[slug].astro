@@ -5,6 +5,7 @@ import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PostBody from '../../components/islands/PostBody.astro';
 import { getPost, listPosts } from '../../lib/data';
 import { islands } from '../../lib/islands';
+import { postLd } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const posts = await listPosts();
@@ -46,6 +47,17 @@ const description = excerpt
   title={data.title ?? 'Post'}
   description={description}
   image={(data as any).heroImg ?? undefined}
+  type="article"
+  published={data.date}
+  jsonLd={[
+    postLd(Astro.site ?? new URL(Astro.url.origin), {
+      slug,
+      title: data.title ?? 'Post',
+      description,
+      date: data.date,
+      image: (data as any).heroImg,
+    }),
+  ]}
 >
   <TinaIsland
     name="post"
@@ -57,19 +69,18 @@ const description = excerpt
   </TinaIsland>
 
   {(prev || next) && (
-    <nav class="column mt-16" aria-label="More writing">
-      <hr class="rule" />
-      <div class="mt-6 flex flex-col gap-4">
-        {next && (
-          <a href={`/posts/${next.slug}`} class="adjacent">
-            <span class="meta">next</span>
-            <span class="serif">{next.title}</span>
+    <nav class="column" aria-label="More writing">
+      <div class="adjacent">
+        {prev && (
+          <a href={`/posts/${prev.slug}`} class="adj prev">
+            <span class="meta">Older</span>
+            <span class="t">{prev.title}</span>
           </a>
         )}
-        {prev && (
-          <a href={`/posts/${prev.slug}`} class="adjacent">
-            <span class="meta">previous</span>
-            <span class="serif">{prev.title}</span>
+        {next && (
+          <a href={`/posts/${next.slug}`} class="adj next">
+            <span class="meta">Newer</span>
+            <span class="t">{next.title}</span>
           </a>
         )}
       </div>
@@ -81,17 +92,29 @@ const description = excerpt
 <style>
   .adjacent {
     display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 64px;
+  }
+  .adj {
+    display: grid;
+    align-content: start;
     gap: 2px;
+    padding: 12px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
     text-decoration: none;
+    transition: box-shadow var(--time-2) ease, scale var(--time-press) var(--ease-out);
   }
-  .adjacent .serif {
-    font-size: 17px;
-    line-height: 1.35;
-    transition: text-decoration-color 0.15s ease;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
+  .adj.next { grid-column: 2; text-align: right; }
+  .adj .t { font-weight: 500; line-height: 1.4; }
+  .adj:active { scale: 0.98; }
+  @media (hover: hover) and (pointer: fine) {
+    .adj:hover { box-shadow: var(--shadow-md); }
   }
-  .adjacent:hover .serif { text-decoration-color: var(--accent); }
+  @media (max-width: 519px) {
+    .adjacent { grid-template-columns: 1fr; }
+    .adj.next { grid-column: auto; text-align: left; }
+  }
 </style>

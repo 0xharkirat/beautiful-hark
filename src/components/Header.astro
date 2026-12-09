@@ -15,37 +15,13 @@ const header = config?.header ?? null;
 const nav = (header?.nav ?? []).filter((n) => n !== null);
 const path = Astro.url.pathname;
 
-/*
-  A nav item may now point off-site, so each one is decided rather than assumed.
-
-  An external link can never be the current page, so it gets neither is-active
-  nor aria-current. Both would be a lie to a screen reader, which reads
-  aria-current="page" as "you are here".
-
-  Same isExternal the body text and the footer use. Deciding it a fourth time in
-  a fourth file is how the footer and the rich-text renderer ended up disagreeing
-  about target="_blank" in the first place.
-*/
 const external = (href: string | null | undefined) => isExternal(href, Astro.site);
 
-/*
-  Resolved through URL, not string-compared, so this agrees with the sync script
-  at the bottom of this file.
-
-  Those two had drifted: the script was taught to resolve absolute hrefs and this
-  was not, so a same-origin absolute URL got no aria-current from the server and
-  then got one from the script on the next navigation. Nothing in the nav is
-  written that way today, which is exactly why it would have sat here unnoticed.
-
-  Trailing slashes vary by host and by dev vs build, so '/about/' has to count as
-  '/about'. Home is compared exactly, or it would match every path.
-*/
+/** Same rule as the sync script below, so server and client agree. */
 const isActive = (href: string) => {
   if (!href || external(href)) return false;
   let h: string;
   try {
-    // A base is required for relative hrefs; the origin is discarded either way
-    // because external ones already returned above.
     h = new URL(href, 'http://h').pathname.replace(/\/+$/, '') || '/';
   } catch {
     return false;
@@ -53,28 +29,27 @@ const isActive = (href: string) => {
   const p = path.replace(/\/+$/, '') || '/';
   return h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
 };
+
 ---
 
-<!-- Persist across swaps so the nav does not flash on every navigation. The
-     directive has to sit on the element: putting it on <Header> in Base.astro
-     emitted no marker at all. -->
-<header class="column pt-10 pb-8" transition:persist>
-  <a href="/" class="wordmark" aria-label="Home">
-    <HarkLogo trackEyes={true} className="size-8" />
-    <span class="serif">{header?.name ?? 'Tales of Hark'}</span>
-  </a>
+<header class="site-header" transition:persist>
+  <div class="bar">
+    <a href="/" class="wordmark" aria-label="Tales of Hark, home">
+      <HarkLogo trackEyes={true} className="size-7" />
+      <span class="name serif" data-perch>{header?.name ?? 'Tales of Hark'}</span>
+    </a>
 
-  <div class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-    <nav aria-label="Primary" class="contents">
+    <nav aria-label="Primary" class="desk">
       {nav.map((item) => {
         const href = item.href ?? '#';
         const off = external(href);
+        const on = !off && isActive(href);
         return (
           <a
             href={href}
             data-tina-field={tinaField(item, 'label')}
-            class:list={['nav', 'tap', { 'is-active': !off && isActive(href) }]}
-            aria-current={!off && isActive(href) ? 'page' : undefined}
+            class:list={['nav', { 'is-active': on }]}
+            aria-current={on ? 'page' : undefined}
             target={off ? '_blank' : undefined}
             rel={off ? 'noopener noreferrer' : undefined}
           >
@@ -83,137 +58,208 @@ const isActive = (href: string) => {
         );
       })}
     </nav>
-    <ThemeToggle />
+
+    <div class="tools">
+      <ThemeToggle />
+      <button type="button" class="menu-btn" data-sheet-open="menu-sheet" aria-haspopup="dialog" aria-controls="menu-sheet">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5h11M2.5 10.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+        <span>Menu</span>
+      </button>
+    </div>
   </div>
+
+  <dialog class="sheet" id="menu-sheet" data-sheet aria-label="Menu">
+    <div class="sheet-grip" data-sheet-grip><span class="sheet-handle"></span></div>
+    <nav aria-label="Menu" class="sheet-nav">
+      {nav.map((item, i) => {
+        const href = item.href ?? '#';
+        const off = external(href);
+        const on = !off && isActive(href);
+        return (
+          <a
+            href={href}
+            class:list={['nav', 'sheet-link', { 'is-active': on }]}
+            aria-current={on ? 'page' : undefined}
+            target={off ? '_blank' : undefined}
+            rel={off ? 'noopener noreferrer' : undefined}
+            style={`--i:${i}`}
+            data-sheet-close
+          >
+            <span>{item.label}{off && <ExternalMark />}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+        );
+      })}
+      <a href="/tea" class="nav sheet-link" style={`--i:${nav.length}`} data-sheet-close>
+        <span>Tea with me</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </a>
+    </nav>
+  </dialog>
 </header>
 
 <script is:inline>
   /*
-    Recompute which tab is current after every client-side navigation.
-
-    transition:persist above carries this header across swaps as the same DOM
-    node, which is what stops it flashing - but it also means the is-active
-    class baked in at build time is the one for whatever page the reader first
-    landed on, and it never changes again. Going Home -> /hawky left Home lit;
-    going About -> /hawky left About lit. A fresh load of /hawky was always
-    correct, which is why this hid: it only shows up when you click.
-
-    Reads each link's own href and applies the same rule as the server, so the
-    two cannot drift apart into different answers.
+    The header persists across navigations as the same DOM node, so the
+    current-page marks baked in at build time would go stale. Recompute them
+    after each swap, with the same rule the server used.
   */
   (() => {
     const sync = () => {
       const p = location.pathname.replace(/\/+$/, '') || '/';
-      for (const a of document.querySelectorAll('header a.nav')) {
-        /*
-          Resolve through URL rather than string-matching the raw href.
-
-          A nav item can now be an absolute URL. An off-site one must never light
-          up, and a same-origin absolute URL must still light up on its own page.
-          Comparing the raw attribute got the second case wrong: the server
-          marked it current and this loop unmarked it on the next navigation,
-          because "https://harksingh.com/about" never startsWith "/about".
-        */
-        const raw = a.getAttribute('href') || '';
+      for (const a of document.querySelectorAll('.site-header a.nav')) {
         let u;
-        try { u = new URL(raw, location.origin); } catch { continue; }
-        if (u.origin !== location.origin) {
-          a.classList.remove('is-active');
-          a.removeAttribute('aria-current');
-          continue;
-        }
+        try { u = new URL(a.getAttribute('href') || '', location.origin); } catch { continue; }
         const h = u.pathname.replace(/\/+$/, '') || '/';
-        const on = h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
+        const on = u.origin === location.origin && (h === '/' ? p === '/' : p === h || p.startsWith(h + '/'));
         a.classList.toggle('is-active', on);
         if (on) a.setAttribute('aria-current', 'page');
         else a.removeAttribute('aria-current');
       }
     };
-    // page-load fires on first load and after every view transition.
     document.addEventListener('astro:page-load', sync);
     sync();
   })();
 </script>
 
 <style>
+  .site-header {
+    width: 100%;
+    max-width: var(--frame);
+    margin-inline: auto;
+    padding: 20px var(--gutter) 0;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+  }
+
   .wordmark {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
+    margin-right: auto;
+    padding: 4px 8px 4px 4px;
+    margin-left: -4px;
+    border-radius: 999px;
     text-decoration: none;
+    transition: background-color var(--time-1) ease;
   }
-  .wordmark span {
-    font-size: 22px;
+  .wordmark .name {
+    white-space: nowrap;
+    font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
   }
-
-  .nav {
-    font-size: 15px;
-    color: var(--ink-3);
-    text-decoration: none;
-    transition: color 0.15s ease;
+  /* The face tips its head when you point at it, and dips when pressed. */
+  .wordmark :global(.hark-logo) {
+    box-shadow: var(--ring);
+    transition: rotate 400ms var(--ease-out), scale var(--time-press) var(--ease-out);
   }
-  .nav:hover { color: var(--accent); }
-  .nav.is-active {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
+  @media (hover: hover) and (pointer: fine) {
+    .wordmark:hover :global(.hark-logo) { rotate: -8deg; }
   }
-
-  /* The toggle is furniture, so it keeps a nav link's weight and baseline. */
-  header :global(button) {
-    color: var(--ink-3);
-    transition: color 0.15s ease;
-  }
-  header :global(button:hover) { color: var(--accent); }
+  .wordmark:active :global(.hark-logo) { scale: 0.92; }
 
   /*
-    The toggle flows with the links instead of being positioned against them.
-
-    It has now been wrong in both directions. A fixed 24px margin pushed it off
-    the right of a phone screen entirely, 115px past the viewport, and with
-    overflow-x: clip on html that was unreachable rather than merely ugly. An
-    auto margin fixed the reachability and stranded it instead: the nav wrapped
-    to two lines, the toggle landed alone on a third, and the auto margin threw
-    it to the far right of that line.
-
-    Both failures come from the same cause. The toggle was a sibling of the
-    whole nav block, so it could only ever be positioned relative to all of the
-    links at once, never placed among them.
-
-    `display: contents` on the nav dissolves that box, so the links become items
-    of the same row the toggle is in and it simply wraps as the seventh thing in
-    the line. No margin needed, and nothing to re-guess when a link is added.
-    The nav element stays for the landmark; only its box is gone.
+    Desktop nav. A grey pill fades in under a hovered link; the current page
+    keeps it. The pill is a pseudo-element that scales from 0.94 so it feels
+    like it settles into place rather than switching on.
   */
-  header nav.contents {
-    display: contents;
+  .desk {
+    display: none;
+    align-items: center;
+    gap: 0;
+    margin-right: -4px;
+  }
+  .nav {
+    position: relative;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: var(--text-sm);
+    color: var(--ink-3);
+    text-decoration: none;
+    transition: color var(--time-1) ease;
+    isolation: isolate;
+  }
+  .desk .nav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--sunken);
+    opacity: 0;
+    scale: 0.94;
+    transition: opacity var(--time-1) ease, scale var(--time-2) var(--ease-out);
+  }
+  .desk .nav:hover { color: var(--ink); }
+  .desk .nav:hover::before { opacity: 1; scale: 1; }
+  .desk .nav.is-active { color: var(--ink); }
+  .desk .nav.is-active::before { opacity: 1; scale: 1; background: var(--sunken-2); }
+  .desk .nav:active::before { scale: 0.96; }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
-  header :global([data-theme-toggle]) {
-    /*
-      Right edge of the column, at every width.
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: scale var(--time-press) var(--ease-out);
+  }
+  .menu-btn:active { scale: 0.96; }
 
-      This only works because of display: contents above, and the two have to
-      stay together. The toggle used to be a sibling of the whole nav block, so
-      the nav consumed entire lines and the toggle was pushed onto one of its
-      own, where an auto margin threw it into a corner by itself. As a sibling
-      of the individual links it lands on a line that already has links on it,
-      and the auto margin pushes it to the right of that line.
+  @media (min-width: 760px) {
+    .desk { display: flex; }
+    .menu-btn { display: none; }
+  }
 
-      Remove display: contents and this margin strands the toggle again. Remove
-      this margin and the toggle sits at nav-link spacing and stops reading as a
-      separate control.
-
-      Swept 320 to 1440 across 13 widths: never alone on its line, never
-      off-screen, always at the column edge.
-
-      -10px rather than 0 to the edge is .tap's negative margin, which widens the
-      hit area without moving the glyph. It is what puts the word itself on the
-      column edge instead of its padding box.
-    */
-    margin-inline-start: auto !important;
+  /* The menu sheet: big rows, staggered in as the sheet rises. */
+  .sheet-nav {
+    display: grid;
+    padding: 4px 12px 8px;
+  }
+  .sheet-link {
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: var(--text-lg);
+    font-weight: 500;
+    color: var(--ink);
+    transition: background-color var(--time-1) ease, scale var(--time-press) var(--ease-out);
+  }
+  .sheet-link svg { color: var(--ink-3); }
+  .sheet-link:active { background: var(--sunken); scale: 0.98; }
+  .sheet-link.is-active { background: var(--sunken); }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] .sheet-link {
+      animation: menu-in 500ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 30ms + 80ms);
+    }
+  }
+  @keyframes menu-in {
+    from { opacity: 0; translate: 0 12px; }
   }
 </style>

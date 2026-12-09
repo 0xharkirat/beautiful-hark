@@ -19,14 +19,14 @@ const cta = data?.cta ?? 'Say hi. I always reply.';
 ---
 <header class="bar">
   <div class="bar-in">
-    <p class="who">{name}</p>
+    <h1 class="who">{name}</h1>
     <button class="round" type="button" data-share aria-label="Copy the link to this page">
       <Icon name="share" size={19} />
     </button>
   </div>
 </header>
 
-<main>
+<main id="profile">
   <Feed
     feed={(data?.feed ?? []).filter(present)}
     chips={(data?.chips ?? []).filter(present)}

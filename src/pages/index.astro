@@ -7,6 +7,7 @@ import { journey, wall } from '../lib/home';
 import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
 import TablaReel from '../components/TablaReel.astro';
+import PoemTitle from '../components/PoemTitle.astro';
 import { islands } from '../lib/islands';
 
 const home = await getPage('home');
@@ -78,7 +79,7 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
           <p>
             At SSW I work on
             <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>, in C#, .NET and
-            Azure, with Playwright for tests and Flutter for mobile.
+            Azure, with Playwright for tests and Flutter for mobile. I also do developer relations for TinaCMS.
           </p>
           <a class="cta" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">
             Projects on GitHub <span class="arrow" aria-hidden="true">&nearr;</span>
@@ -91,7 +92,7 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
         <Photo class="shot" name="slashnew-camera" sizes="(min-width: 900px) 420px, 92vw" />
         <div class="card-body">
           <h3>Videos</h3>
-          <p>With the SSW TV team, and developer relations for TinaCMS.</p>
+          <p>I make videos with the SSW TV team.</p>
           <a class="cta" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">
             Watch on YouTube <span class="arrow" aria-hidden="true">&nearr;</span>
           </a>
@@ -103,7 +104,7 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
         <div class="card-body">
           <p class="verse gurmukhi" lang="pa">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
           <h3>Words</h3>
-          <p>Posts on engineering, AI and life. Poems in Punjabi, Hindi and English.</p>
+          <p>Posts on engineering, AI and life. Poems in Punjabi and English.</p>
           <a class="cta" href="/poems">Read the poems <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
       </article>
@@ -165,7 +166,7 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
             return (
               <li>
                 <a href={`/poems/${p._sys.filename}`} class="row">
-                  <span class:list={['title', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>{p.title}</span>
+                  <span class:list={['title', { pa }]}><PoemTitle title={p.title} pa={pa} stack /></span>
                   <span class="meta">{p.language}</span>
                 </a>
               </li>
@@ -204,9 +205,9 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
 </Base>
 
 <style>
-  .gap { height: clamp(88px, 12vw, 160px); }
-  section + section { margin-top: clamp(96px, 12vw, 168px); }
-  .journey { margin-top: clamp(96px, 12vw, 168px); }
+  .gap { height: clamp(24px, 3vw, 40px); }
+  section + section { margin-top: clamp(80px, 9vw, 128px); }
+  .journey { margin-top: clamp(80px, 9vw, 128px); }
 
   .head { display: grid; gap: 8px; margin-bottom: clamp(28px, 4vw, 44px); }
   .head p { margin: 0; font-size: var(--type-3); color: var(--ink-3); max-width: 32em; }
@@ -338,15 +339,21 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
 
   /* ── The wall ── */
 
+  /* Flex, not grid, so a short last row sits in the middle, not hard left. */
   .wall {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(46%, 210px), 1fr));
-    gap: clamp(18px, 3vw, 34px) clamp(14px, 2.4vw, 28px);
+    --cols: 2;
+    --gx: clamp(14px, 2.4vw, 28px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(18px, 3vw, 34px) var(--gx);
     margin: 0;
     padding: 8px 0 0;
     list-style: none;
   }
-  .wall li { position: relative; rotate: var(--t); transition: rotate 600ms var(--spring), scale 600ms var(--spring); }
+  @media (min-width: 700px) { .wall { --cols: 3; } }
+  @media (min-width: 1000px) { .wall { --cols: 5; } }
+  .wall li { flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gx)) / var(--cols)); position: relative; rotate: var(--t); transition: rotate 600ms var(--spring), scale 600ms var(--spring); }
   .wall li:nth-child(3n + 2) { translate: 0 14px; }
   .wall li:hover { rotate: 0deg; scale: 1.05; z-index: 3; }
   .polaroid {
@@ -404,8 +411,8 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
   .list .section-head { margin-bottom: 6px; }
   .list .section-head h2 { font-size: 24px; }
   .list .row { margin-inline: -12px; padding-inline: 12px; }
-  .list .row .title.gurmukhi { font-size: 19px; font-weight: 500; }
-  .list .row .title.serif { font-weight: 400; }
+  .list .row .title.pa { font-size: 19px; font-weight: 500; }
+  .list .row .title :global(.serif) { font-weight: 400; }
 
   /* ── Tea ── */
 

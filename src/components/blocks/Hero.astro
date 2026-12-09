@@ -24,19 +24,13 @@ const tilts = [-3, 4, -6, 2, -1];
 
 <section class="wide hero">
   <div class="intro">
-    <h1>
-      <span class="hi">Hi, I'm <span class="name" data-tina-field={tinaField(data, 'headline')}>{data.headline ?? 'Hark Singh'}</span><span class="face" aria-hidden="true"><Photo name="hark-smile" sizes="80px" eager alt="" /></span>.</span>
-      <span class="rest">I write software, play tabla, and the tea is on me.</span>
-    </h1>
+    <p class="kicker"><span class="dot" aria-hidden="true"></span>Newcastle, Australia <span class="gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</span></p>
+    <h1>Hi, I'm <span class="name" data-tina-field={tinaField(data, 'headline')}>{data.headline ?? 'Hark Singh'}</span>.</h1>
 
+    <p class="lede">I write software at SSW, play tabla at the Gurdwara on weekends, and drink tea all day.</p>
     {data.tagline && (
-      <p class="tagline whitespace-pre-line" data-tina-field={tinaField(data, 'tagline')}>{data.tagline}</p>
+      <p class="tagline" data-tina-field={tinaField(data, 'tagline')}>{data.tagline.trim()}</p>
     )}
-
-    <p class="where">
-      <span class="dot" aria-hidden="true"></span>
-      Software engineer at SSW, Newcastle, Australia. <span class="gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</span>
-    </p>
 
     <div class="actions">
       <a class="btn" href="/about">Read my story <span class="arrow" aria-hidden="true">&rarr;</span></a>
@@ -188,64 +182,48 @@ const tilts = [-3, 4, -6, 2, -1];
     display: grid;
     gap: clamp(40px, 6vw, 72px);
     align-items: center;
-    padding-top: clamp(32px, 7vw, 88px);
+    padding-top: clamp(28px, 4.5vw, 56px);
   }
   @media (min-width: 960px) {
     .hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
   }
 
-  h1 {
-    font-size: clamp(40px, 5.4vw, 68px);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1;
-    text-wrap: balance;
-  }
-  .hi { display: block; }
-  .rest { display: block; margin-top: 0.12em; color: var(--ink-3); }
-  .name { white-space: nowrap; }
-
-  /* A photo set inline in the headline, at the height of the capitals. */
-  .face {
-    display: inline-block;
-    width: 1.5em;
-    height: 0.86em;
-    margin-inline: 0.12em 0.02em;
-    vertical-align: -0.04em;
-    border-radius: var(--r-pill);
-    overflow: hidden;
-    box-shadow: 0 0 0 2px var(--raised), var(--shadow-2);
-    rotate: -4deg;
-    transition: rotate 500ms var(--spring), scale 500ms var(--spring);
-  }
-  .face:hover { rotate: 6deg; scale: 1.08; }
-  .face :global(img) {
-    --pic-r: 999px;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 16%;
-  }
-
-  .tagline {
-    margin: 28px 0 0;
-    max-width: 30em;
-    font-family: var(--font-serif);
-    font-size: clamp(18px, 1.8vw, 21px);
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-  .where {
+  .kicker {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 10px;
-    margin: 18px 0 0;
+    margin: 0 0 20px;
     font-size: var(--type-2);
+    font-weight: 500;
     color: var(--ink-3);
   }
-  .where .gurmukhi { color: var(--accent); font-weight: 500; }
+  .kicker .gurmukhi { color: var(--accent); font-weight: 500; font-size: 1.05em; }
+  h1 {
+    font-size: clamp(44px, 6.4vw, 84px);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .name { white-space: nowrap; }
+
+  .lede {
+    margin: 24px 0 0;
+    max-width: 24em;
+    font-size: clamp(19px, 1.9vw, 23px);
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .tagline {
+    margin: 10px 0 0;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(17px, 1.6vw, 19px);
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
   /* A tiny kesri lamp, lit, with a soft halo. Not a status light. */
   .dot {
     width: 8px;

@@ -12,47 +12,43 @@ const sections = (data.sections ?? []).filter((s) => s !== null);
 const gallery = (data.gallery ?? []).filter((g) => g !== null);
 ---
 
-<section class="wide about">
-  {data.title && <h1 class="display" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+<section class="column about">
+  <header class="head" data-enter>
+    {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
 
-  {data.subtitle && (
-    <div data-tina-field={tinaField(data, 'subtitle')} class="subtitle mt-3">
-      <TinaMarkdown content={data.subtitle} components={richTextComponents} />
-    </div>
+    {data.subtitle && (
+      <div data-tina-field={tinaField(data, 'subtitle')} class="subtitle">
+        <TinaMarkdown content={data.subtitle} components={richTextComponents} />
+      </div>
+    )}
+
+    {data.profileImage && (
+      <figure class="portrait" data-tina-field={tinaField(data, 'profileImage')}>
+        <Image src={data.profileImage} alt={data.imageCaption ?? ''} width={1280} height={854} format="webp" quality={82} />
+        {data.imageCaption && (
+          <figcaption data-tina-field={tinaField(data, 'imageCaption')} class="meta">{data.imageCaption}</figcaption>
+        )}
+      </figure>
+    )}
+
+    {data.summary && (
+      <div data-tina-field={tinaField(data, 'summary')} class="prose summary">
+        <TinaMarkdown content={data.summary} components={richTextComponents} />
+      </div>
+    )}
+  </header>
+
+  {sections.length > 2 && (
+    <nav class="toc" aria-label="On this page">
+      {sections.map((s, i) => s.title && <a href={`#part-${i + 1}`}>{s.title}</a>)}
+    </nav>
   )}
 
-  {data.profileImage && (
-    <figure class="portrait" data-tina-field={tinaField(data, 'profileImage')}>
-      <Image
-        src={data.profileImage}
-        alt={data.imageCaption ?? ''}
-        width={1280}
-        height={854}
-        format="webp"
-        quality={82}
-      />
-      {data.imageCaption && (
-        <figcaption
-          data-tina-field={tinaField(data, 'imageCaption')}
-          class="meta mt-2"
-        >
-          {data.imageCaption}
-        </figcaption>
-      )}
-    </figure>
-  )}
-
-  {data.summary && (
-    <div data-tina-field={tinaField(data, 'summary')} class="prose mt-8">
-      <TinaMarkdown content={data.summary} components={richTextComponents} />
-    </div>
-  )}
-
-  {sections.map((section) => (
-    <section class="part" data-reveal data-tina-field={tinaField(section)}>
+  {sections.map((section, i) => (
+    <section class="part" id={`part-${i + 1}`} data-tina-field={tinaField(section)}>
       {section.title && <h2>{section.title}</h2>}
       {section.content && (
-        <div class="prose mt-3">
+        <div class="prose">
           <TinaMarkdown content={section.content} components={richTextComponents} />
         </div>
       )}
@@ -60,20 +56,11 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
   ))}
 
   {gallery.length > 0 && (
-    <div data-tina-field={tinaField(data, 'gallery')} class="gallery mt-12">
+    <div data-tina-field={tinaField(data, 'gallery')} class="gallery">
       {gallery.map((g) => (
         <figure>
-          {g.url && (
-            <Image
-              src={g.url}
-              alt={g.alt ?? ''}
-              width={800}
-              height={600}
-              format="webp"
-              quality={80}
-            />
-          )}
-          {g.caption && <figcaption class="meta mt-2">{g.caption}</figcaption>}
+          {g.url && <Image src={g.url} alt={g.alt ?? ''} width={800} height={600} format="webp" quality={80} />}
+          {g.caption && <figcaption class="meta">{g.caption}</figcaption>}
         </figure>
       ))}
     </div>
@@ -81,87 +68,76 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
 </section>
 
 <style>
+  .about { padding-top: 56px; }
+
   .subtitle {
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.6;
-    font-style: italic;
-    color: var(--ink-2);
+    margin-top: 6px;
+    font-size: var(--text-md);
+    color: var(--ink-3);
   }
+  .subtitle :global(p) { margin: 0; }
+  .subtitle :global(a) { color: var(--ink-2); text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+  .subtitle :global(strong) { font-weight: 500; }
 
-  /*
-    About leaves the reading column. The title is large, the portrait is a
-    tipped print, and from 900px each section puts its heading in a left rail
-    that stays in view while its text scrolls past.
-  */
-  .about > :global(.prose),
-  .subtitle { max-width: var(--measure); }
-
-  .part { margin-top: 56px; }
-  .part h2 {
-    font-size: clamp(26px, 3vw, 36px);
-    font-weight: 500;
-    letter-spacing: -0.02em;
-  }
-  .part h2::before {
-    content: '';
-    display: block;
-    width: 36px;
-    height: 4px;
-    margin-bottom: 14px;
-    border-radius: 2px;
-    background: var(--gold);
-    transform-origin: 0 50%;
-    scale: 0 1;
-    transition: scale 700ms var(--ease-out) 250ms;
-  }
-  .part:global(.in) h2::before { scale: 1 1; }
-  .part :global(.prose) { max-width: var(--measure); }
-
-  @media (min-width: 900px) {
-    .part {
-      display: grid;
-      grid-template-columns: 280px minmax(0, 1fr);
-      gap: 0 56px;
-      margin-top: 88px;
-    }
-    .part h2 { position: sticky; top: 28px; align-self: start; }
-    .part :global(.prose) { margin-top: 0; }
-  }
-
-  .portrait {
-    margin: 40px 0 0;
-    max-width: 760px;
-    padding: 8px 8px 12px;
-    background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--rule), 0 24px 40px -28px rgba(0, 0, 0, 0.45);
-    rotate: -1.2deg;
-    transition: rotate 600ms var(--ease-out);
-  }
-  .portrait:hover { rotate: 0deg; }
+  .portrait { margin: 28px 0 0; }
   .portrait :global(img) {
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 4px;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--ring);
+  }
+  .portrait figcaption { margin-top: 8px; }
+
+  .summary { margin-top: 28px; color: var(--ink); }
+
+  /*
+    A row of the section names, so the long page can be skimmed and jumped.
+    Pills, because they are controls.
+  */
+  .toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 28px;
+  }
+  .toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--sunken);
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: background-color var(--time-1) ease, color var(--time-1) ease, scale var(--time-press) var(--ease-out);
+  }
+  .toc a:hover { background: var(--sunken-2); color: var(--ink); }
+  .toc a:active { scale: 0.96; }
+
+  .part {
+    margin-top: 48px;
+    scroll-margin-top: 24px;
+  }
+  .part h2 {
+    font-size: var(--text-lg);
+    margin-bottom: 8px;
   }
 
   .gallery {
     display: grid;
-    gap: 16px;
+    gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 48px;
   }
-  .gallery figure { margin: 0; transition: rotate 500ms var(--ease-out), scale 500ms var(--ease-out); }
-  .gallery figure:nth-child(odd) { rotate: -1deg; }
-  .gallery figure:nth-child(even) { rotate: 1deg; }
-  .gallery figure:hover { rotate: 0deg; scale: 1.02; }
+  .gallery figure { margin: 0; }
   .gallery :global(img) {
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
-
   @media (max-width: 520px) {
     .gallery { grid-template-columns: 1fr; }
   }

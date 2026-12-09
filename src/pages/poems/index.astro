@@ -1,21 +1,17 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Photo from '../../components/Photo.astro';
 import { listPoems } from '../../lib/data';
 
 const poems = await listPoems();
 const shortDate = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long' }) : '';
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short' }) : '';
 ---
 
-<Base
-  title="Poems"
-  description="Small poems, mostly written in the morning. Some in English, some in Gurmukhi."
->
-  <div class="wide">
-    <header class="masthead">
-      <h1 class="display">Poems</h1>
-      <Photo name="hark-listen" sizes="260px" eager />
+<Base title="Poems" description="Poems by Hark Singh, in Punjabi, Hindi and English.">
+  <div class="column">
+    <header class="page-head" data-enter>
+      <h1>Poems</h1>
+      <p>Short poems in Punjabi, Hindi and English. Some come with a translation line by line.</p>
     </header>
 
     <ul class="rows poems">
@@ -24,10 +20,8 @@ const shortDate = (d?: string | null) =>
         return (
           <li>
             <a href={`/poems/${p._sys.filename}`} class="row">
-              <span class:list={['title', pa ? 'gurmukhi' : 'serif']}>
-                {p.title}
-              </span>
-              <span class="meta">{shortDate(p.date)}</span>
+              <span class:list={['title', { gurmukhi: pa }]} lang={pa ? 'pa' : undefined}>{p.title}</span>
+              <span class="meta">{[p.language, shortDate(p.date)].filter(Boolean).join(' · ')}</span>
             </a>
           </li>
         );
@@ -37,16 +31,5 @@ const shortDate = (d?: string | null) =>
 </Base>
 
 <style>
-  .poems { margin-top: clamp(32px, 5vw, 64px); }
-  /* Two columns from 900px. The top rule moves to each row, or the second
-     column would start without one. */
-  @media (min-width: 900px) {
-    .poems {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 56px;
-      border-top: 0;
-    }
-    .poems :global(.row) { border-top: 1px solid var(--rule); border-bottom: 0; }
-  }
+  .poems :global(.gurmukhi) { font-size: var(--text-lg); }
 </style>

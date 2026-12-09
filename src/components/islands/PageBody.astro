@@ -17,18 +17,20 @@ const { data } = Astro.props;
 // would give those two pages a second one.
 const blocks = (data as any)?.blocks ?? null;
 const hasBlocks = Array.isArray(blocks) && blocks.length > 0;
-const body = (data as any)?.body ?? null;
+const rawBody = (data as any)?.body ?? null;
+// An empty rich-text body is an object with no children; treat it as none.
+const body = rawBody && (!Array.isArray(rawBody.children) || rawBody.children.length > 0) ? rawBody : null;
 ---
 {data && (
 	<>
 		{hasBlocks && <Blocks data={data} />}
 
 		{body && (
-			<article class="column">
+			<article class="column page-article">
 				{!hasBlocks && data.title && (
 					<h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
 				)}
-				<div data-tina-field={tinaField(data, 'body')} class="prose mt-6">
+				<div data-tina-field={tinaField(data, 'body')} class="prose page-prose">
 					<TinaMarkdown content={body} components={richTextComponents} />
 				</div>
 			</article>
@@ -41,3 +43,8 @@ const body = (data as any)?.body ?? null;
   reaching into the rich text, which worked but put image concerns in the page
   wrapper. MarkdownImage.astro renders images now and owns it.
 -->
+
+<style>
+  .page-article { padding-top: 56px; }
+  .page-prose { margin-top: 20px; }
+</style>

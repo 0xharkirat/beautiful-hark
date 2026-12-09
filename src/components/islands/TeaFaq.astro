@@ -39,8 +39,8 @@ const { data } = Astro.props;
   /* Sized down from the page's h2 so it reads as a footnote heading rather
      than a second title competing with "Tea" at the top. */
   .heading {
-    font-size: 17px;
-    color: var(--ink-2);
+    font-size: var(--text-md);
+    color: var(--ink);
   }
 
   /*
@@ -50,8 +50,7 @@ const { data } = Astro.props;
     overridden straight back. One font-family is the smaller lie.
   */
   .faq {
-    font-family: var(--font-serif);
-    font-size: 17px;
+    font-size: var(--text-md);
     line-height: 1.6;
     color: var(--ink-2);
   }

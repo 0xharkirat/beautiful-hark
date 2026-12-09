@@ -38,7 +38,7 @@ const teas = (data?.teas ?? []).flatMap((t) =>
 );
 ---
 
-<section class="column pt-10">
+<section class="column tea-page">
   {data?.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
 
   {data?.quote && (
@@ -111,9 +111,11 @@ const teas = (data?.teas ?? []).flatMap((t) =>
     margin: 28px 0 0;
   }
 
+  .tea-page { padding-top: 56px; }
   .pull blockquote {
     margin: 0;
-    font-size: 21px;
+    font-weight: 500;
+    font-size: 19px;
     line-height: 1.45;
     color: var(--ink);
     text-wrap: pretty;
@@ -130,11 +132,8 @@ const teas = (data?.teas ?? []).flatMap((t) =>
     /* Same reset-eats-the-utility trap as .pull above. */
     margin: 36px 0 0;
     padding: 0;
-    border-top: 1px solid var(--rule);
-  }
-
-  .teas li {
-    border-bottom: 1px solid var(--rule);
+    display: grid;
+    gap: 10px;
   }
 
   /*
@@ -153,21 +152,19 @@ const teas = (data?.teas ?? []).flatMap((t) =>
   .tea {
     display: grid;
     gap: 5px;
-    padding-block: 18px;
-    padding-inline: 12px;
-    margin-inline: -12px;
-    border-radius: 4px;
+    padding: 14px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
     text-decoration: none;
-    transition: background-color 0.15s ease;
+    transition: box-shadow var(--time-2) ease, scale var(--time-press) var(--ease-out);
   }
+  .tea:active { scale: 0.985; }
 
   /* aria-current is the open one, so it keeps the tint rather than only
      showing it under the cursor. */
-  .tea:hover,
-  .tea:focus-visible,
-  .tea[aria-current] {
-    background: color-mix(in oklab, var(--ink) 4%, transparent);
-  }
+  .tea:hover { box-shadow: var(--shadow-md); }
+  .tea[aria-current] { box-shadow: 0 0 0 1.5px var(--ink), var(--shadow-md); }
 
   .tea-head {
     display: flex;
@@ -180,7 +177,8 @@ const teas = (data?.teas ?? []).flatMap((t) =>
      announce themselves as the same kind of thing. The aria-current arm is the
      open one, set by tea.astro when its calendar is showing. */
   .tea-name {
-    font-size: 18px;
+    font-size: var(--text-md);
+    font-weight: 500;
     line-height: 1.35;
     text-decoration: underline;
     text-decoration-thickness: 1px;
@@ -191,15 +189,18 @@ const teas = (data?.teas ?? []).flatMap((t) =>
   .tea:hover .tea-name,
   .tea:focus-visible .tea-name,
   .tea[aria-current] .tea-name {
-    text-decoration-color: var(--accent);
+    text-decoration-color: transparent;
   }
 
   .tea-len {
     flex: none;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--sunken);
   }
 
   .tea-where {
-    font-size: 15px;
+    font-size: var(--text-sm);
     line-height: 1.55;
     color: var(--ink-2);
     text-wrap: pretty;

@@ -1,92 +1,155 @@
 ---
 /**
  * Turns the lists in this rich-text body into a checklist the reader can tick
- * off, kept in their own browser.
+ * off, kept in their own browser (localStorage), plus the tools that make a
+ * long list good to browse:
  *
- * Drop <Checklist /> once anywhere in a page body and every list item in the
- * same .prose container gets a checkbox. Nothing is sent anywhere: the ticks
- * live in localStorage on the reader's machine, which is the whole feature. A
- * server would need accounts, and nobody is signing in to remember which film
- * they watched.
+ * - a filter box that narrows every section as you type,
+ * - a sticky row of section chips that jump, and light up as you scroll,
+ * - per-section progress beside each heading,
+ * - a "hide ticked" switch, so what is left is what you see,
+ * - a toast with Undo every time something is ticked, because a tick on a
+ *   long list is easy to land on the wrong row.
+ *
+ * Drop <Checklist /> once in a page body. Without JS this is all invisible
+ * and the page stays a plain list, which is the point.
  */
 ---
 
-<div class="checklist" data-checklist="rec" aria-live="polite">
-  <span class="count" data-count>Loading your progress</span>
-  <button type="button" class="clear" data-clear hidden>Clear</button>
+<div class="checklist" data-checklist="rec">
+  <div class="ck-search" data-ck-tools hidden>
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+    <input type="search" class="input" data-filter placeholder="Filter" aria-label="Filter the list" autocomplete="off" />
+    <kbd aria-hidden="true">/</kbd>
+  </div>
+  <nav class="ck-chips" data-chips aria-label="Sections" hidden></nav>
+  <div class="ck-status" data-ck-tools hidden>
+    <span class="count" data-count aria-live="polite"></span>
+    <span class="ck-actions">
+      <button type="button" class="clear" data-clear hidden>Clear ticks</button>
+      <label class="hide">
+        <input type="checkbox" role="switch" data-hide />
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+        <span>Hide ticked</span>
+      </label>
+    </span>
+  </div>
+  <p class="ck-empty" data-empty hidden>Nothing matches that. Try fewer letters.</p>
 </div>
 
 <script is:inline>
   (() => {
     /*
-      Keyed by a hash of the item's own text, not by its position.
-
-      Position breaks the moment a list is reordered or something is inserted
-      above, which silently moves every tick down one row. Hashing the text
-      survives reordering and survives the item moving to another section. The
-      trade is that editing a title loses that one tick, which is the better
-      failure: one item forgotten rather than every item wrong.
+      Keyed by a hash of the item's own text, not its position, so reordering
+      the list or inserting above it does not move every tick down a row.
+      Hashed before anything is added to the row, so keys match older visits.
     */
     const hash = (s) => {
       let h = 5381;
       for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
       return 'k' + (h >>> 0).toString(36);
     };
+    const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6.3 5 8.6l4.4-5.1" /></svg>';
 
     const upgrade = () => {
       for (const root of document.querySelectorAll('[data-checklist]')) {
         const scope = root.closest('.prose');
-        // ClientRouter can run this over a page that is already upgraded, and
-        // Tina's editor re-renders the body in place. Both would double the
-        // checkboxes without this.
         if (!scope || scope.dataset.checklistReady) continue;
-
-        const NS = 'hark:checklist:' + (root.dataset.checklist || 'default') + ':';
         const items = [...scope.querySelectorAll('li')];
-        /*
-          Claim the container only once there is something in it.
-
-          This tag used to be set before the items were counted, which turned a
-          harmless early run into a permanent one: the script fires while the
-          document is still parsing, this element sits at the top of the page, so
-          nothing below it existed yet, and marking the scope "ready" with zero
-          items meant the real pass afterwards was skipped by this very guard.
-        */
         if (!items.length) continue;
         scope.dataset.checklistReady = '1';
+
+        const NS = 'hark:checklist:' + (root.dataset.checklist || 'default') + ':';
         const countEl = root.querySelector('[data-count]');
         const clearEl = root.querySelector('[data-clear]');
+        const filterEl = root.querySelector('[data-filter]');
+        const hideEl = root.querySelector('[data-hide]');
+        const chipsEl = root.querySelector('[data-chips]');
+        const emptyEl = root.querySelector('[data-empty]');
+        root.querySelectorAll('[data-ck-tools]').forEach((el) => (el.hidden = false));
+        filterEl.placeholder = `Filter ${items.length} things`;
 
-        /*
-          Nothing until something is ticked.
+        /* ── Sections: every h2 owns what follows it, h3s nest inside. ── */
+        const sections = [];
+        let h2 = null;
+        let h3 = null;
+        for (const el of scope.children) {
+          if (el.tagName === 'H2') {
+            h2 = { head: el, lists: [], items: [], subs: [] };
+            h3 = null;
+            sections.push(h2);
+            el.id ||= slug(el.textContent || '');
+          } else if (el.tagName === 'H3' && h2) {
+            h3 = { head: el, lists: [], items: [] };
+            h2.subs.push(h3);
+          } else if ((el.tagName === 'UL' || el.tagName === 'OL') && h2) {
+            const lis = [...el.querySelectorAll('li')];
+            (h3 ?? h2).lists.push(el);
+            (h3 ?? h2).items.push(...lis);
+            if (h3) h2.items.push(...lis);
+          }
+        }
 
-          This used to greet everyone with "78 things. Tick them off as you go",
-          which announced the feature to people who had not asked for it and put
-          a number on the page that is only ever going to be wrong-looking. The
-          checkboxes explain themselves; a count is only worth showing once it
-          is counting something.
-        */
-        const paint = () => {
-          const done = items.filter((li) => li.dataset.done === '1').length;
-          countEl.textContent = done ? `${done} of ${items.length} ticked off` : '';
-          clearEl.hidden = done === 0;
-        };
+        // Progress beside each heading: "3 / 21".
+        for (const s of sections) {
+          const tally = document.createElement('span');
+          tally.className = 'tally';
+          s.head.appendChild(tally);
+          s.tally = tally;
+        }
 
+        // The chip row.
+        for (const s of sections) {
+          const a = document.createElement('a');
+          a.href = '#' + s.head.id;
+          a.className = 'chip';
+          a.textContent = s.head.firstChild?.textContent?.trim() || s.head.textContent;
+          s.chip = a;
+          chipsEl.appendChild(a);
+        }
+        chipsEl.hidden = sections.length < 2;
+
+        /* ── Rows ── */
         for (const li of items) {
           const text = li.textContent.trim();
           if (!text) continue;
           const key = NS + hash(text);
+          li.dataset.key = key;
+          li.dataset.text = text.toLowerCase();
 
+          // Pull a trailing running time ("- 10 min", "- 1 hr 15 min") out to
+          // the right edge, where times line up and can be scanned.
+          // The text may sit inside a <p>, so look for the last text node.
+          const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+          let last = null;
+          while (walker.nextNode()) if (walker.currentNode.textContent.trim()) last = walker.currentNode;
+          if (last) {
+            const m = last.textContent.match(/\s+-\s+(\d[\w ]*)\s*$/);
+            if (m) {
+              last.textContent = last.textContent.slice(0, m.index);
+              const dur = document.createElement('span');
+              dur.className = 'dur';
+              dur.textContent = m[1].trim();
+              li.appendChild(dur);
+            }
+          }
+
+          const body = document.createElement('span');
+          body.className = 'item';
+          const dur = li.querySelector(':scope > .dur');
+          while (li.firstChild && li.firstChild !== dur) body.appendChild(li.firstChild);
+          li.prepend(body);
+
+          const wrap = document.createElement('span');
+          wrap.className = 'tick-wrap';
           const box = document.createElement('input');
           box.type = 'checkbox';
           box.className = 'tick';
-          /*
-            A bare checkbox with an aria-label, deliberately not a <label>
-            wrapped around the item. Wrapping would make a click anywhere in the
-            row toggle the box, and most of these rows are links: you would tick
-            a film off every time you tried to watch it.
-          */
           box.setAttribute('aria-label', text.length > 80 ? text.slice(0, 80) + '...' : text);
+          wrap.append(box);
+          wrap.insertAdjacentHTML('beforeend', CHECK);
+          li.prepend(wrap);
 
           let on = false;
           try { on = localStorage.getItem(key) === '1'; } catch {}
@@ -100,29 +163,131 @@
               else localStorage.removeItem(key);
             } catch {}
             paint();
+            if (box.checked) announce(li, box);
           });
-
-          li.prepend(box);
         }
 
-        clearEl.addEventListener('click', () => {
+        const title = (li) => li.querySelector('.item')?.textContent?.trim() ?? '';
+
+        function announce(li, box) {
+          const toast = window.harkToast;
+          if (!toast) return;
+          const s = sections.find((x) => x.items.includes(li));
+          const all = s && s.items.every((x) => x.dataset.done === '1');
+          const name = s?.head.firstChild?.textContent?.trim() ?? '';
+          toast({
+            title: all ? `Every one of ${name} ticked off` : 'Ticked off',
+            description: title(li),
+            action: {
+              label: 'Undo',
+              onClick: () => {
+                box.checked = false;
+                box.dispatchEvent(new Event('change'));
+                box.focus({ preventScroll: true });
+              },
+            },
+          });
+        }
+
+        /* ── Filtering and hiding ── */
+        const apply = () => {
+          const q = filterEl.value.trim().toLowerCase();
+          const hideDone = hideEl.checked;
+          let shown = 0;
           for (const li of items) {
+            const match = !q || (li.dataset.text ?? '').includes(q);
+            const visible = match && !(hideDone && li.dataset.done === '1');
+            li.hidden = !visible;
+            if (visible) shown++;
+          }
+          const any = (lis) => lis.some((li) => !li.hidden);
+          for (const s of sections) {
+            for (const sub of s.subs) {
+              const on = any(sub.items);
+              sub.head.hidden = !on;
+              sub.lists.forEach((l) => (l.hidden = !any([...l.querySelectorAll('li')])));
+            }
+            s.lists.forEach((l) => (l.hidden = !any([...l.querySelectorAll('li')])));
+            const on = any(s.items);
+            s.head.hidden = !on;
+            s.chip.hidden = !on;
+          }
+          emptyEl.hidden = shown > 0;
+        };
+
+        function paint() {
+          const done = items.filter((li) => li.dataset.done === '1').length;
+          countEl.textContent = done ? `${done} of ${items.length} ticked off` : `${items.length} things`;
+          clearEl.hidden = done === 0;
+          for (const s of sections) {
+            const d = s.items.filter((li) => li.dataset.done === '1').length;
+            s.tally.textContent = `${d} / ${s.items.length}`;
+            s.tally.dataset.full = d === s.items.length ? '1' : '0';
+          }
+          if (hideEl.checked) apply();
+        }
+
+        filterEl.addEventListener('input', apply);
+        hideEl.addEventListener('change', apply);
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== '/' || e.target.closest?.('input, textarea, [contenteditable]')) return;
+          if (!document.body.contains(filterEl)) return;
+          e.preventDefault();
+          filterEl.focus();
+        });
+
+        clearEl.addEventListener('click', () => {
+          const ticked = items.filter((li) => li.dataset.done === '1');
+          for (const li of ticked) {
             const box = li.querySelector('.tick');
-            if (!box) continue;
-            box.checked = false;
+            if (box) box.checked = false;
             li.dataset.done = '0';
-            try { localStorage.removeItem(NS + hash(li.textContent.trim())); } catch {}
+            try { localStorage.removeItem(li.dataset.key); } catch {}
           }
           paint();
+          apply();
+          window.harkToast?.({
+            title: 'Ticks cleared',
+            description: `${ticked.length} ${ticked.length === 1 ? 'thing' : 'things'}`,
+            action: {
+              label: 'Undo',
+              onClick: () => {
+                for (const li of ticked) {
+                  const box = li.querySelector('.tick');
+                  if (box) box.checked = true;
+                  li.dataset.done = '1';
+                  try { localStorage.setItem(li.dataset.key, '1'); } catch {}
+                }
+                paint();
+                apply();
+              },
+            },
+          });
         });
+
+        /* ── The chip for the section in view is the lit one. ── */
+        if ('IntersectionObserver' in window && sections.length > 1) {
+          const mark = () => {
+            let at = sections[0];
+            for (const s of sections) if (!s.head.hidden && s.head.getBoundingClientRect().top < window.innerHeight * 0.3) at = s;
+            for (const s of sections) {
+              const on = s === at;
+              s.chip.toggleAttribute('aria-current', on);
+              if (on && chipsEl.scrollWidth > chipsEl.clientWidth) {
+                const left = s.chip.offsetLeft - chipsEl.clientWidth / 2 + s.chip.offsetWidth / 2;
+                chipsEl.scrollTo({ left, behavior: 'smooth' });
+              }
+            }
+          };
+          const io = new IntersectionObserver(mark, { rootMargin: '0px 0px -70% 0px' });
+          sections.forEach((s) => io.observe(s.head));
+          mark();
+        }
 
         paint();
       }
     };
 
-    // This script is inline and sits above the lists it upgrades, so on first
-    // load it runs mid-parse when none of them exist. Wait for the document, and
-    // re-run after every client-side navigation.
     document.addEventListener('astro:page-load', upgrade);
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', upgrade, { once: true });
@@ -134,64 +299,90 @@
 
 <style is:global>
   /*
-    The list keeps its bullets until the script runs, then swaps them for boxes.
-    Without JS this stays a perfectly good list, which is the point: the
-    checklist is an enhancement, not the content.
+    The tools live inside the .prose body, so display: contents lets the chip
+    row stick against the whole body rather than against this small box.
   */
-  .prose[data-checklist-ready] ul {
-    list-style: none;
-    padding-left: 0;
-  }
+  .prose .checklist { display: contents; }
+  .prose .checklist > * + * { margin-top: 0; }
 
-  .prose[data-checklist-ready] li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 10px;
-    align-items: baseline;
-  }
-
-  .prose .tick {
-    /* Sized and positioned to sit on the text baseline rather than float above
-       it, which is what a default checkbox does next to 18px serif. */
-    width: 15px;
-    height: 15px;
-    margin: 0;
-    translate: 0 2px;
-    accent-color: var(--accent);
-    cursor: pointer;
-    flex: none;
-  }
-
-  /* Ticked items recede rather than vanish. Someone scanning for what is left
-     should be able to skip them, and someone looking for what they liked should
-     still be able to read them. */
-  .prose li[data-done='1'] {
-    color: var(--ink-3);
-  }
-  .prose li[data-done='1'] :global(a) {
-    color: inherit;
-    text-decoration-color: var(--rule);
-  }
-
-  /* Collapses to nothing until there is a count to show, so an untouched page
-     has no empty row sitting under the intro line. */
-  .checklist {
+  .ck-search {
+    position: relative;
     display: flex;
-    align-items: baseline;
-    gap: 12px;
-    font-family: var(--font-sans);
-    font-size: 13px;
+    align-items: center;
+    margin-top: 24px !important;
+  }
+  .ck-search > svg {
+    position: absolute;
+    left: 12px;
+    color: var(--ink-3);
+    pointer-events: none;
+  }
+  .ck-search .input { padding-left: 34px; padding-right: 40px; min-height: 42px; }
+  .ck-search kbd {
+    position: absolute;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--sunken);
+    color: var(--ink-3);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  @media (hover: none) { .ck-search kbd { display: none; } }
+
+  /* The chip row sticks under the top edge while the list scrolls past. */
+  .ck-chips {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    gap: 6px;
+    margin: 12px calc(var(--gutter) * -1) 0 !important;
+    padding: 10px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+  }
+  .ck-chips::-webkit-scrollbar { display: none; }
+  .ck-chips .chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--sunken);
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--time-1) ease, color var(--time-1) ease, scale var(--time-press) var(--ease-out);
+  }
+  .ck-chips .chip:hover { color: var(--ink); background: var(--sunken-2); }
+  .ck-chips .chip:active { scale: 0.95; }
+  .ck-chips .chip[aria-current] { background: var(--ink); color: var(--paper); }
+  .ck-chips .chip[hidden] { display: none; }
+
+  .ck-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 6px !important;
+    font-size: var(--text-xs);
     color: var(--ink-3);
   }
-  .checklist:not(:has([data-count]:not(:empty))) {
-    margin: 0;
-    min-height: 0;
-  }
-  .checklist:has([data-count]:not(:empty)) {
-    margin-bottom: 8px;
-  }
-
-  .checklist .clear {
+  .ck-status .count { font-variant-numeric: tabular-nums; }
+  .ck-actions { display: inline-flex; align-items: center; gap: 14px; }
+  .ck-status .clear {
+    min-height: 28px;
     padding: 0;
     border: 0;
     background: none;
@@ -199,9 +390,169 @@
     color: var(--ink-3);
     cursor: pointer;
     text-decoration: underline;
-    text-decoration-color: var(--rule);
+    text-decoration-color: var(--rule-2);
     text-underline-offset: 3px;
-    transition: color 0.15s ease;
   }
-  .checklist .clear:hover { color: var(--accent); }
+  .ck-status .clear:hover { color: var(--ink); }
+
+  /* A small switch. The knob slides on the spring. */
+  .hide {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    cursor: pointer;
+    color: var(--ink-2);
+  }
+  .hide input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .hide .track {
+    position: relative;
+    width: 30px;
+    height: 18px;
+    border-radius: 99px;
+    background: var(--sunken-2);
+    transition: background-color var(--time-2) ease;
+  }
+  .hide .knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 99px;
+    background: var(--raised);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    transition: translate 360ms var(--spring);
+  }
+  .hide input:checked + .track { background: var(--ink); }
+  .hide input:checked + .track .knob { translate: 12px 0; }
+  .hide input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .ck-empty { color: var(--ink-3); font-size: var(--text-sm); }
+
+  .prose[data-checklist-ready] h2,
+  .prose[data-checklist-ready] h3 { scroll-margin-top: 64px; }
+  .prose[data-checklist-ready] h2 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .prose .tally {
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+    transition: color var(--time-2) ease;
+  }
+  .prose .tally[data-full='1'] { color: var(--ink); font-weight: 500; }
+
+  /* ── Rows ── */
+  .prose[data-checklist-ready] ul {
+    list-style: none;
+    padding-left: 0;
+    margin-inline: -10px;
+  }
+  .prose[data-checklist-ready] li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: baseline;
+    margin: 0;
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    font-size: var(--text-md);
+    line-height: 1.5;
+    transition: background-color var(--time-1) ease;
+  }
+  .prose[data-checklist-ready] li[hidden] { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .prose[data-checklist-ready] li:hover { background: var(--sunken); }
+  }
+  .prose .item {
+    color: var(--ink);
+    text-decoration: line-through;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    transition: color var(--time-2) ease, text-decoration-color var(--time-2) ease;
+  }
+  .prose .item a { text-decoration-line: underline; }
+  .prose .item > p { display: inline; margin: 0; }
+  .prose .dur {
+    font-size: var(--text-xs);
+    color: var(--ink-3);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .prose li[data-done='1'] .item {
+    color: var(--ink-3);
+    text-decoration-color: var(--ink-3);
+  }
+  .prose li[data-done='1'] .item a { color: inherit; text-decoration-color: var(--rule-2); }
+
+  /*
+    The box. The fill pops from 0.6 (never from 0: nothing real appears from
+    nothing) and the check draws itself along its own path.
+  */
+  .tick-wrap {
+    position: relative;
+    display: inline-grid;
+    width: 18px;
+    height: 18px;
+    translate: 0 3px;
+  }
+  .prose .tick {
+    appearance: none;
+    position: absolute;
+    inset: -4px;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  .tick-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1.5px var(--rule-2);
+    background: var(--raised);
+    transition: box-shadow var(--time-1) ease;
+    pointer-events: none;
+  }
+  .tick-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background: var(--ink);
+    opacity: 0;
+    scale: 0.6;
+    transition: opacity 160ms ease, scale 240ms var(--ease-out);
+    pointer-events: none;
+  }
+  .tick-wrap svg {
+    position: absolute;
+    inset: 3px;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .tick-wrap path {
+    fill: none;
+    stroke: var(--paper);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 12;
+    stroke-dashoffset: 12;
+    transition: stroke-dashoffset 220ms var(--ease-out);
+  }
+  .tick-wrap:hover::before { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+  .tick-wrap:active::after { scale: 0.85; }
+  .tick-wrap:has(.tick:checked)::after { opacity: 1; scale: 1; }
+  .tick-wrap:has(.tick:checked) path { stroke-dashoffset: 0; transition-delay: 60ms; }
+  .tick-wrap:has(.tick:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+  .prose .tick:focus-visible { outline: none; }
 </style>

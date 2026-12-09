@@ -9,6 +9,7 @@ import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
 import TablaReel from '../components/TablaReel.astro';
 import Icon from '../components/ui/Icon.astro';
+import PoemTitle from '../components/ui/PoemTitle.astro';
 import { islands } from '../lib/islands';
 
 const home = await getPage('home');
@@ -22,7 +23,6 @@ const early = journey.filter((s) => Number(s.year) < 2024);
 
 const fmt = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-const isPa = (l?: string | null) => (l ?? '').toLowerCase() === 'punjabi';
 ---
 
 <Base
@@ -196,7 +196,7 @@ const isPa = (l?: string | null) => (l ?? '').toLowerCase() === 'punjabi';
               <a class="list-row" href={`/poems/${p._sys.filename}`}>
                 <Icon name="feather" class="lead-icon" />
                 <span class="grow">
-                  <span class:list={['title', { gurmukhi: isPa(p.language) }]} lang={isPa(p.language) ? 'pa' : undefined}>{p.title}</span>
+                  <span class="title"><PoemTitle title={p.title} lang={p.language} /></span>
                   <span class="sub">{p.language}</span>
                 </span>
                 <span class="end">{fmt(p.date)}</span>
@@ -372,7 +372,6 @@ const isPa = (l?: string | null) => (l ?? '').toLowerCase() === 'punjabi';
   .latest .section-head { flex-wrap: wrap; }
   .lead-icon { flex: none; color: var(--muted-foreground); }
   .list-foot { display: flex; justify-content: flex-end; padding: 8px; }
-  .gurmukhi.title { font-size: 20px; line-height: 1.6; }
   @media (max-width: 600px) {
     .latest .list-row .end { display: none; }
   }

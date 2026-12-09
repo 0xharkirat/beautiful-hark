@@ -116,7 +116,17 @@ const facts = [
   .subtitle :global(a) { color: var(--foreground); }
 
   .portrait { margin: 32px 0 0; }
-  .portrait :global(img) { display: block; width: 100%; height: auto; }
+  /* The source is a 3:1 banner; crop in on Hark so the half-cut sign at the
+     left edge falls away and the photo reads as a portrait. */
+  .portrait :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: 52% 30%;
+  }
+  @media (min-width: 640px) { .portrait :global(img) { aspect-ratio: 16 / 9; } }
   .portrait figcaption,
   .gallery figcaption {
     padding: 10px 14px;

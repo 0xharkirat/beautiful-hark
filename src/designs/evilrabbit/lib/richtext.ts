@@ -9,6 +9,7 @@
  * across posts, pages and the About block, and per-site fixes are how three of
  * them end up behaving differently. Add future overrides to this map.
  */
+import RecLi from '../../../components/RecLi.astro';
 import Checklist from '../components/richtext/Checklist.astro';
 import CodeBlock from '../components/richtext/CodeBlock.astro';
 import ImagePair from '../components/richtext/ImagePair.astro';
@@ -21,6 +22,8 @@ export const richTextComponents = {
   // dispatched by name for the MDX element of the same name, each declared as a
   // template on some body's schema.
   a: MarkdownLink,
+  // Recommendations get a cover; every other list item renders as before.
+  li: RecLi,
   img: MarkdownImage,
   // Adds a Copy button to every fenced code block (see CodeBlock.astro).
   code_block: CodeBlock,

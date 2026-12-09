@@ -1,5 +1,5 @@
 {
-	"$comment": "Which Wikipedia page each film or show on the recommendations page maps to, keyed by the item's text in lowercase. null means no cover. Items not listed are tried as '<title> (film)' or '<title> (TV series)', then '<title>'.",
+	"$comment": "Which Wikipedia page each film or show on the recommendations page maps to, keyed by the item's text in lowercase. A list is tried in order. null means no cover. Items not listed are tried as '<title> (film)' or '<title> (TV series)', then '<title>'.",
 	"wikipedia": {
 		"all studio ghibli films, especially howl's moving castle, porco rosso, kiki's delivery service and the wind rises": "Howl's Moving Castle (film)",
 		"the dark knight trilogy": "The Dark Knight (film)",
@@ -33,9 +33,21 @@
 		"avatar: the last airbender, the original": "Avatar: The Last Airbender",
 		"line of duty": "Line of Duty",
 		"bodyguard": "Bodyguard (British TV series)",
-		"the family man": "The Family Man (Indian TV series)",
+		"the family man": [
+			"The Family Man (Indian TV series)",
+			"The Family Man (2019 TV series)",
+			"The Family Man (web series)"
+		],
 		"sacred games": "Sacred Games (TV series)",
-		"friends": "Friends",
-		"the last dance": "The Last Dance (miniseries)"
+		"friends": [
+			"Friends",
+			"Friends (TV series)"
+		],
+		"the last dance": [
+			"The Last Dance (miniseries)",
+			"The Last Dance (TV series)",
+			"The Last Dance (2020 TV series)",
+			"The Last Dance (documentary)"
+		]
 	}
 }

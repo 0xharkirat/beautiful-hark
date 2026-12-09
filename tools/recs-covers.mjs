@@ -107,10 +107,13 @@ async function wiki(it, kind) {
 	const mapped = MAP.wikipedia[it.key];
 	if (mapped === null) return null; // explicitly no cover
 	const base = it.raw.replace(/[*\\]/g, '').split(',')[0].trim();
-	const tries = mapped ? [mapped] : kind === 'tv' ? [`${base} (TV series)`, base] : [`${base} (film)`, base];
+	const tries = mapped ? [mapped].flat() : kind === 'tv' ? [`${base} (TV series)`, base] : [`${base} (film)`, base];
 	for (const t of tries) {
 		const s = await get(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`);
-		if (!s || s.type === 'disambiguation' || !s.originalimage?.source) continue;
+		if (!s || s.type === 'disambiguation' || !s.originalimage?.source) {
+			console.log(`    ${t}: ${!s ? 'no page' : s.type === 'disambiguation' ? 'disambiguation' : 'no image'}`);
+			continue;
+		}
 		if (!mapped && !/film|series|show|sitcom|miniseries|documentary/i.test(s.description ?? '')) continue;
 		let href = s.content_urls?.desktop?.page;
 		if (s.wikibase_item) {
@@ -142,7 +145,7 @@ async function book(it) {
 
 async function video(it) {
 	const id = youtubeId(it.url);
-	for (const size of ['maxresdefault', 'hqdefault']) {
+	for (const size of ['maxresdefault', 'hqdefault', 'mqdefault', 'hq720', '0']) {
 		const img = await get(`https://i.ytimg.com/vi/${id}/${size}.jpg`, 'buf');
 		if (img) return { img, href: it.url, crop: true };
 	}

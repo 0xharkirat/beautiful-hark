@@ -304,6 +304,15 @@
 		"href": "https://www.imdb.com/title/tt6077448/",
 		"title": "Sacred Games"
 	},
+	"the last dance": {
+		"file": "the-last-dance.webp",
+		"kind": "tv",
+		"w": 258,
+		"h": 385,
+		"color": "rgb(232 248 248)",
+		"href": "https://www.imdb.com/title/tt8420184/",
+		"title": "The Last Dance"
+	},
 	"man's search for meaning, viktor e. frankl": {
 		"file": "man-s-search-for-meaning-viktor-e-frankl.webp",
 		"kind": "book",

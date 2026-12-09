@@ -8,31 +8,58 @@
  * gone idle. So the hero video and the reel never download together on the
  * first screen. With reduced motion it never starts on its own.
  *
+ * Two hosted reels share one player. The tabs above it swap the source:
+ * the current reel pauses, the frame takes the new reel's shape, and the new
+ * one plays (the tab press is the gesture). Sound keeps whatever the visitor
+ * last chose; it never starts on its own.
+ *
  * The sound button is the only way sound ever starts. Its label says the
  * state and the action: "Sound off, tap to unmute".
  */
-import { featuredReel, reels } from '../lib/reels';
+import { hostedReels, reels } from '../lib/reels';
 import Icon from './ui/Icon.astro';
 
-const r = featuredReel;
-const others = reels.filter((x) => x.slug !== r.slug);
+const first = hostedReels[0];
+const ar = (x: { w?: number; h?: number }) => `${x.w ?? 9} / ${x.h ?? 16}`;
+const others = reels.filter((x) => !x.src);
 ---
 
 <section class="tabla container" aria-labelledby="tabla-h" data-reel>
   <div class="stage">
-    <div class="frame">
+    <div class="reel-tabs tabs-list" role="tablist" aria-label="Tabla reels">
+      {hostedReels.map((h, i) => (
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          id={`reel-tab-${h.slug}`}
+          aria-controls="reel-panel"
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          data-reel-tab={h.slug}
+          data-src={h.src}
+          data-w={h.w ?? 9}
+          data-h={h.h ?? 16}
+          data-title={h.title}
+        >
+          <span class="t">{h.title}</span>
+          {h.seconds && <span class="count">{h.seconds}s</span>}
+        </button>
+      ))}
+    </div>
+    <div class="frame" id="reel-panel" role="tabpanel" aria-labelledby={`reel-tab-${first.slug}`} style={`--ar: ${ar(first)}`}>
       <video
         muted
         loop
         playsinline
         preload="none"
-        poster={`${r.src}-poster.webp`}
-        width={r.w}
-        height={r.h}
-        aria-label={`Hark playing tabla along to ${r.title}`}
+        poster={`${first.src}-poster.webp`}
+        width={first.w}
+        height={first.h}
+        aria-label={`Hark playing tabla along to ${first.title}`}
       >
-        <source src={`${r.src}.webm`} type="video/webm" />
-        <source src={`${r.src}.mp4`} type="video/mp4" />
+        <source src={`${first.src}.webm`} type="video/webm" />
+        <source src={`${first.src}.mp4`} type="video/mp4" />
       </video>
       <div class="controls">
         <button type="button" class="ctl sound" data-reel-sound data-on="false">
@@ -57,11 +84,17 @@ const others = reels.filter((x) => x.slug !== r.slug);
       I started in Year 5, back in Amritsar. Now I play at the Newcastle Gurdwara
       on Saturdays and Sundays, and sometimes along to songs I like.
     </p>
-    <p class="now">
-      <span class="muted">Playing:</span> <strong>{r.title}</strong>
-      {r.seconds && <span class="muted tabular"> · {r.seconds}s</span>}
-      <a class="link" href={r.url} target="_blank" rel="noopener noreferrer">Watch on Instagram<span class="sr-only"> (opens in a new tab)</span></a>
-    </p>
+    {hostedReels.map((h, i) => (
+      <div class="now" data-reel-info={h.slug} hidden={i !== 0}>
+        <p class="now-line">
+          <span class="muted">Playing:</span> <strong>{h.title}</strong>
+          {h.seconds && <span class="muted tabular"> · {h.seconds}s</span>}
+          <a class="link" href={h.url} target="_blank" rel="noopener noreferrer">Watch on Instagram<span class="sr-only"> (opens in a new tab)</span></a>
+        </p>
+        {/* The first reel's note is the heading above, so it is not repeated. */}
+        {i !== 0 && <p class="now-note">{h.note}</p>}
+      </div>
+    ))}
 
     <p class="more-head">More reels</p>
     <ul class="more">
@@ -103,6 +136,9 @@ const others = reels.filter((x) => x.slug !== r.slug);
       const play = card.querySelector<HTMLButtonElement>('[data-reel-play]');
       if (!video || !sound || !play) return;
 
+      // True once the visitor pauses or plays by hand; scrolling back then
+      // leaves it as they set it.
+      let user = false;
       const paint = () => {
         sound.dataset.on = String(!video.muted);
         if (label) label.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
@@ -118,13 +154,55 @@ const others = reels.filter((x) => x.slug !== r.slug);
         if (video.paused) void video.play().catch(() => {});
         else video.pause();
       });
+      // Tabs: swap the source in the same player.
+      const frame = card.querySelector<HTMLElement>('[role="tabpanel"]');
+      const tabs = [...card.querySelectorAll<HTMLButtonElement>('[data-reel-tab]')];
+      const pick = (tab: HTMLButtonElement, focus = false) => {
+        if (focus) tab.focus();
+        if (tab.getAttribute('aria-selected') === 'true') return;
+        video.pause();
+        for (const t of tabs) {
+          const on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+        }
+        const { src, w, h, title, reelTab } = tab.dataset;
+        frame?.setAttribute('aria-labelledby', tab.id);
+        frame?.style.setProperty('--ar', `${w} / ${h}`);
+        video.width = Number(w);
+        video.height = Number(h);
+        video.poster = `${src}-poster.webp`;
+        video.setAttribute('aria-label', `Hark playing tabla along to ${title}`);
+        const [webm, mp4] = video.querySelectorAll('source');
+        webm.src = `${src}.webm`;
+        mp4.src = `${src}.mp4`;
+        video.load();
+        card.querySelectorAll<HTMLElement>('[data-reel-info]').forEach((el) => { el.hidden = el.dataset.reelInfo !== reelTab; });
+        user = false;
+        void video.play().catch(() => {});
+      };
+      for (const t of tabs) {
+        t.addEventListener('click', () => pick(t));
+        t.addEventListener('keydown', (e) => {
+          const i = tabs.indexOf(t);
+          const next =
+            e.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length]
+            : e.key === 'ArrowLeft' ? tabs[(i - 1 + tabs.length) % tabs.length]
+            : e.key === 'Home' ? tabs[0]
+            : e.key === 'End' ? tabs[tabs.length - 1]
+            : undefined;
+          if (!next) return;
+          e.preventDefault();
+          pick(next, true);
+        });
+      }
+
       video.addEventListener('play', paint);
       video.addEventListener('pause', paint);
       video.addEventListener('volumechange', paint);
       paint();
 
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-      let user = false;
       play.addEventListener('click', () => { user = true; });
       void ready.then(() => {
         new IntersectionObserver(
@@ -156,20 +234,31 @@ const others = reels.filter((x) => x.slug !== r.slug);
     .tabla { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 6vw, 88px); }
   }
 
-  .stage { display: grid; justify-items: center; }
+  .stage { display: grid; justify-items: center; gap: 12px; }
+  .reel-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    max-width: 440px;
+  }
+  .reel-tabs .tab { justify-content: center; min-width: 0; height: 36px; padding: 0 10px; }
+  .reel-tabs .tab .t { overflow: hidden; text-overflow: ellipsis; }
+  .reel-tabs .tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  @media (max-width: 420px) { .reel-tabs .count { display: none; } }
+  /* The frame takes the active reel's shape (9:16 or 8:9), so nothing is
+     letterboxed. Width is capped so a tall reel still fits a short screen. */
   .frame {
     position: relative;
     width: 100%;
-    max-width: 440px;
-    aspect-ratio: 9 / 16;
-    max-height: min(780px, calc(100svh - 120px));
+    max-width: min(440px, calc((100svh - 170px) * var(--ar)));
+    aspect-ratio: var(--ar);
     border-radius: var(--radius-xl);
     overflow: hidden;
     background: #09090b;
     box-shadow: var(--shadow-lg);
   }
-  @media (max-height: 820px) and (min-width: 900px) {
-    .frame { width: auto; height: min(780px, calc(100svh - 120px)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .frame { transition: aspect-ratio 260ms var(--ease-out), max-width 260ms var(--ease-out); }
   }
   .frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
   .controls {
@@ -219,7 +308,10 @@ const others = reels.filter((x) => x.slug !== r.slug);
   }
   .big .muted { font-size: inherit; line-height: inherit; color: var(--muted-foreground); }
   .lede { margin: 20px 0 0; max-width: 46ch; font-size: 17px; line-height: 1.6; color: var(--muted-foreground); }
-  .now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin: 18px 0 0; font-size: 14px; }
+  .now { margin: 18px 0 0; font-size: 14px; }
+  .now[hidden] { display: none; }
+  .now-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin: 0; }
+  .now-note { margin: 4px 0 0; color: var(--muted-foreground); }
   .now .link { margin-left: 4px; display: inline-flex; align-items: center; min-height: 24px; }
 
   .more-head { margin: 32px 0 6px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }

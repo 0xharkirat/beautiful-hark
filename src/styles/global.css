@@ -1,7 +1,14 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/noto-sans-gurmukhi';
-@import '@fontsource-variable/newsreader/opsz.css';
-@import '@fontsource-variable/newsreader/opsz-italic.css';
+/*
+  Fonts cost only where they are used: each face below is fetched by the
+  browser the first time a glyph on the page needs it. The weight-axis builds
+  are less than half the size of the optical-size ones (58 KB and 65 KB for
+  Newsreader roman and italic, against 132 KB and 147 KB). Gurmukhi is only
+  fetched on a page with Punjabi on it.
+*/
+@import '@fontsource-variable/noto-sans-gurmukhi/wght.css';
+@import '@fontsource-variable/newsreader/wght.css';
+@import '@fontsource-variable/newsreader/wght-italic.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -21,24 +28,10 @@
   font-display: swap;
 }
 @font-face {
-  font-family: 'Geist';
-  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Italic[wght].woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
   font-family: 'Geist Mono';
   src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Geist Mono';
-  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Italic[wght].woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: italic;
   font-display: swap;
 }
 
@@ -97,7 +90,7 @@
   --font-serif: 'Newsreader Variable', 'Iowan Old Style', Charter, serif;
   --font-sans: 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-gurmukhi: 'Newsreader Variable', 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', serif;
+  --font-gurmukhi: 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', sans-serif;
 
   --color-paper: var(--paper);
   --color-ink: var(--ink);
@@ -170,7 +163,7 @@
   --focus: #efe8da;
 
   --wash-blend: screen;
-  --wash-strength: 0.32;
+  --wash-strength: 0.6;
   --grain-opacity: 0.35;
 }
 
@@ -185,6 +178,15 @@
     text-rendering: optimizeLegibility;
     overflow-x: clip;
     scroll-behavior: smooth;
+    /* The header stays at the top, so anything scrolled or tabbed to lands
+       below it. A page with a dock at the foot (the chapters, the finder)
+       keeps the same clearance at the bottom, so focus never hides under it
+       (WCAG 2.4.11). */
+    scroll-padding-top: var(--head-h, 72px);
+    scroll-padding-bottom: 24px;
+  }
+  html:has([data-dock], [data-finder]) {
+    scroll-padding-bottom: 104px;
   }
 
   body {
@@ -295,6 +297,9 @@
 /* #main, not `main`. A view-transition-name has to be unique in the document, and
    a bare tag selector is one nested landmark away from matching twice and taking
    the whole transition down with it. The id is the guarantee. */
+/* The header is fixed to the top now, so a page starts a step below it. The
+   home page starts with its full-bleed film and needs no step. */
+#main:not(:has(.hero)) { padding-top: clamp(28px, 4.5vw, 64px); }
 #main {
   view-transition-name: hark-main;
   /* Anchors .backdrop, which is absolutely positioned to main's full height. */
@@ -1021,37 +1026,38 @@ body::after {
 }
 .wash * { fill: var(--tone, var(--gold)); }
 
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .bloom {
-      animation: hark-bloom linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 45%;
-    }
-    /* Photos arrive like paint drying: pale and soft, then true. */
-    .dry {
-      animation: hark-dry linear both;
-      animation-timeline: view();
-      animation-range: entry 5% cover 35%;
-    }
-    .rise {
-      animation: hark-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 25%;
-    }
-  }
-}
-@keyframes hark-bloom {
-  from { scale: 0.55; opacity: 0; }
-  to { scale: 1; opacity: var(--wash-strength); }
-}
-@keyframes hark-dry {
-  from { opacity: 0.25; filter: saturate(0.1) brightness(1.15); translate: 0 24px; }
-  to { opacity: 1; filter: none; translate: 0 0; }
-}
-@keyframes hark-rise {
-  from { opacity: 0; translate: 0 28px; }
-  to { opacity: 1; translate: 0 0; }
+/*
+  At night the paint is light on dark water. Laid over navy with plain
+  transparency, a warm wash turns brown, which is what looked muddy. Screen
+  instead adds the colour as light, so gold glows gold. Screen needs the page
+  behind it, so the wash's parent stops isolating it at night, and the wash
+  sits in main's own layer, just above the paper panel.
+*/
+html.dark :has(> .wash) { isolation: auto !important; }
+html.dark .wash { mix-blend-mode: screen; }
+html.dark .paint g[filter],
+html.dark .cup g[filter] { mix-blend-mode: screen; }
+html.dark :is(.wash, .paint, .cup, .water) g[filter],
+html.dark .water .wet { filter: url(#wc-night); }
+
+/* The header island is only a wrapper for Tina. It must not box the header
+   in, or position: sticky would have nothing to stick within. */
+[data-tina-island='/tina-island/global'] { display: contents; }
+
+/*
+  Arrivals. The script in Base.astro adds .in the moment each one enters the
+  screen, and the change is quick, so a reader paging with J and K never meets
+  a half-faded ghost. These used to be scrubbed to the scroll position, which
+  left photos at a third of their colour until they were well into view.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .js .bloom:not(.in) { scale: 0.7; opacity: 0; }
+  .js .bloom { transition: scale 700ms var(--ease-bleed), opacity 500ms ease; }
+  /* Photos arrive like paint drying: a breath pale, then true. */
+  .js .dry:not(.in) { opacity: 0; translate: 0 14px; filter: saturate(0.2); }
+  .js .dry { transition: opacity 280ms ease, translate 420ms var(--ease-out), filter 700ms ease 120ms; }
+  .js .rise:not(.in) { opacity: 0; translate: 0 12px; }
+  .js .rise { transition: opacity 240ms ease, translate 360ms var(--ease-out); }
 }
 
 /* A photo with a deckled edge, like a print torn from a pad. */
@@ -1080,10 +1086,11 @@ kbd {
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-/* Keys only mean something where there is a keyboard. */
+/* Keys only mean something where there is a keyboard, and while they are on. */
 @media (hover: none) {
   .keys-only { display: none !important; }
 }
+.keys-off .keys-only:not(.keys-door) { display: none !important; }
 
 /* The keys sheet: a native dialog, opened with ? */
 .keysheet {
@@ -1127,6 +1134,52 @@ kbd {
   cursor: pointer;
 }
 .keysheet .close:hover { border-color: var(--ink); }
+.keys-lede { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); }
+.keys-off .keysheet dl { opacity: 0.5; }
+.keys-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font: 500 15px var(--font-sans);
+  cursor: pointer;
+}
+.keys-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.keys-switch .track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--rule);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 25%, transparent);
+  transition: background-color 0.2s ease;
+}
+.keys-switch .track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: translate 200ms var(--ease-out);
+}
+.keys-switch input:checked + .track { background: var(--accent); }
+.keys-switch input:checked + .track::after { translate: 16px 0; }
+.keys-switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 3px; }
+.keys-note-off { display: none; margin: 6px 0 0; font-size: 13px; color: var(--ink-3); }
+.keys-off .keys-note-off { display: block; }
 
 /* The item a J or K landed on. A brushed mark on its left, nothing else. */
 [data-k] { scroll-margin-block: 96px; }
@@ -1140,9 +1193,14 @@ kbd {
 }
 .mast-wash {
   left: -4%;
-  top: -10%;
-  width: min(640px, 80%);
-  height: 120%;
+  top: 0;
+  width: min(560px, 70%);
+  /* Behind the title only, never under the lede. */
+  height: clamp(90px, 13vw, 190px);
+}
+@media (max-width: 560px) {
+  .masthead { align-items: start; }
+  .masthead img { width: 88px; margin-top: 8px; }
 }
 /* A lede under a list page title: one or two lines, in the story voice. */
 .lede {

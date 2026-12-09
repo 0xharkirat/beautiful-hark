@@ -47,16 +47,16 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
       <div class="mt-6 flex flex-col gap-4">
         {next && (
           <a href={`/poems/${next.slug}`} class="adjacent">
-            <span class="meta">next</span>
-            <span class:list={[isPa(next.lang) ? 'gurmukhi' : 'serif']}>
+            <span class="meta">Next</span>
+            <span class:list={[isPa(next.lang) ? 'gurmukhi' : 'serif']} lang={isPa(next.lang) ? 'pa' : undefined}>
               {next.title}
             </span>
           </a>
         )}
         {prev && (
           <a href={`/poems/${prev.slug}`} class="adjacent">
-            <span class="meta">previous</span>
-            <span class:list={[isPa(prev.lang) ? 'gurmukhi' : 'serif']}>
+            <span class="meta">Previous</span>
+            <span class:list={[isPa(prev.lang) ? 'gurmukhi' : 'serif']} lang={isPa(prev.lang) ? 'pa' : undefined}>
               {prev.title}
             </span>
           </a>
@@ -73,8 +73,9 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
     gap: 2px;
     text-decoration: none;
   }
+  .adjacent { min-height: 44px; }
   .adjacent > span:last-child {
-    font-size: 17px;
+    font-size: 20px;
     line-height: 1.35;
     text-decoration: underline;
     text-decoration-thickness: 1px;
@@ -83,4 +84,5 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
     transition: text-decoration-color 0.15s ease;
   }
   .adjacent:hover > span:last-child { text-decoration-color: var(--accent); }
+  .adjacent > .gurmukhi { line-height: 1.7; }
 </style>

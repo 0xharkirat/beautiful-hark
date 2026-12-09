@@ -114,24 +114,18 @@ let n = 0;
         )}
       </video>
       <!--
-        The whole figure is the hit area, so this is one real <button> at
-        inset:0 rather than a small control in the corner. That buys
-        click-anywhere, keyboard access and a correct screen-reader
-        announcement from a single element. The chip inside is decoration.
+        The sound control is the chip and only the chip. Its words are its
+        name, and they say both the state and what a tap will do, so nothing
+        else on the film (selecting the name, say) ever starts the sound.
       -->
-      <button
-        type="button"
-        class="sound-toggle"
-        aria-pressed="false"
-        aria-label="Turn sound on"
-      >
-        <span class="chip" aria-hidden="true">
-          <svg class="speaker" viewBox="0 0 20 16" width="15" height="12">
+      <button type="button" class="sound-toggle" data-on="false">
+        <span class="chip">
+          <svg class="speaker" viewBox="0 0 20 16" width="15" height="12" aria-hidden="true">
             <path class="cone" d="M1 5.5h3.5L9 1.5v13l-4.5-4H1z" />
             <path class="wave" d="M12.5 5a4.2 4.2 0 0 1 0 6M15 2.5a8 8 0 0 1 0 11" />
             <path class="mute" d="M12.5 5.5l5 5m0-5l-5 5" />
           </svg>
-          <span class="chip-label">click</span>
+          <span class="chip-label">Sound off, tap to unmute</span>
         </span>
       </button>
       <!--
@@ -139,7 +133,7 @@ let n = 0;
         button is after the sound button in the code, so it is above it and
         takes its own click.
       -->
-      <button type="button" class="pause" aria-pressed="false">
+      <button type="button" class="pause" data-paused="false">
         <span class="pause-chip">Pause</span>
       </button>
     </figure>
@@ -216,30 +210,27 @@ let n = 0;
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(8, 14, 20, 0.82), rgba(8, 14, 20, 0.25) 45%, transparent 70%);
+    background: linear-gradient(to top, rgba(8, 14, 20, 0.4), transparent 30%);
     pointer-events: none;
-  }
-  /* The words own the lower left now, so the chip moves to the top right. */
-  .hero .chip {
-    top: max(14px, env(safe-area-inset-top));
-    right: var(--gutter);
-    bottom: auto;
   }
 
   .over { display: contents; }
 
+  /* On a phone the name stands on the paper under the film, in ink, so it
+     never covers him and never fights the bright water. From 900px it moves
+     onto the film's dark lower left. */
   h1 {
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
     align-self: end;
     justify-self: start;
     position: relative;
     z-index: 2;
-    margin: 0 var(--gutter) 22px;
+    margin: 22px var(--gutter) 0;
     /* The weight, the tracking, and the leading come from .display-name. A
        phone shows the name on 2 short lines, so it can be larger than the
        display size there. */
-    font-size: clamp(76px, 23vw, 132px);
-    color: #fffaf0;
+    font-size: clamp(72px, 22vw, 132px);
+    color: var(--ink);
     /* Balance would re-break a name that is broken on purpose. */
     text-wrap: nowrap;
     /* The name does not take the tap. The sound button under it does. */
@@ -262,10 +253,10 @@ let n = 0;
     from { translate: 0 1.05em; rotate: 7deg; }
   }
   .intro {
-    grid-area: 2 / 1;
+    grid-area: 3 / 1;
     display: grid;
     gap: 12px;
-    margin: 28px var(--gutter) 0;
+    margin: 14px var(--gutter) 0;
     animation: settle 800ms var(--ease-out) 620ms both;
   }
   @keyframes settle {
@@ -356,7 +347,10 @@ let n = 0;
       z-index: 2;
       pointer-events: none;
     }
-    h1 { margin-bottom: 6px; }
+    h1 { grid-area: 1 / 1; margin: 0 var(--gutter) 6px; color: #fffaf0; }
+    .intro { grid-area: 2 / 1; }
+    /* Rings on the dark film are paper, not ink. */
+    .intro :is(a, button):focus-visible { outline-color: #fffaf0; }
     /* Held to the left third for the same reason as the name. Links and
        buttons take their own clicks. The rest falls through to the sound
        button. */
@@ -410,9 +404,13 @@ let n = 0;
      the entire surface and carries no look of its own. */
   .sound-toggle {
     position: absolute;
-    inset: 0;
-    display: block;
-    padding: 0;
+    top: max(10px, env(safe-area-inset-top));
+    right: calc(var(--gutter) - 8px);
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 6px 8px;
     border: 0;
     background: transparent;
     cursor: pointer;
@@ -426,32 +424,29 @@ let n = 0;
      and white clears 3:1 against every frame of this clip. Recheck if the
      hero is ever swapped for a lighter one. */
   .sound-toggle:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.9);
-    outline-offset: -4px;
-    border-radius: var(--corner);
+    outline: 2px solid #fffaf0;
+    outline-offset: -2px;
+    border-radius: 14px;
   }
 
   /* The chip is an indicator, not the control, so it is free to be small:
      the 44px target is the figure itself. 4px radius and the sans stack
      match the rest of the site rather than inventing a pill. */
   .chip {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 7px;
     padding: 7px 10px;
     border-radius: var(--corner);
     /* Must stay legible over a photograph, so it cannot use --paper. */
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(8, 14, 20, 0.66);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    color: rgba(255, 255, 255, 0.92);
+    color: #fffaf0;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1;
-    opacity: 0.6;
     transition: opacity 0.18s ease, transform 140ms var(--ease-out);
   }
 
@@ -476,22 +471,23 @@ let n = 0;
   .pause-chip {
     padding: 7px 10px;
     border-radius: var(--corner);
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(8, 14, 20, 0.66);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    color: rgba(255, 255, 255, 0.92);
+    color: #fffaf0;
     font-family: var(--font-sans);
     font-size: var(--type-2);
     line-height: 1;
-    opacity: 0.6;
+    opacity: 0.85;
     transition: opacity var(--time-2) ease;
   }
   .pause:hover .pause-chip,
   .pause:focus-visible .pause-chip,
-  .pause[aria-pressed='true'] .pause-chip { opacity: 1; }
+  .pause[data-paused='true'] .pause-chip { opacity: 1; }
   .pause:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.9);
-    outline-offset: -4px;
+    outline: 2px solid #fffaf0;
+    outline-offset: -2px;
+    border-radius: 12px;
   }
   @media (hover: none) {
     .pause-chip { opacity: 1; }
@@ -578,9 +574,9 @@ let n = 0;
   }
   .speaker .cone { fill: currentColor; stroke: none; }
   .speaker .wave { display: none; }
-  .sound-toggle[aria-pressed='true'] .speaker { color: #8fe3b8; }
-  .sound-toggle[aria-pressed='true'] .wave { display: inline; }
-  .sound-toggle[aria-pressed='true'] .mute { display: none; }
+  .sound-toggle[data-on='true'] .speaker { color: #8fe3b8; }
+  .sound-toggle[data-on='true'] .wave { display: inline; }
+  .sound-toggle[data-on='true'] .mute { display: none; }
 
   /* Touch has no hover to reveal it, so show it at full strength. */
   @media (hover: none) {
@@ -627,7 +623,7 @@ let n = 0;
       const pause = media.querySelector<HTMLButtonElement>('.pause');
       const pauseLabel = pause?.querySelector<HTMLElement>('.pause-chip');
       const showPaused = (paused: boolean) => {
-        pause?.setAttribute('aria-pressed', String(paused));
+        if (pause) pause.dataset.paused = String(paused);
         if (pauseLabel) pauseLabel.textContent = paused ? 'Play' : 'Pause';
       };
 
@@ -704,6 +700,7 @@ let n = 0;
         if (!label) return 0;
         if (!measurer) {
           measurer = document.createElement('span');
+          measurer.setAttribute('aria-hidden', 'true');
           /*
             Positioned inline, not by class. Astro scopes component styles with a
             generated data attribute, and an element created here never carries
@@ -829,13 +826,9 @@ let n = 0;
 
       const setSound = (on: boolean) => {
         playing = on;
-        button.setAttribute('aria-pressed', String(on));
-        button.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
-        // The chip invites rather than narrates - it never says "sound". State
-        // still reads two ways without relying on colour: the words differ,
-        // and the speaker goes green. The aria-label above stays explicit, so
-        // screen readers are told plainly what the control does.
-        swapLabel(on ? 'click again' : 'click');
+        button.dataset.on = String(on);
+        // The words are the name: the state now, and what a tap does next.
+        swapLabel(on ? 'Sound on, tap to mute' : 'Sound off, tap to unmute');
 
         if (useLoop) {
           loopSound(on).catch(() => {

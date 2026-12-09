@@ -11,6 +11,8 @@ interface Props { data: AboutBlock }
 const { data } = Astro.props;
 const sections = (data.sections ?? []).filter((s) => s !== null);
 const gallery = (data.gallery ?? []).filter((g) => g !== null);
+const idOf = (t?: string | null) => (t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const parts = sections.filter((s) => s.title).map((s) => ({ id: idOf(s.title), title: s.title as string }));
 ---
 
 <section class="wide about">
@@ -23,6 +25,17 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     <div data-tina-field={tinaField(data, 'subtitle')} class="subtitle mt-3">
       <TinaMarkdown content={data.subtitle} components={richTextComponents} />
     </div>
+  )}
+
+  {parts.length > 0 && (
+    <nav class="jump" aria-label="On this page">
+      <p class="jump-title">The long version, in {parts.length} parts. <a class="link" href="/#amritsar">The short one is the 7 chapters on the home page.</a></p>
+      <ol>
+        {parts.map((p, i) => (
+          <li><a href={`#${p.id}`}><span class="jn" aria-hidden="true">{i + 1}</span>{p.title}</a></li>
+        ))}
+      </ol>
+    </nav>
   )}
 
   {data.profileImage && (
@@ -53,7 +66,7 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
   )}
 
   {sections.map((section) => (
-    <section class="part" data-reveal data-tina-field={tinaField(section)}>
+    <section class="part" id={idOf(section.title) || undefined} data-reveal data-tina-field={tinaField(section)}>
       {section.title && <h2>{section.title}</h2>}
       {section.content && (
         <div class="prose mt-3">
@@ -131,9 +144,46 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
       gap: 0 56px;
       margin-top: 88px;
     }
-    .part h2 { position: sticky; top: 28px; align-self: start; }
+    .part h2 { position: sticky; top: 92px; align-self: start; }
     .part :global(.prose) { margin-top: 0; }
   }
+
+  .jump { margin-top: 28px; max-width: var(--measure); }
+  .jump-title { margin: 0; font-size: 15px; color: var(--ink-2); }
+  .jump ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jump a:not(.link) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px 0 8px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--ink);
+    font: 500 15px var(--font-sans);
+    text-decoration: none;
+  }
+  .jump a:not(.link):hover { border-color: var(--accent); color: var(--accent); }
+  .jn {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--gold) 30%, var(--paper));
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .part { scroll-margin-top: 88px; }
 
   .portrait {
     margin: 40px 0 0;

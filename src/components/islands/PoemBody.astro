@@ -1,7 +1,6 @@
 ---
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsPoem } from '../../lib/data';
-import Wash from '../Wash.astro';
 
 interface Props { data?: CmsPoem | null; }
 
@@ -20,7 +19,6 @@ const hasTranslation = lines.some((l) => (l?.translation ?? '').trim());
 {data && (
   <div class="column poem-page">
     <header class="poem-head">
-      <Wash class="bloom title-wash" tone="gold" shape={3} />
       <h1
         data-tina-field={tinaField(data, 'title')}
         class:list={[isPa ? 'gurmukhi' : 'serif']}
@@ -85,12 +83,14 @@ const hasTranslation = lines.some((l) => (l?.translation ?? '').trim());
     line-height: 1.15;
     letter-spacing: -0.02em;
   }
-  .poem-head h1.gurmukhi { font-style: normal; letter-spacing: 0; line-height: 1.35; }
-  header :global(.title-wash) {
-    left: -6%;
-    top: 4%;
-    width: min(560px, 95%);
-    height: 55%;
+  /* A Punjabi title is set in the Gurmukhi sans alone, Latin included, so the
+     line never switches face halfway through. */
+  .poem-head h1.gurmukhi {
+    font-style: normal;
+    font-weight: 500;
+    font-size: clamp(30px, 4vw, 46px);
+    letter-spacing: 0;
+    line-height: 1.5;
   }
   .about { margin: 14px 0 0; font-size: 14px; }
   .tr-toggle {
@@ -147,12 +147,12 @@ const hasTranslation = lines.some((l) => (l?.translation ?? '').trim());
     line-height: 1.6;
     white-space: pre-wrap;
   }
-  .verse.gurmukhi { font-size: 1.05em; line-height: 1.85; }
+  .verse.gurmukhi { font-size: max(21px, 1.05em); line-height: 1.85; }
   .line.blank { min-height: 0.5em; }
   .translation {
-    font-size: 16px;
+    font-size: 17px;
     font-style: italic;
-    color: var(--ink-3);
-    line-height: 1.45;
+    color: var(--ink-2);
+    line-height: 1.5;
   }
 </style>

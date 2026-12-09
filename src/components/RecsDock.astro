@@ -8,9 +8,9 @@
  * shelf with nothing left in it hides its heading too.
  */
 interface Props {
+  /** The shelves are listed under the title (see [...slug].astro); the dock links back to them. */
   shelves: { id: string; label: string }[];
 }
-const { shelves } = Astro.props;
 ---
 
 <div class="finder" data-finder role="search">
@@ -20,14 +20,11 @@ const { shelves } = Astro.props;
     <input type="search" placeholder="Find a film, a book, a talk" autocomplete="off" spellcheck="false" data-find />
     <kbd class="keys-only" aria-hidden="true">/</kbd>
   </label>
-  <label class="shelf">
-    <span class="sr-only">Jump to a shelf</span>
-    <select data-shelf>
-      <option value="">Shelves</option>
-      {shelves.map((s) => <option value={s.id}>{s.label}</option>)}
-    </select>
-  </label>
   <p class="found" data-found aria-live="polite"></p>
+  <a class="top" href="#shelves" data-top>
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
+    <span>Shelves</span>
+  </a>
 </div>
 
 <script>
@@ -39,9 +36,8 @@ const { shelves } = Astro.props;
     if (!finder || !prose || finder.dataset.bound) return;
     finder.dataset.bound = '1';
     const input = finder.querySelector<HTMLInputElement>('[data-find]');
-    const shelf = finder.querySelector<HTMLSelectElement>('[data-shelf]');
     const found = finder.querySelector<HTMLElement>('[data-found]');
-    if (!input || !shelf || !found) return;
+    if (!input || !found) return;
 
     // The server wrote the shelf ids from the same headings, the same way.
     prose.querySelectorAll<HTMLElement>('h2, h3').forEach((h) => { h.id ||= slug(h.textContent ?? ''); });
@@ -84,18 +80,13 @@ const { shelves } = Astro.props;
       if (e.key === 'Escape') { input.value = ''; run(); input.blur(); }
     });
 
-    shelf.addEventListener('change', () => {
-      const target = shelf.value && document.getElementById(shelf.value);
-      if (!target) return;
-      if (input.value) { input.value = ''; run(); }
-      target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-      shelf.value = '';
-    });
-
     document.addEventListener('keydown', (e) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.documentElement.classList.contains('keys-off') || document.querySelector('dialog[open]')) return;
       const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const a = document.activeElement as HTMLElement | null;
+      const busy = (n: HTMLElement | null) => !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName));
+      if (busy(t) || busy(a)) return;
       if (!document.contains(input)) return;
       e.preventDefault();
       input.focus();
@@ -105,6 +96,7 @@ const { shelves } = Astro.props;
 </script>
 
 <style>
+  /* The same pill as the chapter dock on the home page, held to the foot of the screen. */
   .finder {
     position: sticky;
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -112,14 +104,14 @@ const { shelves } = Astro.props;
     display: flex;
     align-items: center;
     gap: 6px;
-    width: min(calc(100vw - 24px), 620px);
+    width: min(calc(100vw - 24px), 560px);
     margin: 48px auto 0;
     padding: 6px;
-    border: 1px solid var(--rule);
-    border-radius: 18px;
-    background: color-mix(in oklab, var(--raised) 90%, transparent);
+    border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--raised) 96%, transparent);
     backdrop-filter: blur(12px) saturate(1.2);
-    box-shadow: 0 16px 40px -24px rgb(0 0 0 / 0.5);
+    box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.45);
   }
   .find {
     display: flex;
@@ -128,10 +120,9 @@ const { shelves } = Astro.props;
     flex: 1 1 auto;
     min-width: 0;
     min-height: 44px;
-    padding: 0 10px 0 12px;
-    border-radius: 12px;
-    background: var(--paper);
-    color: var(--ink-3);
+    padding: 0 12px 0 14px;
+    border-radius: 999px;
+    color: var(--ink-2);
   }
   .find:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
   .find svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
@@ -145,24 +136,28 @@ const { shelves } = Astro.props;
     font: 16px var(--font-sans);
     outline: none;
   }
-  .find input::placeholder { color: var(--ink-3); }
-  .shelf { flex: none; }
-  .shelf select {
-    max-width: 8.5em;
+  .find input::placeholder { color: var(--ink-2); }
+  .top {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
     min-height: 44px;
-    padding: 0 30px 0 12px;
-    border: 0;
-    border-radius: 12px;
-    background: var(--paper);
-    color: var(--ink);
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
     font: 500 15px var(--font-sans);
-    cursor: pointer;
+    text-decoration: none;
   }
+  .top svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .top:hover { background: var(--accent); }
   .found {
     margin: 0;
     padding-inline: 8px;
     font-size: 14px;
     color: var(--ink-2);
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
   .found:empty { display: none; }

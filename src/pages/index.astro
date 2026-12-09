@@ -46,20 +46,86 @@ for (let i = 0; i < line.length - 1; i++) {
 
 <Base
   title={data?.title ?? 'Tales of Hark'}
-  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Seven short chapters: Amritsar, Sydney, Newcastle, a tram, SSW, tabla and tea."
+  description="Hark Singh is a software engineer at SSW in Newcastle, Australia, and plays tabla every weekend. His story in 7 short chapters: Amritsar, Sydney, Newcastle, a tram, SSW, tabla and tea."
   wide
 >
   <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug: 'home' }} primary>
     <PageBody data={data} />
   </TinaIsland>
 
+  <!--
+    The tabla, straight after the hero. The reel is the loudest thing Hark
+    makes, so it gets the first band of the page and a big frame, not a
+    third of a column in chapter 6.
+  -->
+  {featuredReel.src && (
+    <section class="stage wide" id="reel" aria-labelledby="reel-title">
+      <figure class="reel">
+        <div class="frame">
+          <video
+            data-clip
+            data-reel
+            poster={`${featuredReel.src}-poster.webp`}
+            width={featuredReel.w}
+            height={featuredReel.h}
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-label={`Hark playing tabla along with ${featuredReel.title}`}
+          >
+            <source src={`${featuredReel.src}.webm`} type="video/webm" />
+            <source src={`${featuredReel.src}.mp4`} type="video/mp4" />
+          </video>
+          <button type="button" class="sound" data-reel-sound data-on="false">
+            <svg viewBox="0 0 20 16" width="18" height="14" aria-hidden="true">
+              <path class="cone" d="M1 5.5h3.5L9 1.5v13l-4.5-4H1z" />
+              <path class="wave" d="M12.5 5a4.2 4.2 0 0 1 0 6M15 2.5a8 8 0 0 1 0 11" />
+              <path class="mute" d="M12.5 5.5l5 5m0-5l-5 5" />
+            </svg>
+            <span data-label>Sound off, tap to unmute</span>
+          </button>
+        </div>
+      </figure>
+
+      <div class="stage-words">
+        <Wash class="bloom stage-wash" tone="gold" shape={1} />
+        <p class="kicker">Now playing</p>
+        <h2 id="reel-title"><span>Tabla,</span> <em>every weekend</em></h2>
+        <p class="stage-lede">
+          Every Saturday and Sunday I play at the Newcastle Gurdwara. Sometimes I put a song on and play
+          along with it. Some of those end up on Instagram.
+        </p>
+        <p class="stage-now">
+          <a class="link" href={featuredReel.url} target="_blank" rel="noopener noreferrer">{featuredReel.title}</a>.
+          {featuredReel.note}
+        </p>
+        {otherReels.length > 0 && (
+          <div class="more-reels">
+            <h3>More reels on Instagram</h3>
+            <ul>
+              {otherReels.map((r) => (
+                <li>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer">
+                    <span class="r-title">{r.title}</span>
+                    <span class="r-note">{r.note}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
   <!-- The contents, drawn as the water between two homes. -->
   <section class="map wide" aria-labelledby="map-title">
     <div class="map-head">
-      <h2 id="map-title">Seven chapters, one river</h2>
+      <h2 id="map-title">My story, in 7 short chapters</h2>
       <p>
-        From Amritsar to Newcastle. Scroll, or press <kbd>J</kbd> to turn the page and <kbd>K</kbd> to turn it back.
-        <button type="button" class="keys-link keys-only" data-open-keys>All keys</button>
+        From Amritsar to Newcastle, one river. Scroll<span class="keys-only">, or press <kbd>J</kbd> for next and <kbd>K</kbd> for back</span>.
+        <button type="button" class="keys-link keys-only keys-door" data-open-keys>All keys</button>
       </p>
     </div>
 
@@ -112,17 +178,7 @@ for (let i = 0; i < line.length - 1; i++) {
             )}
 
             {c.id === 'tabla' && (
-              <div class="drums rise" data-drums>
-                <button type="button" class="drum bayan" data-drum="ge" aria-label="Play Ge on the bayan, the low drum">
-                  <span class="skin"><span class="syahi"></span></span>
-                  <span class="cap"><kbd class="keys-only">G</kbd> Ge</span>
-                </button>
-                <button type="button" class="drum dayan" data-drum="na" aria-label="Play Na on the dayan, the high drum">
-                  <span class="skin"><span class="syahi"></span></span>
-                  <span class="cap"><kbd class="keys-only">N</kbd> Na</span>
-                </button>
-                <p class="drum-note">Tap the drums. Both at once is Dha<span class="keys-only">, or press <kbd>D</kbd></span>.</p>
-              </div>
+              <p class="outs rise"><a class="link" href="#reel">Watch the reel</a></p>
             )}
 
             {c.id === 'tea' && tea?.quote && (
@@ -221,38 +277,18 @@ for (let i = 0; i < line.length - 1; i++) {
               </figure>
             )}
 
-            {c.id === 'tabla' && featuredReel.src && (
-              <figure class="reel dry">
-                <div class="frame">
-                  <video
-                    data-clip
-                    data-reel
-                    poster={`${featuredReel.src}-poster.webp`}
-                    width={featuredReel.w}
-                    height={featuredReel.h}
-                    muted
-                    loop
-                    playsinline
-                    preload="none"
-                    aria-label={`Hark playing tabla along with ${featuredReel.title}`}
-                  >
-                    <source src={`${featuredReel.src}.webm`} type="video/webm" />
-                    <source src={`${featuredReel.src}.mp4`} type="video/mp4" />
-                  </video>
-                  <button type="button" class="sound" data-reel-sound aria-pressed="false">
-                    <svg viewBox="0 0 20 16" width="16" height="13" aria-hidden="true">
-                      <path class="cone" d="M1 5.5h3.5L9 1.5v13l-4.5-4H1z" />
-                      <path class="wave" d="M12.5 5a4.2 4.2 0 0 1 0 6M15 2.5a8 8 0 0 1 0 11" />
-                      <path class="mute" d="M12.5 5.5l5 5m0-5l-5 5" />
-                    </svg>
-                    <span data-label>Sound on</span>
-                  </button>
-                </div>
-                <figcaption>
-                  <a class="link" href={featuredReel.url} target="_blank" rel="noopener noreferrer">{featuredReel.title}</a>.
-                  {featuredReel.note}
-                </figcaption>
-              </figure>
+            {c.id === 'tabla' && (
+              <div class="drums rise" data-drums>
+                <button type="button" class="drum bayan" data-drum="ge">
+                  <span class="skin" aria-hidden="true"><span class="syahi"></span></span>
+                  <span class="cap"><kbd class="keys-only" aria-hidden="true">G</kbd> Ge<span class="sr-only">, the low drum</span></span>
+                </button>
+                <button type="button" class="drum dayan" data-drum="na">
+                  <span class="skin" aria-hidden="true"><span class="syahi"></span></span>
+                  <span class="cap"><kbd class="keys-only" aria-hidden="true">N</kbd> Na<span class="sr-only">, the high drum</span></span>
+                </button>
+                <p class="drum-note">Tap the drums. Both at once is Dha<span class="keys-only">, or press <kbd>D</kbd></span>.</p>
+              </div>
             )}
 
             {c.id === 'tea' && (
@@ -295,21 +331,6 @@ for (let i = 0; i < line.length - 1; i++) {
           </div>
         )}
 
-        {c.id === 'tabla' && otherReels.length > 0 && (
-          <div class="wide more-reels">
-            <h3>More reels on Instagram</h3>
-            <ul>
-              {otherReels.map((r) => (
-                <li>
-                  <a href={r.url} target="_blank" rel="noopener noreferrer">
-                    <span class="r-title">{r.title}</span>
-                    <span class="r-note">{r.note}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>
     ))}
 
@@ -536,10 +557,14 @@ for (let i = 0; i < line.length - 1; i++) {
   }
 
   // G, N and D play the drums, but only while the tabla chapter is on screen.
+  // Same rules as every single key on the site (Base.astro): off when the
+  // keys sheet switch is off, and never while something takes typing.
   document.addEventListener('keydown', (e) => {
     if (!tablaOnScreen || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    const t = e.target as HTMLElement | null;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (document.documentElement.classList.contains('keys-off') || document.querySelector('dialog[open]')) return;
+    const busy = (t: Element | null) =>
+      t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if (busy(e.target as Element | null) || busy(document.activeElement)) return;
     const map: Record<string, 'ge' | 'na' | 'dha'> = { g: 'ge', n: 'na', d: 'dha' };
     const kind = map[e.key.toLowerCase()];
     if (!kind) return;
@@ -557,9 +582,10 @@ for (let i = 0; i < line.length - 1; i++) {
     if (!btn || !video || btn.dataset.bound) return;
     btn.dataset.bound = '1';
     const label = btn.querySelector('[data-label]');
+    // The words say the state now and what a tap does next.
     const show = () => {
-      btn.setAttribute('aria-pressed', String(!video.muted));
-      if (label) label.textContent = video.muted ? 'Sound on' : 'Sound off';
+      btn.dataset.on = String(!video.muted);
+      if (label) label.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
     };
     btn.addEventListener('click', () => {
       video.muted = !video.muted;
@@ -719,7 +745,7 @@ for (let i = 0; i < line.length - 1; i++) {
 
   /* ── Chapters ── */
 
-  .chapters { margin-top: clamp(40px, 6vw, 80px); }
+  .chapters { margin-top: clamp(40px, 6vw, 80px); padding-bottom: 72px; }
 
   .chapter {
     position: relative;
@@ -862,15 +888,17 @@ for (let i = 0; i < line.length - 1; i++) {
     justify-self: start;
     padding: 18px 26px 20px;
     border-radius: 6px;
-    background: var(--ink);
-    color: var(--paper);
+    /* Fixed colours: a sign is a sign in either theme. */
+    background: #1c2231;
+    color: #f4f2ec;
     rotate: -2deg;
     box-shadow: 0 18px 30px -22px rgb(0 0 0 / 0.6);
   }
   .sign p { margin: 0; }
   .err { font: italic 400 clamp(34px, 4vw, 52px)/1 var(--font-serif); }
   .dnf { margin-top: 4px !important; font-size: 18px; }
-  .hiring { margin-top: 10px !important; font-size: 14px; color: var(--gold); }
+  .hiring { margin-top: 10px !important; font-size: 14px; color: #f0b54a; }
+  :global(.dark) .sign { box-shadow: 0 0 0 1px #3a4658, 0 18px 30px -22px rgb(0 0 0 / 0.8); }
   .board {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -944,15 +972,66 @@ for (let i = 0; i < line.length - 1; i++) {
   }
   .strip:focus-visible { outline-offset: -3px; }
 
-  /* ── Tabla ── */
+  /* ── The stage: the tabla reel, first band after the hero ── */
+
+  .stage {
+    display: grid;
+    gap: clamp(32px, 5vw, 80px);
+    align-items: center;
+    margin-top: clamp(48px, 7vw, 104px);
+  }
+  @media (min-width: 900px) {
+    .stage { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  }
+  .stage-words {
+    position: relative;
+    isolation: isolate;
+    max-width: 38rem;
+  }
+  .stage-words :global(.stage-wash) {
+    left: -8%;
+    top: -10px;
+    width: min(420px, 90%);
+    height: 150px;
+  }
+  @media (min-width: 900px) {
+    .stage-words :global(.stage-wash) { left: -14%; top: -12%; width: min(520px, 110%); height: 300px; }
+  }
+  .kicker {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+  }
+  .stage h2 {
+    font-size: clamp(44px, 6vw, 88px);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+  .stage h2 em { font-style: italic; }
+  .stage-lede {
+    margin: 22px 0 0;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.6vw, 22px);
+    line-height: 1.55;
+  }
+  .stage-now {
+    margin: 14px 0 0;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink-2);
+  }
 
   .reel {
     margin: 0 auto;
-    width: min(100%, 360px);
+    width: min(100%, 440px);
   }
   .frame {
     position: relative;
-    rotate: 1.5deg;
+    rotate: -1.2deg;
   }
   .frame video {
     display: block;
@@ -964,41 +1043,43 @@ for (let i = 0; i < line.length - 1; i++) {
     mask-image: var(--deckle);
     mask-size: 100% 100%;
   }
+  /* A big, plain control on the film: what is happening and what a tap does. */
   .sound {
     position: absolute;
-    left: 16px;
-    bottom: 18px;
+    left: 50%;
+    bottom: 26px;
+    translate: -50% 0;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 16px;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 22px;
+    white-space: nowrap;
     border: 0;
     border-radius: 999px;
-    background: rgb(12 18 26 / 0.72);
+    background: rgb(12 18 26 / 0.8);
     backdrop-filter: blur(8px);
     color: #fffaf0;
-    font: 500 15px var(--font-sans);
+    font: 600 16px var(--font-sans);
     cursor: pointer;
     transition: background-color 0.15s ease, scale 140ms var(--ease-out);
   }
-  .sound:hover { background: rgb(12 18 26 / 0.9); }
+  .sound:hover { background: rgb(12 18 26 / 0.92); }
   .sound:active { scale: 0.96; }
   .sound:focus-visible { outline: 2px solid #fffaf0; outline-offset: 2px; }
   .sound svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
   .sound .cone { fill: currentColor; stroke: none; }
   .sound .wave { display: none; }
-  .sound[aria-pressed='true'] { background: var(--accent); color: #fff; }
-  :global(.dark) .sound[aria-pressed='true'] { color: #1a1206; }
-  .sound[aria-pressed='true'] .wave { display: inline; }
-  .sound[aria-pressed='true'] .mute { display: none; }
+  .sound[data-on='true'] { background: #9c4612; color: #fff; }
+  .sound[data-on='true'] .wave { display: inline; }
+  .sound[data-on='true'] .mute { display: none; }
 
   .drums {
     display: flex;
     flex-wrap: wrap;
     align-items: end;
-    gap: 18px 26px;
-    margin-top: 30px;
+    justify-content: center;
+    gap: 24px 40px;
   }
   .drum {
     position: relative;
@@ -1024,8 +1105,8 @@ for (let i = 0; i < line.length - 1; i++) {
       0 14px 24px -12px rgb(0 0 0 / 0.5);
     transition: scale 120ms var(--ease-out);
   }
-  .bayan .skin { width: 112px; height: 112px; --tone: var(--sea); }
-  .dayan .skin { width: 86px; height: 86px; --tone: var(--gold); }
+  .bayan .skin { width: clamp(120px, 14vw, 180px); height: clamp(120px, 14vw, 180px); --tone: var(--sea); }
+  .dayan .skin { width: clamp(92px, 10.5vw, 136px); height: clamp(92px, 10.5vw, 136px); --tone: var(--gold); }
   .syahi {
     width: 40%;
     height: 40%;
@@ -1059,6 +1140,7 @@ for (let i = 0; i < line.length - 1; i++) {
   .drum-note {
     flex-basis: 100%;
     margin: 0;
+    text-align: center;
     font-size: 15px;
     color: var(--ink-2);
   }
@@ -1078,21 +1160,21 @@ for (let i = 0; i < line.length - 1; i++) {
     to { opacity: 0; translate: calc(-50% + var(--dx, 0px)) -56px; }
   }
 
-  .more-reels { margin-top: clamp(48px, 6vw, 80px); }
+  .more-reels { margin-top: clamp(28px, 3vw, 40px); }
   .more-reels h3 {
-    font-size: 22px;
+    font-size: 20px;
     font-style: italic;
     font-weight: 400;
   }
   .more-reels ul {
     display: grid;
-    gap: 0 40px;
-    margin: 14px 0 0;
+    gap: 0 28px;
+    margin: 12px 0 0;
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--rule);
   }
-  @media (min-width: 760px) { .more-reels ul { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 600px) { .more-reels ul { grid-template-columns: 1fr 1fr; } }
   .more-reels a {
     display: grid;
     gap: 2px;

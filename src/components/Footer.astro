@@ -9,19 +9,19 @@ interface Props {
 }
 
 const LABELS: Record<string, string> = {
-  FaGithub: 'github',
-  FaXTwitter: 'x',
-  FaLinkedin: 'linkedin',
-  FaYoutube: 'youtube',
-  FaFacebookF: 'facebook',
-  AiFillInstagram: 'instagram',
-  'ssw-icon': 'ssw',
+  FaGithub: 'GitHub',
+  FaXTwitter: 'X',
+  FaLinkedin: 'LinkedIn',
+  FaYoutube: 'YouTube',
+  FaFacebookF: 'Facebook',
+  AiFillInstagram: 'Instagram',
+  'ssw-icon': 'SSW',
 };
 
 function label(raw?: string | null) {
   if (!raw) return '';
   if (LABELS[raw]) return LABELS[raw];
-  return raw.replace(/^(Fa6?|Ai(Fill|Outline)?|Bi)/i, '').toLowerCase() || raw;
+  return raw.replace(/^(Fa6?|Ai(Fill|Outline)?|Bi)/i, '') || raw;
 }
 
 const { config } = Astro.props;
@@ -40,7 +40,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
 <footer class="foot">
   <div class="wide foot-head">
     <p class="one">One water, two homes.</p>
-    <p class="sub">The Golden Temple in Amritsar, where I was born, and Nobbys Lighthouse in Newcastle, where I live. Same water, if you follow it far enough.</p>
+    <p class="sub">The Golden Temple in Amritsar, where I was born, and Nobbys Lighthouse in Newcastle, where I live.</p>
   </div>
 
   <!--
@@ -77,6 +77,22 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
       <span class="lamp" aria-hidden="true"></span>
       <span class="shimmer" aria-hidden="true"></span>
     </div>
+    <!--
+      On a phone the long painting would be a thin strip, or a crop that
+      loses one of the two homes. So it is cut at the middle of the water and
+      shown as two panels, Amritsar over Newcastle, each one at a size where
+      the buildings read. Same two files, so nothing extra loads.
+    -->
+    <div class="halves" role="img" aria-label="Watercolour in two panels. The Golden Temple of Amritsar in its pool, and Nobbys Lighthouse above the sea in Newcastle.">
+      {['left', 'right'].map((side) => (
+        <div class:list={['half', side]}>
+          <img class="day" src="/art/amritsar-newcastle-day-1920.webp" srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w" sizes="200vw" width="1920" height="440" alt="" loading="lazy" decoding="async" />
+          <img class="night" src="/art/amritsar-newcastle-night-1920.webp" srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w" sizes="200vw" width="1920" height="440" alt="" loading="lazy" decoding="async" />
+          {side === 'right' && <span class="lamp" />}
+          <span class="half-cap" aria-hidden="true">{side === 'left' ? <><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</> : 'Newcastle, where I live'}</span>
+        </div>
+      ))}
+    </div>
     <figcaption class="wide">
       <span class="place"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
             <span class="place end">Newcastle, where I live</span>
@@ -87,14 +103,14 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
 
   <!-- gap-y clears the .tap negative margins so wrapped rows can't overlap -->
   <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-6">
-    <a href="/feed.xml" class="quiet tap">rss</a>
+    <a href="/feed.xml" class="quiet tap">RSS</a>
     <!-- Hardcoded next to rss rather than added to the Tina nav: the bird is
          an easter egg, and a fifth nav item would announce it. -->
-    <a href="/hawky" class="quiet tap">hawky</a>
+    <a href="/hawky" class="quiet tap">Hawky</a>
     <!-- Also hardcoded rather than added to the Tina nav. /tea is a standing
          invitation, not a section of the site, and a seventh nav item would
          give it more weight in the header than it wants. -->
-    <a href="/tea" class="quiet tap">tea</a>
+    <a href="/tea" class="quiet tap">Tea</a>
     {social.map((s) => (
       <a
         href={s.url ?? '#'}
@@ -144,7 +160,9 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     </div>
   )}
 
-    <p class="keys-note keys-only">Press <kbd>?</kbd> for keys.</p>
+    <p class="keys-note keys-only keys-door">
+      <button type="button" class="keys-btn" data-open-keys>Keyboard shortcuts <kbd aria-hidden="true">?</kbd></button>
+    </p>
   </div>
 </footer>
 
@@ -215,11 +233,20 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     padding-top: 10px;
     padding-bottom: max(2rem, calc(1.25rem + env(safe-area-inset-bottom)));
   }
-  .keys-note {
-    margin: 18px 0 0;
-    font-size: 13px;
+  .keys-note { margin: 18px 0 0; }
+  .keys-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--ink-3);
+    font: 13px var(--font-sans);
+    cursor: pointer;
   }
+  .keys-btn:hover { color: var(--accent); }
 
   .art {
     --p: 1;
@@ -234,11 +261,51 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
   */
   .canvas {
     position: relative;
-    width: max(100%, 900px);
-    translate: calc(var(--p) * (100vw - 100%) * var(--slide, 0)) calc((1 - var(--p)) * 22px);
+    width: 100%;
+    translate: 0 calc((1 - var(--p)) * 22px);
   }
-  @media (max-width: 899px) {
-    .canvas { --slide: 1; }
+  .halves { display: none; }
+  @media (max-width: 699px) {
+    .canvas, .art > figcaption { display: none; }
+    .halves {
+      display: grid;
+      gap: 6px;
+    }
+    .half {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 960 / 440;
+      background: var(--paper);
+    }
+    :global(.dark) .half { background: #000; }
+    .half img {
+      position: absolute;
+      top: 0;
+      width: 200%;
+      max-width: none;
+      height: 100%;
+    }
+    .half.left img { left: 0; }
+    .half.right img { left: -100%; }
+    .half .day { mix-blend-mode: multiply; }
+    .half .night { display: none; mix-blend-mode: lighten; }
+    :global(.dark) .half .day { display: none; }
+    :global(.dark) .half .night { display: block; }
+    .half .lamp { left: 54.6%; }
+    :global(.dark) .half .lamp { left: 64.8%; width: 2.2%; }
+    .half .lamp { width: 2.2%; }
+    .half-cap {
+      position: absolute;
+      left: var(--gutter);
+      bottom: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: color-mix(in oklab, var(--paper) 88%, transparent);
+      font: 500 13px var(--font-sans);
+      color: var(--ink-2);
+    }
+    .half.right .half-cap { left: auto; right: var(--gutter); }
+    .half-cap .gurmukhi { color: var(--accent); margin-right: 4px; }
   }
 
   .canvas img {

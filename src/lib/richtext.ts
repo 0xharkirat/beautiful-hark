@@ -15,6 +15,8 @@ import ImagePair from '../components/richtext/ImagePair.astro';
 import MarkdownImage from '../components/richtext/MarkdownImage.astro';
 import MarkdownLink from '../components/richtext/MarkdownLink.astro';
 import Video from '../components/richtext/Video.astro';
+import H2 from '../components/richtext/H2.astro';
+import H3 from '../components/richtext/H3.astro';
 
 export const richTextComponents = {
   // `a` and `img` override default node types. The capitalised ones are
@@ -24,6 +26,9 @@ export const richTextComponents = {
   img: MarkdownImage,
   // Adds a Copy button to every fenced code block (see CodeBlock.astro).
   code_block: CodeBlock,
+  // Headings carry an id from their own words, so they can be linked to.
+  h2: H2,
+  h3: H3,
   Video,
   ImagePair,
   Checklist,

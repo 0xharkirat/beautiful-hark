@@ -1,0 +1,14 @@
+---
+/**
+ * An h2 in rich text, with an id made from its words, so a shelf or a
+ * section can be linked to without any script.
+ */
+const html = await Astro.slots.render('default');
+const id = html
+  .replace(/<[^>]+>/g, '')
+  .replace(/&[a-z]+;|&#\d+;/gi, ' ')
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/(^-|-$)/g, '');
+---
+<h2 id={id || undefined} set:html={html} />

@@ -20,7 +20,7 @@ export async function GET(context: { site: URL | undefined }) {
     '## Pages',
     '',
     `- [About](${site}/about): Who Hark is, where he came from, and how he got to SSW`,
-    `- [Writing](${site}/posts): All posts, newest first`,
+    `- [Posts](${site}/posts): All posts, newest first`,
     `- [Poems](${site}/poems): All poems`,
     `- [Recommendations](${site}/recommendations): Things Hark recommends`,
     `- [Tea](${site}/tea): Book a tea or a coffee with Hark, in Newcastle or online`,

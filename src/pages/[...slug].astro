@@ -25,10 +25,10 @@ const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replac
 const shelves =
   slug === 'recommendations'
     ? (((data as any).body?.children ?? []) as any[])
-        .filter((n) => n?.type === 'h2' || n?.type === 'h3')
-        .map((n) => textOf(n).trim())
-        .filter(Boolean)
-        .map((label) => ({ id: slugOf(label), label }))
+        .filter((n) => n?.type === 'h2')
+        .map((n) => ({ label: textOf(n).trim(), level: 2 }))
+        .filter((n) => n.label)
+        .map((n) => ({ id: slugOf(n.label), ...n }))
     : [];
 ---
 
@@ -38,7 +38,45 @@ const shelves =
   wide={slug === 'about'}
 >
   <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug }} primary>
-    <PageBody data={data} />
+    <PageBody data={data}>
+      {shelves.length > 0 && (
+        <nav class="shelf-nav" id="shelves" slot="after-title" aria-label="Shelves">
+          <ul>
+            {shelves.map((s) => (
+              <li class:list={{ sub: s.level === 3 }}><a href={`#${s.id}`}>{s.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </PageBody>
   </TinaIsland>
   {shelves.length > 0 && <RecsDock shelves={shelves} />}
 </Base>
+
+<style>
+  /* Every shelf, one tap away, under the title. */
+  .shelf-nav { margin-top: 22px; }
+  .shelf-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .shelf-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--ink);
+    font: 500 15px var(--font-sans);
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .shelf-nav .sub a { color: var(--ink-2); font-weight: 400; }
+  .shelf-nav a:hover { border-color: var(--accent); color: var(--accent); }
+</style>

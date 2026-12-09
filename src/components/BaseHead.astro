@@ -5,6 +5,10 @@ import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import Analytics from './Analytics.astro';
 import { personLd, SITE_NAME, websiteLd } from '../lib/seo';
+// The italic serif sets every page title, so it is the one face worth
+// fetching before the CSS asks for it. Same file the stylesheet points at, so
+// the build emits it once.
+import serifItalic from '@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2?url';
 
 interface Props {
 	title: string;
@@ -55,6 +59,10 @@ const graph = {
 		}
 		function apply() {
 			document.documentElement.classList.toggle('dark', isDark());
+			// Single-key shortcuts, switched off from the keys sheet.
+			var keysOff = false;
+			try { keysOff = localStorage.getItem('hark:keys') === 'off'; } catch (e) {}
+			document.documentElement.classList.toggle('keys-off', keysOff);
 			// Arms the scroll reveals in global.css. Set here because the router
 			// replaces the html element's classes on every navigation.
 			document.documentElement.classList.add('js');
@@ -73,6 +81,7 @@ const graph = {
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preload" href={serifItalic} as="font" type="font/woff2" crossorigin />
 <meta name="generator" content={Astro.generator} />
 
 <!-- Tina Cloud rewrites media URLs to assets.tina.io in production; warm the connection. -->

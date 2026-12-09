@@ -1,6 +1,6 @@
 ---
 /**
- * /dating — a standalone, unlisted profile page.
+ * /dating - an unlisted profile page, framed as a page of the site.
  *
  * Deliberately does NOT use Base.astro or global.css. It is its own document
  * with its own tokens so it reads as a separate thing from the rest of the
@@ -25,6 +25,7 @@ import Analytics from '../components/Analytics.astro';
 import DatingBody from '../components/islands/DatingBody.astro';
 import { getDating } from '../lib/data';
 import { islands } from '../lib/islands';
+import ThemeToggle from '../components/ThemeToggle.astro';
 
 const result = await getDating();
 const data = result.data?.dating;
@@ -36,27 +37,129 @@ const data = result.data?.dating;
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex" />
-  <meta name="theme-color" content="#f6f3ee" />
-  <title>{data?.name ?? 'Profile'}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
-  />
+  <meta name="theme-color" content="#f4f2ec" />
+  <title>Open to applications | Tales of Hark</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <!-- Same switch as the rest of the site: dark only if the reader chose it. -->
+  <script is:inline>
+    try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  </script>
   {/* standalone: this page has no ClientRouter, so astro:page-load never fires
       and Umami has to do its own pageview. */}
   <Analytics standalone />
 </head>
 <body>
+<a class="skip" href="#main">Skip to the profile</a>
 
-<TinaIsland name="dating" wrapper={islands.dating.wrapper} primary>
-  <DatingBody data={data} />
-</TinaIsland>
+<!--
+  The frame. On a wide screen the profile is a column beside a page of the
+  site: the wordmark home, a title, and the theme switch. On a phone the same
+  intro sits above the feed.
+-->
+<div class="shell">
+  <aside class="intro" aria-label="About this page">
+    <a class="home" href="/"><span aria-hidden="true">&larr;</span> Tales of Hark</a>
+    <h1>Open to <em>applications.</em></h1>
+    <p class="lede">I am Hark: 24, software engineer at SSW in Newcastle. Tabla on weekends, tea all day.</p>
+    <p class="hint">Scroll the profile. The one way to reply is at the end of it.</p>
+    <div class="tools"><ThemeToggle /></div>
+  </aside>
+
+  <div class="col">
+    <TinaIsland name="dating" wrapper={islands.dating.wrapper} primary>
+      <DatingBody data={data} />
+    </TinaIsland>
+  </div>
+</div>
 
 <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
 
 <style>
+  .skip {
+    position: absolute;
+    top: -100px;
+    left: 16px;
+    z-index: 70;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .skip:focus { top: 12px; }
+
+  .intro {
+    position: relative;
+    isolation: isolate;
+    max-width: var(--col);
+    margin-inline: auto;
+    padding: max(18px, env(safe-area-inset-top)) var(--pad) 8px;
+  }
+  /* A soft wash behind the title, the site's watercolour in one stroke. */
+  .intro::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 40px;
+    width: min(360px, 80%);
+    height: 150px;
+    border-radius: 48% 52% 60% 40% / 55% 45% 55% 45%;
+    background: radial-gradient(closest-side, color-mix(in oklab, #d99a1c 38%, transparent), transparent);
+    filter: blur(6px);
+  }
+  .home {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 20px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .home:hover { color: var(--accent); }
+  h1 {
+    margin: 10px 0 0;
+    font-family: var(--serif);
+    font-size: clamp(40px, 11vw, 76px);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+  }
+  h1 em { font-style: italic; }
+  .lede {
+    margin: 16px 0 0;
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.5;
+    max-width: 30em;
+  }
+  .hint { margin: 10px 0 0; font-size: 14px; color: var(--ink-muted); }
+  .tools { margin-top: 12px; }
+
+  @media (min-width: 1000px) {
+    .shell {
+      display: grid;
+      grid-template-columns: minmax(320px, 440px) var(--col);
+      justify-content: center;
+      gap: clamp(40px, 6vw, 96px);
+      padding-inline: 32px;
+    }
+    .intro {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-width: none;
+      margin: 0;
+      padding: 48px 0 32px;
+    }
+    .intro::before { top: 90px; }
+    .col :global(.bar-in),
+    .col :global(.feed),
+    .col :global(.outro) { max-width: none; }
+  }
+
   .toast {
     position: fixed;
     z-index: 60;

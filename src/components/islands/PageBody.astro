@@ -28,6 +28,7 @@ const body = (data as any)?.body ?? null;
 				{!hasBlocks && data.title && (
 					<h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
 				)}
+				<slot name="after-title" />
 				<div data-tina-field={tinaField(data, 'body')} class="prose mt-6">
 					<TinaMarkdown content={body} components={richTextComponents} />
 				</div>

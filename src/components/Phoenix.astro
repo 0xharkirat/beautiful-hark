@@ -200,6 +200,11 @@
       el.style.left = `${Math.round(x - CELL / 2)}px`;
       el.style.top = `${Math.round(y - CELL / 2)}px`;
       el.style.transform = facing < 0 ? 'scaleX(-1)' : '';
+      // The header stays on screen and has a paper ground, so in its band the
+      // bird is lifted over it rather than hidden behind it. Everywhere else
+      // it keeps flying behind the page.
+      const band = document.querySelector('body > header, [data-site-header]')?.getBoundingClientRect().bottom ?? 0;
+      el.style.zIndex = y - CELL / 2 < band ? '45' : '';
 
       // Ground shadow. Height is faked, since a page has no ground plane and
       // the bird has no third axis: what actually reads as altitude is the

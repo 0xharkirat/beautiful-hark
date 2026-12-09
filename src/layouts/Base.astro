@@ -70,19 +70,40 @@ const config = (await getGlobal()).data?.global ?? null;
         <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 1.25" result="pits" />
         <feComposite in="paint" in2="pits" operator="in" />
       </filter>
+      <!--
+        The night version: the same wet edge and pooled rim, without the paper
+        tooth. On dark water the tooth read as grit, and grit in a soft colour
+        is what made the night washes look muddy.
+      -->
+      <filter id="wc-night" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="4" seed="11" result="warp" />
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale="46" xChannelSelector="R" yChannelSelector="G" result="bled" />
+        <feGaussianBlur in="bled" stdDeviation="4" result="soft" />
+        <feMorphology in="soft" operator="erode" radius="5" result="inner" />
+        <feComposite in="soft" in2="inner" operator="out" result="rim" />
+        <feComponentTransfer in="soft" result="body"><feFuncA type="linear" slope="0.55" /></feComponentTransfer>
+        <feMerge><feMergeNode in="body" /><feMergeNode in="rim" /></feMerge>
+      </filter>
     </svg>
 
-    <!-- The keys sheet. ? opens it on every page. -->
+    <!-- The keys sheet. ? opens it on every page, and so does any [data-open-keys] button. -->
     <dialog class="keysheet" data-keysheet aria-labelledby="keys-title">
       <h2 id="keys-title">Keys</h2>
+      <p class="keys-lede">Single keys, so they only work when you are not typing in a box.</p>
       <dl>
         <dt><kbd>J</kbd></dt><dd>Next chapter, post or poem</dd>
         <dt><kbd>K</kbd></dt><dd>Previous one</dd>
         <dt><kbd>1</kbd><kbd>7</kbd></dt><dd>Jump to a chapter, on the home page</dd>
-        <dt><kbd>G</kbd><kbd>N</kbd><kbd>D</kbd></dt><dd>Ge, Na and Dha on the tabla, when it is on screen</dd>
+        <dt><kbd>G</kbd><kbd>N</kbd><kbd>D</kbd></dt><dd>Ge, Na and Dha on the tabla, when the drums are on screen</dd>
         <dt><kbd>/</kbd></dt><dd>Search the recommendations</dd>
-        <dt><kbd>?</kbd></dt><dd>This sheet</dd>
+        <dt><kbd>?</kbd></dt><dd>Show this list</dd>
       </dl>
+      <label class="keys-switch">
+        <input type="checkbox" role="switch" data-keys-switch checked />
+        <span class="track" aria-hidden="true"></span>
+        <span>Single-key shortcuts</span>
+      </label>
+      <p class="keys-note-off">Off, the keys above do nothing. This browser remembers.</p>
       <form method="dialog"><button class="close" type="submit">Close</button></form>
     </dialog>
 
@@ -100,7 +121,7 @@ const config = (await getGlobal()).data?.global ?? null;
 
       function reveal() {
         io?.disconnect();
-        const items = document.querySelectorAll<HTMLElement>('[data-reveal]:not(.in)');
+        const items = document.querySelectorAll<HTMLElement>(':is([data-reveal], .dry, .rise, .bloom):not(.in)');
         if (!('IntersectionObserver' in window)) {
           items.forEach((el) => el.classList.add('in'));
           return;
@@ -113,7 +134,7 @@ const config = (await getGlobal()).data?.global ?? null;
               io?.unobserve(e.target);
             }
           },
-          { rootMargin: '0px 0px -12% 0px' },
+          { rootMargin: '0px 0px -4% 0px' },
         );
         items.forEach((el) => io?.observe(el));
       }
@@ -182,11 +203,22 @@ const config = (await getGlobal()).data?.global ?? null;
         Keys. J and K walk the page's [data-k] items: chapters on home, rows
         on the lists. Whichever item is nearest the top of the screen is
         "here", so the keys always start from what the reader is looking at,
-        not from where they last pressed. Typing in a field never triggers
-        anything, and neither does a key with a modifier.
+        not from where they last pressed.
+
+        Single keys are easy to hit by accident, by voice control above all
+        (WCAG 2.1.4). So they only run when nothing that takes typing has
+        focus, never with a modifier, and the switch in the keys sheet turns
+        every one of them off. BaseHead sets html.keys-off before paint from
+        the stored choice, and every key handler on the site reads that class.
       */
-      const typing = (t: EventTarget | null) =>
-        t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      const KEY = 'hark:keys';
+      const keysOn = () => !document.documentElement.classList.contains('keys-off');
+      const typing = (t: EventTarget | null) => {
+        const el = (t instanceof HTMLElement ? t : null) ?? (document.activeElement as HTMLElement | null);
+        const busy = (n: HTMLElement | null) =>
+          !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName));
+        return busy(el) || busy(document.activeElement as HTMLElement | null);
+      };
 
       const here = (items: HTMLElement[]) => {
         const focused = items.findIndex((el) => el === document.activeElement || el.contains(document.activeElement));
@@ -206,7 +238,9 @@ const config = (await getGlobal()).data?.global ?? null;
       };
 
       document.addEventListener('keydown', (e) => {
-        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || !keysOn()) return;
+        // Another dialog (the menu) owns the keyboard while it is open.
+        if (document.querySelector('dialog[open]:not([data-keysheet])')) return;
         const sheet = document.querySelector<HTMLDialogElement>('[data-keysheet]');
         if (e.key === '?') {
           e.preventDefault();
@@ -237,6 +271,54 @@ const config = (await getGlobal()).data?.global ?? null;
         if (!open) return;
         document.querySelector<HTMLDialogElement>('[data-keysheet]')?.showModal();
       });
+
+      // The switch in the sheet. Stored, and mirrored on <html> at once.
+      function wireKeysSwitch() {
+        const box = document.querySelector<HTMLInputElement>('[data-keys-switch]');
+        if (!box || box.dataset.bound) return;
+        box.dataset.bound = '1';
+        box.checked = keysOn();
+        box.addEventListener('change', () => {
+          document.documentElement.classList.toggle('keys-off', !box.checked);
+          try { localStorage.setItem(KEY, box.checked ? 'on' : 'off'); } catch {}
+        });
+      }
+      document.addEventListener('astro:page-load', wireKeysSwitch);
+
+      /*
+        Focus never lands under the fixed header or a dock (WCAG 2.4.11).
+        scroll-padding on <html> covers scrolling to anchors, but a browser
+        moving focus with Tab only scrolls when the element is off screen, and
+        "on screen" still includes the strip behind the dock. So after any
+        focus move, nudge the page by exactly the overlap.
+      */
+      document.addEventListener('focusin', (e) => {
+        const el = e.target as HTMLElement | null;
+        if (!el || el === document.body || el.closest('[data-site-header], [data-dock], [data-finder], dialog')) return;
+        // After the browser's own scroll for this focus move, not before it.
+        // That scroll can be smooth, so check again once it has settled.
+        requestAnimationFrame(() => clear(el));
+        setTimeout(() => { if (document.activeElement === el) clear(el); }, 450);
+      });
+      function clear(el: HTMLElement) {
+        const r = el.getBoundingClientRect();
+        const head = document.querySelector('[data-site-header]')?.getBoundingClientRect();
+        const H = window.innerHeight;
+        const tops: number[] = [];
+        // The chapter dock slides in and out, so read where it rests, not
+        // where its animation has got to. It is up while the chapters fill
+        // the middle of the screen (the same band its observer watches).
+        const dock = document.querySelector<HTMLElement>('[data-dock]');
+        const ch = document.querySelector('[data-chapters]')?.getBoundingClientRect();
+        if (dock && (dock.classList.contains('is-on') || (ch && ch.top < H * 0.6 && ch.bottom > H * 0.3))) {
+          tops.push(H - dock.offsetHeight - (parseFloat(getComputedStyle(dock).bottom) || 14));
+        }
+        const finder = document.querySelector<HTMLElement>('[data-finder]')?.getBoundingClientRect();
+        if (finder && finder.top < H && finder.bottom > 0) tops.push(finder.top);
+        const floor = Math.min(H, ...tops);
+        if (r.bottom > floor - 12 && r.height < floor) window.scrollBy({ top: r.bottom - floor + 24, behavior: 'instant' });
+        else if (head && r.top < head.bottom + 8) window.scrollBy({ top: r.top - head.bottom - 24, behavior: 'instant' });
+      }
     </script>
   </body>
 </html>

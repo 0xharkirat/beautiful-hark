@@ -41,7 +41,7 @@ export const chapters: Chapter[] = [
     body: [
       'I was born in Amritsar. Both my parents are teachers.',
       'My first time on a stage was a school play based on Cinderella, in 2009. My job was to find Cinderella for the Prince. I found her.',
-      'I wanted to join the Indian Navy. My glasses said no. Then CS50 turned me towards computers, and that was that.',
+      'I wanted to join the Indian Navy, but I wear glasses, so I couldn\'t. Then CS50 turned me towards computers.',
     ],
   },
   {
@@ -62,8 +62,8 @@ export const chapters: Chapter[] = [
     mark: '2023',
     tone: 'sea',
     body: [
-      'In 2023 I was working in an Amazon warehouse. My first trip to Newcastle was on one of the trucks, as a passenger.',
-      'I came in with the parcels, and I stayed.',
+      'In 2023 I was working in an Amazon warehouse. My first trip to Newcastle was on one of the trucks.',
+      'I came as a passenger, and I stayed.',
     ],
   },
   {
@@ -81,7 +81,7 @@ export const chapters: Chapter[] = [
   {
     id: 'ssw',
     name: 'SSW',
-    title: 'SSW, for real',
+    title: 'Hired at SSW',
     mark: '2025',
     tone: 'sea',
     body: [
@@ -96,8 +96,8 @@ export const chapters: Chapter[] = [
     mark: 'Since Year 5',
     tone: 'gold',
     body: [
-      'I have played tabla since Year 5. Every Saturday and Sunday I play at the Newcastle Gurdwara.',
-      'Sometimes I put a song on and play along with it.',
+      'I have played tabla since Year 5.',
+      'These days I play at the Newcastle Gurdwara, every Saturday and Sunday.',
     ],
   },
   {

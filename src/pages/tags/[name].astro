@@ -30,7 +30,7 @@ const shortDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' }) : '';
 ---
 
-<Base title={pretty} description={`Writing tagged ${pretty}.`}>
+<Base title={pretty} description={`Posts tagged ${pretty}.`}>
   <div class="column">
     <p class="meta">
       <a href="/tags" class="link">tags</a> / {name}

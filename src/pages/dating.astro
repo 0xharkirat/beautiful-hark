@@ -37,7 +37,7 @@ const data = result.data?.dating;
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex" />
   <meta name="theme-color" content="#f2f2f0" />
-  <title>{data?.name ?? 'Profile'}</title>
+  <title>{data?.name ? `${data.name} | Tales of Hark` : 'Tales of Hark'}</title>
   <script is:inline>
     try { document.documentElement.classList.toggle('dark', localStorage.getItem('theme') === 'dark'); } catch (e) {}
   </script>
@@ -46,6 +46,7 @@ const data = result.data?.dating;
   <Analytics standalone />
 </head>
 <body>
+<a class="skip" href="#main">Skip to the profile</a>
 
 <TinaIsland name="dating" wrapper={islands.dating.wrapper} primary>
   <DatingBody data={data} />
@@ -70,6 +71,19 @@ const data = result.data?.dating;
   }
 
   @keyframes fade { from { opacity: 0; } }
+
+  .skip {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 100;
+    padding: 10px 16px;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+  }
+  .skip:focus { top: 12px; }
 </style>
 
 <script>

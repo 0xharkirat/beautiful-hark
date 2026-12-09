@@ -58,7 +58,15 @@ const { heading, items } = Astro.props;
 
   .by { font-size: 13px; font-style: normal; color: var(--ink-muted); }
 
+  /* Wide enough for two: a plain grid, nothing cut off at the column edge. */
   @media (min-width: 760px) {
-    .voucher { flex-basis: 300px; }
+    .rail {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+    .body { font-size: 18px; }
   }
 </style>

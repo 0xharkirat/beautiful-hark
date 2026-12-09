@@ -1,36 +1,58 @@
 ---
 /**
- * The tabla reel in a phone-shaped frame, with its own small player.
+ * The tabla reels in a phone-shaped frame, with its own small player.
  *
- * preload="none": nothing is fetched until the frame is close to the screen.
- * It then starts muted, and the sound button turns the sound on. With reduced
- * motion it never starts by itself; the play button is there instead.
+ * Both hosted reels share one frame; a segmented control swaps between them.
+ * preload="none": nothing is fetched until the frame is close to the screen,
+ * and only the chosen reel loads. It starts muted, and the sound button turns
+ * the sound on. With reduced motion it never starts by itself; the play
+ * button is there instead. A reel that is not 9:16 sits on a blurred copy of
+ * its own poster, the way Instagram shows it, so there are no black bars.
  */
-import { featuredReel, reels } from '../lib/reels';
+import { hostedReels, reels } from '../lib/reels';
 
-const reel = featuredReel;
-const others = reels.filter((r) => r.slug !== reel.slug);
-const total = reel.seconds ?? 0;
+const others = reels.filter((r) => !r.src);
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const first = hostedReels[0];
+const total = first.seconds ?? 0;
+const tall = (r: (typeof hostedReels)[number]) => !r.w || !r.h || r.h / r.w > 1.7;
+/** "Title." unless the title already ends in punctuation. */
+const titled = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
 ---
 
 <section class="wide tabla" aria-labelledby="tabla-title">
   <div class="stage">
+    {hostedReels.length > 1 && (
+      <div class="seg" role="group" aria-label="Choose a reel" data-seg>
+        {hostedReels.map((r, i) => (
+          <button type="button" class="seg-btn" data-pick={r.slug} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {r.title}
+          </button>
+        ))}
+        <span class="seg-pill" aria-hidden="true"></span>
+      </div>
+    )}
+
     <div class="phone" data-reel>
       <div class="screen">
-        <video
-          playsinline
-          muted
-          loop
-          preload="none"
-          poster={`${reel.src}-poster.webp`}
-          width={reel.w}
-          height={reel.h}
-          aria-label={`Hark playing tabla along to ${reel.title}`}
-        >
-          <source src={`${reel.src}.webm`} type="video/webm" />
-          <source src={`${reel.src}.mp4`} type="video/mp4" />
-        </video>
+        {hostedReels.map((r, i) => (
+          <div class:list={['clip', { squat: !tall(r) }]} data-clip-slug={r.slug} data-seconds={r.seconds ?? 0} hidden={i !== 0}>
+            {!tall(r) && <img class="reel-blur" src={`${r.src}-poster.webp`} alt="" loading="lazy" decoding="async" />}
+            <video
+              playsinline
+              muted
+              loop
+              preload="none"
+              poster={`${r.src}-poster.webp`}
+              width={r.w}
+              height={r.h}
+              aria-label={`Hark playing tabla along to ${r.title}`}
+            >
+              <source src={`${r.src}.webm`} type="video/webm" />
+              <source src={`${r.src}.mp4`} type="video/mp4" />
+            </video>
+          </div>
+        ))}
         <span class="island" aria-hidden="true"></span>
 
         <button type="button" class="big-play" data-play aria-label="Play the video">
@@ -69,10 +91,14 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
       I have played since Year 5, back in Amritsar. Now I play at the Newcastle Gurdwara on Saturdays and Sundays, and
       sometimes along to songs I like.
     </p>
-    <p class="note">
-      <span class="serif">{reel.title}</span>. {reel.note}
-      <a class="link ig" href={reel.url} target="_blank" rel="noopener noreferrer">Watch on Instagram<span class="sr-only"> (opens in a new tab)</span></a>
-    </p>
+    <ul class="notes">
+      {hostedReels.map((r, i) => (
+        <li class="note" data-note={r.slug} data-active={i === 0 ? 'true' : 'false'}>
+          <span class="serif">{titled(r.title)}</span> {r.note}
+          <a class="link ig" href={r.url} target="_blank" rel="noopener noreferrer">Watch on Instagram<span class="sr-only">: {r.title} (opens in a new tab)</span></a>
+        </li>
+      ))}
+    </ul>
 
     <div class="more">
       <p class="more-head">More reels on Instagram</p>
@@ -112,41 +138,57 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
     if (!box || box.dataset.bound) return;
     box.dataset.bound = '1';
     const section = box.closest('section');
-    const video = box.querySelector('video');
+    const clips = [...box.querySelectorAll<HTMLElement>('[data-clip-slug]')];
     const seek = box.querySelector<HTMLInputElement>('[data-seek]');
     const time = box.querySelector<HTMLElement>('[data-time]');
     const toggle = box.querySelector<HTMLButtonElement>('[data-toggle]');
     const big = box.querySelector<HTMLButtonElement>('[data-play]');
     const sound = section?.querySelector<HTMLButtonElement>('[data-sound]');
     const soundLabel = section?.querySelector<HTMLElement>('[data-sound-label]');
-    if (!video || !seek || !time || !toggle || !big || !sound || !soundLabel) return;
+    const picks = [...(section?.querySelectorAll<HTMLButtonElement>('[data-pick]') ?? [])];
+    const seg = section?.querySelector<HTMLElement>('[data-seg]');
+    const notes = [...(section?.querySelectorAll<HTMLElement>('[data-note]') ?? [])];
+    if (!clips.length || !seek || !time || !toggle || !big || !sound || !soundLabel) return;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     // Once someone pauses, scrolling must not start it again.
     let chosePause = false;
+    let muted = true;
+    let inView = false;
+    let active = clips[0];
+    const vid = (c: HTMLElement) => c.querySelector('video')!;
+    let video = vid(active);
+    const secondsOf = (c: HTMLElement) => Number(c.dataset.seconds) || 0;
 
     const sync = () => {
       const playing = !video.paused;
       box.classList.toggle('is-playing', playing);
       toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     };
-    video.addEventListener('play', sync);
-    video.addEventListener('pause', sync);
     // The slider counts whole seconds. While someone holds or focuses it,
     // playback must not write back into it, or arrow keys fight the clock.
     let holding = false;
-    const label = (t: number) => `${fmt(t)} of ${fmt(video.duration || Number(seek.max))}`;
-    video.addEventListener('loadedmetadata', () => {
-      if (video.duration) seek.max = String(Math.floor(video.duration));
-    });
-    video.addEventListener('timeupdate', () => {
-      const d = video.duration || 1;
-      const p = video.currentTime / d;
-      box.style.setProperty('--p', p.toFixed(4));
-      time.textContent = `${fmt(video.currentTime)} / ${fmt(video.duration || 0)}`;
+    const dur = () => video.duration || secondsOf(active) || Number(seek.max);
+    const label = (t: number) => `${fmt(t)} of ${fmt(dur())}`;
+    const paint = () => {
+      const t = video.currentTime;
+      box.style.setProperty('--p', (t / (dur() || 1)).toFixed(4));
+      time.textContent = `${fmt(t)} / ${fmt(dur())}`;
       if (holding) return;
-      seek.value = String(Math.floor(video.currentTime));
-      seek.setAttribute('aria-valuetext', label(video.currentTime));
-    });
+      seek.value = String(Math.floor(t));
+      seek.setAttribute('aria-valuetext', label(t));
+    };
+
+    for (const c of clips) {
+      const v = vid(c);
+      // Only the reel on show drives the controls.
+      v.addEventListener('play', () => { if (v === video) sync(); });
+      v.addEventListener('pause', () => { if (v === video) sync(); });
+      v.addEventListener('loadedmetadata', () => {
+        if (v === video && v.duration) seek.max = String(Math.floor(v.duration));
+      });
+      v.addEventListener('timeupdate', () => { if (v === video) paint(); });
+    }
+
     seek.addEventListener('pointerdown', () => { holding = true; });
     seek.addEventListener('pointerup', () => { holding = false; });
     seek.addEventListener('keydown', () => { holding = true; });
@@ -154,7 +196,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
     seek.addEventListener('input', () => {
       const t = Number(seek.value);
       seek.setAttribute('aria-valuetext', label(t));
-      box.style.setProperty('--p', (t / (video.duration || Number(seek.max))).toFixed(4));
+      box.style.setProperty('--p', (t / (dur() || 1)).toFixed(4));
       if (video.readyState > 0) video.currentTime = t;
     });
 
@@ -167,10 +209,46 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
     big.addEventListener('click', flip);
 
     sound.addEventListener('click', () => {
-      video.muted = !video.muted;
-      if (!video.muted && video.paused) { chosePause = false; play(); }
-      sound.setAttribute('aria-pressed', String(!video.muted));
-      soundLabel.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+      muted = !muted;
+      video.muted = muted;
+      if (!muted && video.paused) { chosePause = false; play(); }
+      sound.setAttribute('aria-pressed', String(!muted));
+      soundLabel.textContent = muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+    });
+
+    // Switching: pause the old reel, show the new one in the same frame, and
+    // play it, since the click itself asked for it. Sound carries over only if
+    // the visitor already turned it on.
+    const choose = (slug: string) => {
+      const next = clips.find((c) => c.dataset.clipSlug === slug);
+      if (!next || next === active) return;
+      video.pause();
+      active.hidden = true;
+      next.hidden = false;
+      active = next;
+      video = vid(next);
+      video.muted = muted;
+      seek.max = String(Math.floor(video.duration || secondsOf(next)));
+      paint();
+      sync();
+      picks.forEach((b, i) => {
+        const on = b.dataset.pick === slug;
+        b.setAttribute('aria-pressed', String(on));
+        if (on) seg?.style.setProperty('--i', String(i));
+      });
+      notes.forEach((n) => { n.dataset.active = String(n.dataset.note === slug); });
+      chosePause = false;
+      play();
+    };
+    picks.forEach((b) => b.addEventListener('click', () => choose(b.dataset.pick ?? '')));
+    // Arrow keys move between the two segments, like a native switch.
+    seg?.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const i = picks.indexOf(document.activeElement as HTMLButtonElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + picks.length) % picks.length;
+      picks[j].focus();
     });
 
     // Lazy start: fetch and play only near the screen, pause when it leaves.
@@ -178,8 +256,9 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
       new IntersectionObserver(
         (entries) => {
           for (const e of entries) {
-            if (e.isIntersecting && !still.matches && !chosePause) play();
-            else if (!e.isIntersecting && !video.paused) video.pause();
+            inView = e.isIntersecting;
+            if (inView && !still.matches && !chosePause) play();
+            else if (!inView && !video.paused) video.pause();
           }
         },
         { threshold: 0.35 },
@@ -296,11 +375,74 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
     aspect-ratio: 9 / 16;
     isolation: isolate;
   }
+  .clip { position: absolute; inset: 0; }
+  .clip[hidden] { display: none; }
   video {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  /* A reel that is not 9:16 keeps its whole picture, on a blurred, dimmed copy of itself. */
+  .clip.squat video { object-fit: contain; }
+  .reel-blur {
+    position: absolute;
+    inset: -24px;
+    width: calc(100% + 48px);
+    height: calc(100% + 48px);
+    max-width: none;
+    object-fit: cover;
+    filter: blur(22px) saturate(1.3) brightness(0.55);
+  }
+
+  /* ── The reel switch: a small segmented control with a sliding pill ── */
+  .seg {
+    --i: 0;
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    width: min(340px, 82vw);
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--sunken);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--rule);
+    isolation: isolate;
+  }
+  .seg-pill {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 2);
+    border-radius: 999px;
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+    translate: calc(var(--i) * 100%) 0;
+    transition: translate 420ms var(--spring);
+    z-index: -1;
+  }
+  .seg-btn {
+    min-height: 36px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 999px;
+    text-wrap: balance;
+    font: inherit;
+    font-size: var(--type-1);
+    font-weight: 550;
+    line-height: 1.2;
+    color: var(--ink-3);
+    background: none;
+    cursor: pointer;
+    transition: color 0.2s ease, scale 140ms var(--ease-out);
+  }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn:active { scale: 0.96; }
+  .seg-btn[aria-pressed='true'] { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) {
+    .seg-pill { transition: none; }
   }
   /* Glass: a faint diagonal sheen over the screen. */
   .screen::after {
@@ -471,7 +613,26 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
     line-height: 1.65;
     color: var(--ink-2);
   }
-  .note { margin: 12px 0 0; font-size: var(--type-2); color: var(--ink-3); }
+  .notes { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .note {
+    position: relative;
+    padding-left: 16px;
+    font-size: var(--type-2);
+    color: var(--ink-3);
+  }
+  /* A kesri dot marks the reel in the frame. */
+  .note::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--rule);
+    transition: background-color 0.2s ease, scale 300ms var(--spring);
+  }
+  .note[data-active='true']::before { background: var(--kesri); scale: 1.15; }
   .note .serif { color: var(--ink); font-style: italic; }
   .note .ig { display: inline-flex; align-items: center; min-height: 24px; margin-left: 4px; color: var(--accent); white-space: nowrap; }
 

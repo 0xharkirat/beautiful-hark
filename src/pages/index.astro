@@ -5,7 +5,7 @@ import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
 import { getPage, getTea, listPoems, listPosts } from '../lib/data';
 import { journey, wall } from '../lib/home';
-import { featuredReel, reels } from '../lib/reels';
+import { hostedReels, reels } from '../lib/reels';
 import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
 import { islands } from '../lib/islands';
@@ -22,10 +22,15 @@ const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '')
 const short = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 
-const reel = featuredReel;
-const others = reels.filter((r) => r.slug !== reel.slug);
+// Both hosted reels share one player; the switch swaps its source.
+const reel = hostedReels[0];
+const others = reels.filter((r) => !r.src);
 const secs = reel.seconds ?? 0;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const artist: Record<string, string> = { 'i-wanna-be-yours': 'Arctic Monkeys', 'where-is-my-husband': 'RAYE' };
+const spoken = (r: typeof reel) =>
+  `Hark playing tabla to ${r.title}${artist[r.slug] ? ` by ${artist[r.slug]}` : ''}`;
+const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
 ---
 
 <Base
@@ -50,7 +55,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
         <button type="button" class="btn ghost" data-reel-play aria-pressed="false">
           <span data-label>Play</span>
         </button>
-        <a class="btn ghost" href={reel.url} target="_blank" rel="noopener noreferrer">
+        <a class="btn ghost" href={reel.url} target="_blank" rel="noopener noreferrer" data-reel-ig>
           Watch on Instagram <span class="arr out" aria-hidden="true">↗</span>
         </a>
       </div>
@@ -81,7 +86,31 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
     <!-- The plate: a dot grid, the reel at its centre, crop marks on its
          corners and dimension lines along two edges, like a drawing. -->
     <figure class="plate" data-reveal style="--i:1">
-      <div class="mount reg bloom" data-reel>
+      {hostedReels.length > 1 && (
+        <div class="pick cells" role="group" aria-label="Choose a reel">
+          {hostedReels.map((r, i) => (
+            <button
+              type="button"
+              aria-pressed={i === 0 ? 'true' : 'false'}
+              data-reel-pick={r.slug}
+              data-src={r.src}
+              data-ratio={ratio(r)}
+              data-w={r.w}
+              data-h={r.h}
+              data-secs={r.seconds ?? 0}
+              data-url={r.url}
+              data-title={r.title}
+              data-note={r.note}
+              data-label={spoken(r)}
+            >
+              <span class="n">{String(i + 1).padStart(2, '0')}</span>
+              <span class="pt">{r.title}</span>
+              <span class="pd">{clock(r.seconds ?? 0)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="mount reg bloom" data-reel style={`--ar: ${ratio(reel)}`}>
         <video
           poster={`${reel.src}-poster.webp`}
           width={reel.w}
@@ -90,7 +119,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
           loop
           playsinline
           preload="none"
-          aria-label={`Hark playing tabla to ${reel.title} by Arctic Monkeys`}
+          aria-label={spoken(reel)}
         >
           <source src={`${reel.src}.webm`} type="video/webm" />
           <source src={`${reel.src}.mp4`} type="video/mp4" />
@@ -108,8 +137,9 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
         <div class="track" aria-hidden="true"><span data-reel-bar></span></div>
       </div>
       <figcaption>
-        <span class="t">{reel.title}</span>
-        <span class="meta"><span data-reel-time>0:00</span> / {clock(secs)}</span>
+        <span class="t" data-reel-title>{reel.title}</span>
+        <span class="meta"><span data-reel-time>0:00</span> / <span data-reel-total>{clock(secs)}</span></span>
+        <span class="note" data-reel-note>{reel.note}</span>
       </figcaption>
     </figure>
 
@@ -302,6 +332,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
     const time = document.querySelector<HTMLElement>('[data-reel-time]');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let userPaused = still;
+    let onScreen = false;
 
     const label = (b: HTMLButtonElement, t: string) => {
       const l = b.querySelector('[data-label]');
@@ -328,6 +359,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
     new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
+          onScreen = e.isIntersecting;
           if (e.isIntersecting && !userPaused) void video.play().catch(() => {});
           else if (!e.isIntersecting) video.pause();
         }
@@ -344,6 +376,45 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
       if (video.paused) { userPaused = false; void video.play().catch(() => {}); }
       else { userPaused = true; video.pause(); }
     });
+
+    /*
+      The switch. One player, so switching pauses the reel that was playing,
+      swaps the sources and poster, and lets the frame take the new shape.
+      The new reel starts only if the player is on screen and not paused by
+      hand. Sound stays as the visitor left it, since the switch is a tap.
+    */
+    const picks = document.querySelectorAll<HTMLButtonElement>('[data-reel-pick]');
+    const ig = document.querySelector<HTMLAnchorElement>('[data-reel-ig]');
+    const title = document.querySelector<HTMLElement>('[data-reel-title]');
+    const note = document.querySelector<HTMLElement>('[data-reel-note]');
+    const total = document.querySelector<HTMLElement>('[data-reel-total]');
+    const choose = (b: HTMLButtonElement) => {
+      if (b.getAttribute('aria-pressed') === 'true') return;
+      const d = b.dataset;
+      video.pause();
+      picks.forEach((p) => p.setAttribute('aria-pressed', String(p === b)));
+      mount.style.setProperty('--ar', d.ratio ?? '9 / 16');
+      video.poster = `${d.src}-poster.webp`;
+      video.width = Number(d.w);
+      video.height = Number(d.h);
+      video.setAttribute('aria-label', d.label ?? '');
+      const [webm, mp4] = video.querySelectorAll('source');
+      webm.src = `${d.src}.webm`;
+      mp4.src = `${d.src}.mp4`;
+      video.load();
+      bar?.style.setProperty('--t', '0');
+      if (time) time.textContent = '0:00';
+      if (total) {
+        const s = Number(d.secs ?? 0);
+        total.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      }
+      if (title) title.textContent = d.title ?? '';
+      if (note) note.textContent = d.note ?? '';
+      if (ig && d.url) ig.href = d.url;
+      if (onScreen && !userPaused) void video.play().catch(() => {});
+      paint();
+    };
+    picks.forEach((b) => b.addEventListener('click', () => choose(b)));
     paint();
   }
 
@@ -538,6 +609,52 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
     background-size: 16px 16px;
     background-position: center;
   }
+  /* The switch: two hairline cells over the plate, the live one marked by a
+     red rule along its top edge. */
+  .pick {
+    justify-self: center;
+    width: min(100%, 380px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 8px;
+  }
+  .pick button {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    gap: 2px 8px;
+    min-height: 56px;
+    padding: 10px 12px;
+    border: 0;
+    color: var(--ink-3);
+    font: 500 14px/1.25 var(--font-sans);
+    letter-spacing: -0.01em;
+    text-align: left;
+    cursor: pointer;
+    transition: color var(--time-1) ease, background-color var(--time-1) ease;
+  }
+  .pick button::before {
+    content: '';
+    position: absolute;
+    inset: -1px -1px auto;
+    height: 2px;
+    background: var(--accent);
+    scale: 0 1;
+    transform-origin: 0 50%;
+    transition: scale var(--time-2) var(--ease-out);
+  }
+  .pick button:hover { color: var(--ink); background: var(--raised); }
+  .pick button[aria-pressed='true'] { color: var(--ink); }
+  .pick button[aria-pressed='true']::before { scale: 1 1; }
+  .pick button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; z-index: 1; }
+  .pick .n { grid-row: span 2; font: 500 12px/1.6 var(--font-mono); color: var(--ink-3); }
+  .pick button[aria-pressed='true'] .n { color: var(--accent); }
+  .pick .pt { overflow-wrap: anywhere; }
+  .pick .pd { font: 400 12px/1.4 var(--font-mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    .pick button::before { transition: none; }
+  }
+
   .mount {
     position: relative;
     justify-self: center;
@@ -548,7 +665,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: var(--ar, 9 / 16);
     object-fit: cover;
     background: var(--sunk);
   }
@@ -563,14 +680,19 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
   .plate figcaption {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 12px;
+    gap: 2px 12px;
     justify-self: center;
     width: min(100%, 380px);
-    padding-top: 4px;
+    padding: 6px 0 4px;
     font-size: 14px;
+    /* Paper behind the words, so the dot grid never runs through them. */
+    background: var(--paper);
+    box-shadow: 0 0 0 4px var(--paper);
   }
   .plate .t { font-weight: 500; }
+  .plate figcaption .note { flex-basis: 100%; color: var(--ink-3); }
 
   .more h3 { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); font-family: var(--font-mono); }
   .more ul { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }

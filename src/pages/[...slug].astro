@@ -24,7 +24,118 @@ if (!data) return new Response('Not Found', { status: 404 });
   description={(data as any).description ?? ''}
   wide={slug === 'about'}
 >
-  <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug }} primary>
-    <PageBody data={data} />
-  </TinaIsland>
+  <div class={`page page-${slug}`}>
+    {slug === 'recommendations' && (
+      <div class="rec-bar" data-rec-bar>
+        <div class="wide bar-in">
+          <nav aria-label="Sections" class="jump" data-rec-jump></nav>
+          <div class="tools">
+            <label class="filter">
+              <span class="sr-only">Filter the list</span>
+              <input type="search" placeholder="Filter" data-rec-filter autocomplete="off" />
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-rec-hide />
+              <span>Hide ticked</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    )}
+    <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug }} primary>
+      <PageBody data={data} />
+    </TinaIsland>
+  </div>
 </Base>
+
+<script>
+  /*
+    Recommendations: a sticky bar with a jump link per section and its count,
+    a text filter, and a switch that hides what you have ticked. The ticks
+    themselves are Checklist.astro's, kept in localStorage.
+
+    Each item's trailing " - 10 min" is split into its own mono span. The
+    text is not changed, only wrapped, so textContent (which the checklist
+    hashes to remember a tick) stays exactly the same.
+  */
+  function wireRecs() {
+    const bar = document.querySelector<HTMLElement>('[data-rec-bar]');
+    const prose = document.querySelector<HTMLElement>('.page-recommendations .prose');
+    if (!bar || !prose || bar.dataset.bound) return;
+    bar.dataset.bound = '1';
+
+    for (const li of prose.querySelectorAll('li')) {
+      const host = li.querySelector(':scope > p') ?? li;
+      const last = host.lastChild;
+      if (!last || last.nodeType !== Node.TEXT_NODE) continue;
+      const m = /^(.*?)( - )([\d][^-]*?(?:sec|min|hr|lectures)[^-]*)$/.exec(last.textContent ?? '');
+      if (!m) continue;
+      const frag = document.createDocumentFragment();
+      if (m[1]) frag.append(m[1]);
+      const sep = document.createElement('span');
+      sep.className = 'sep';
+      sep.textContent = m[2];
+      const dur = document.createElement('span');
+      dur.className = 'dur';
+      dur.textContent = m[3];
+      frag.append(sep, dur);
+      host.replaceChild(frag, last);
+    }
+
+    const jump = bar.querySelector<HTMLElement>('[data-rec-jump]');
+    const heads = [...prose.querySelectorAll<HTMLElement>('h2')];
+    heads.forEach((h, i) => {
+      const id = 'r-' + (h.textContent ?? String(i)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      h.id = id;
+      let n = 0;
+      for (let el = h.nextElementSibling; el && el.tagName !== 'H2'; el = el.nextElementSibling) {
+        n += el.querySelectorAll('li').length;
+      }
+      const count = document.createElement('span');
+      count.className = 'n';
+      count.textContent = String(n);
+      h.append(count);
+      const a = document.createElement('a');
+      a.href = '#' + id;
+      a.innerHTML = `<span></span><span class="n">${n}</span>`;
+      (a.firstChild as HTMLElement).textContent = h.firstChild?.textContent ?? '';
+      jump?.append(a);
+    });
+
+    const hide = bar.querySelector<HTMLInputElement>('[data-rec-hide]');
+    const KEY = 'hark:recs:hide';
+    try { if (hide) hide.checked = localStorage.getItem(KEY) === '1'; } catch {}
+    const applyHide = () => {
+      prose.classList.toggle('hide-done', !!hide?.checked);
+      try { if (hide?.checked) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch {}
+    };
+    hide?.addEventListener('change', applyHide);
+    applyHide();
+
+    const filter = bar.querySelector<HTMLInputElement>('[data-rec-filter]');
+    filter?.addEventListener('input', () => {
+      const q = filter.value.trim().toLowerCase();
+      for (const li of prose.querySelectorAll<HTMLElement>('li')) {
+        li.classList.toggle('is-filtered', !!q && !(li.textContent ?? '').toLowerCase().includes(q));
+      }
+      prose.classList.toggle('is-filtering', !!q);
+    });
+
+    // The jump link of the section in view gets the signal line.
+    const links = [...(jump?.querySelectorAll('a') ?? [])];
+    const io = new IntersectionObserver(
+      () => {
+        let at = 0;
+        heads.forEach((h, i) => { if (h.getBoundingClientRect().top < window.innerHeight * 0.4) at = i; });
+        links.forEach((l, i) => l.classList.toggle('on', i === at));
+        const on = links[at];
+        if (on && jump && jump.scrollWidth > jump.clientWidth) {
+          jump.scrollTo({ left: on.offsetLeft - 40, behavior: 'smooth' });
+        }
+      },
+      { rootMargin: '0px 0px -60% 0px', threshold: [0, 1] },
+    );
+    heads.forEach((h) => io.observe(h));
+  }
+  document.addEventListener('astro:page-load', wireRecs);
+</script>

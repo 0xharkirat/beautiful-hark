@@ -1,11 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Photo from '../../components/Photo.astro';
 import { listPosts } from '../../lib/data';
 
 const posts = await listPosts();
 
-// listPosts() is already newest-first, so the groups come out in order.
+// listPosts() is newest first, so the groups come out in order.
 const byYear = new Map<string, typeof posts>();
 for (const p of posts) {
   const year = p.date ? String(new Date(p.date).getFullYear()) : 'Undated';
@@ -14,67 +13,65 @@ for (const p of posts) {
   byYear.set(year, bucket);
 }
 
-const shortDate = (d?: string | null) =>
-  d
-    ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: '2-digit' })
-    : '';
+const day = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { day: '2-digit', month: 'short' }) : '';
+const tagsOf = (p: (typeof posts)[number]) =>
+  (p.tags ?? []).map((t) => t?.tag?.name).filter((n): n is string => !!n);
 ---
 
-<Base title="Writing" description="Essays, engineering notes, and small dispatches.">
+<Base title="Writing" description="Posts by Hark Singh on engineering, AI, Azure, and life.">
   <div class="wide">
     <header class="masthead">
       <h1 class="display">Writing</h1>
-      <Photo name="ssw-tv-talk" sizes="260px" eager />
+      <div>
+        <p class="lede">Engineering notes, AI experiments, Azure, and the odd thing about life.</p>
+        <p class="count">{posts.length} posts. <a class="link" href="/tags">By tag</a>, or <a class="link" href="/feed.xml">RSS</a>.</p>
+      </div>
     </header>
-
-    <div class="years">
-      {[...byYear.entries()].map(([year, group]) => (
-        <section data-reveal>
-          <h2 class="year">{year}</h2>
-          <ul class="rows">
-            {group.map((p) => (
-              <li>
-                <a href={`/posts/${p._sys.filename}`} class="row">
-                  <span class="serif title">{p.title}</span>
-                  <span class="meta">{shortDate(p.date)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
   </div>
+
+  {[...byYear.entries()].map(([year, group]) => (
+    <section class="wide sec year" data-reveal>
+      <h2 class="y">{year}<span class="n">{group.length}</span></h2>
+      <ul class="rows">
+        {group.map((p) => (
+          <li>
+            <a href={`/posts/${p._sys.filename}`} class="row dated">
+              <span class="meta">{day(p.date)}</span>
+              <span class="title">{p.title}</span>
+              <span class="tags meta">{tagsOf(p).slice(0, 2).join(' / ')}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
 </Base>
 
 <style>
-  /* From 900px the year stands in a left rail and stays in view while its
-     posts scroll past, so the list uses the frame and not one narrow strip. */
-  .years {
-    display: grid;
-    gap: clamp(40px, 6vw, 72px);
-    margin-top: clamp(32px, 5vw, 64px);
-  }
-  .year {
-    margin-bottom: 14px;
-    font-size: clamp(32px, 4vw, 52px);
+  .year { padding-block: 24px 48px; }
+  .y {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 16px;
+    font-family: var(--font-mono);
+    font-size: 15px;
     font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1;
-    color: var(--ink-3);
-    font-variant-numeric: lining-nums;
+    letter-spacing: 0;
   }
+  .n { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+  .rows { border-top: 0; }
+  .tags { text-align: right; }
   @media (min-width: 900px) {
-    section {
-      display: grid;
-      grid-template-columns: minmax(160px, 1fr) 3fr;
-      gap: 0 48px;
-      align-items: start;
-    }
     .year {
-      position: sticky;
-      top: 28px;
-      margin: 14px 0 0;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 10fr);
+      gap: 0 32px;
     }
+    .y { position: sticky; top: 92px; align-self: start; margin: 16px 0 0; }
+  }
+  @media (max-width: 699px) {
+    .tags { display: none; }
   }
 </style>

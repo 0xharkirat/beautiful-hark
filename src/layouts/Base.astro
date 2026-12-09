@@ -25,7 +25,7 @@ const config = (await getGlobal()).data?.global ?? null;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <BaseHead
       title={title}
@@ -55,13 +55,11 @@ const config = (await getGlobal()).data?.global ?? null;
 
     <script>
       /*
-        Three small behaviours every page shares.
+        Small behaviours every page shares.
 
         Reveal: anything with data-reveal gets .in the first time it is on
         screen. One observer per page load, dropped on the next navigation.
 
-        Magnet: a .btn leans a few pixels toward the cursor. Mouse only. A
-        finger has no hover, and a button that moves under a thumb is a bug.
       */
       let io: IntersectionObserver | null = null;
 
@@ -120,30 +118,23 @@ const config = (await getGlobal()).data?.global ?? null;
       }
       document.addEventListener('astro:page-load', playVisible);
 
-      const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
-      let held: HTMLElement | null = null;
-
-      const release = () => {
-        held?.style.removeProperty('--mx');
-        held?.style.removeProperty('--my');
-        held = null;
-      };
-
-      document.addEventListener(
-        'pointermove',
-        (e) => {
-          if (still.matches || !mouse.matches) return;
-          const btn = (e.target as Element | null)?.closest<HTMLElement>('.btn') ?? null;
-          if (btn !== held) release();
-          if (!btn) return;
-          held = btn;
-          const r = btn.getBoundingClientRect();
-          btn.style.setProperty('--mx', ((e.clientX - (r.left + r.width / 2)) * 0.22).toFixed(1) + 'px');
-          btn.style.setProperty('--my', ((e.clientY - (r.top + r.height / 2)) * 0.3).toFixed(1) + 'px');
-        },
-        { passive: true },
-      );
-      document.addEventListener('pointerleave', release, true);
+      /*
+        Bloom on touch. A finger has no hover, so on a touch screen a photo
+        comes up in colour while it sits in the middle band of the screen.
+      */
+      let lit: IntersectionObserver | null = null;
+      function bloomCentred() {
+        lit?.disconnect();
+        if (window.matchMedia('(hover: hover)').matches || !('IntersectionObserver' in window)) return;
+        lit = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) e.target.classList.toggle('is-lit', e.isIntersecting);
+          },
+          { rootMargin: '-38% 0px -38% 0px' },
+        );
+        document.querySelectorAll('.bloom').forEach((el) => lit?.observe(el));
+      }
+      document.addEventListener('astro:page-load', bloomCentred);
     </script>
   </body>
 </html>

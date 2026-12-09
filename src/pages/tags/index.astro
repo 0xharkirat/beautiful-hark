@@ -14,38 +14,51 @@ const all = [...counts.entries()].sort((a, b) => b[1] - a[1]);
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 ---
 
-<Base title="Tags" description="Browse writing by tag.">
-  <div class="column">
-    <h1>Tags</h1>
-    <p class="meta mt-2">{all.length} tags across {posts.length} posts</p>
-
-    <ul class="mt-8 flex flex-col gap-3">
-      {all.map(([name, n]) => (
-        <li>
-          <a href={`/tags/${slug(name)}`} class="entry">
-            <span class="serif title">{name}</span>
-            <span class="meta">{n}</span>
+<Base title="Tags" description="Hark Singh's writing, by tag.">
+  <div class="wide">
+    <header class="masthead">
+      <h1 class="display">Tags</h1>
+      <div>
+        <p class="lede">The same posts, sorted by what they are about.</p>
+        <p class="count">{all.length} tags across {posts.length} posts.</p>
+      </div>
+    </header>
+  </div>
+  <section class="wide sec">
+    <ul class="cells grid">
+      {all.map(([name, n], i) => (
+        <li data-reveal style={`--i:${i % 6}`}>
+          <a href={`/tags/${slug(name)}`} class="tag-cell">
+            <span class="name">{name}</span>
+            <span class="meta">{n} {n === 1 ? 'post' : 'posts'}</span>
+            <span class="bar" style={`--w:${n / (all[0]?.[1] ?? 1)}`} aria-hidden="true"></span>
           </a>
         </li>
       ))}
+      {Array.from({ length: (4 - (all.length % 4)) % 4 }).map(() => <li class="fill" aria-hidden="true"></li>)}
     </ul>
-  </div>
+  </section>
 </Base>
 
 <style>
-  .entry {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
+  .sec { padding-top: 32px; }
+  .grid { margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 899px) { .fill { display: none; } }
+  .fill { background-image: radial-gradient(var(--rule-2) 1px, transparent 1px) !important; background-size: 16px 16px !important; }
+  .tag-cell {
+    display: grid;
+    gap: 6px;
+    min-height: 128px;
+    align-content: end;
+    padding: 18px;
     text-decoration: none;
+    transition: background-color var(--time-1) ease;
   }
-  .entry .title {
-    font-size: 17px;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
-  }
-  .entry:hover .title { text-decoration-color: var(--accent); }
+  .tag-cell:hover, .tag-cell:focus-visible { background: var(--raised); }
+  .name { font-size: 20px; font-weight: 500; letter-spacing: -0.03em; }
+  /* A 1px bar, as long as the tag is common. The only chart on the site. */
+  .bar { display: block; height: 1px; margin-top: 8px; background: var(--rule-2); }
+  .bar::before { content: ''; display: block; height: 1px; width: calc(var(--w) * 100%); background: var(--ink); }
+  .tag-cell:hover .bar::before { background: var(--accent); }
 </style>

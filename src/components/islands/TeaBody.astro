@@ -38,14 +38,12 @@ const teas = (data?.teas ?? []).flatMap((t) =>
 );
 ---
 
-<section class="column pt-10">
-  {data?.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+<section class="column tea-page">
+  {data?.title && <h1 class="page-title" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
 
   {data?.quote && (
     <figure class="pull">
-      <blockquote class="serif" data-tina-field={tinaField(data, 'quote')}>
-        {data.quote}
-      </blockquote>
+      <blockquote data-tina-field={tinaField(data, 'quote')}><p>&ldquo;{data.quote}&rdquo;</p></blockquote>
       <figcaption class="meta mt-3">
         <span data-tina-field={tinaField(data, 'quoteSource')}>{data.quoteSource}</span>{
           data.quoteWork && (
@@ -97,111 +95,52 @@ const teas = (data?.teas ?? []).flatMap((t) =>
 </section>
 
 <style>
-  /*
-    Spacing lives here rather than on an mt-* utility, for the reason the .tap
-    rule in global.css already warns about, one step worse.
-
-    A scoped style is compiled to `.pull[data-astro-cid-…]`, which outranks a
-    bare `.mt-7`. So a reset like `margin: 0` here does not merely compete with
-    the utility on the same element, it silently deletes it. Resetting the
-    figure's UA margin and setting the gap in one declaration means there is
-    only ever one rule deciding.
-  */
-  .pull {
-    margin: 28px 0 0;
-  }
-
+  .tea-page { padding-top: clamp(40px, 7vw, 96px); }
+  .pull { margin: 0; }
   .pull blockquote {
     margin: 0;
-    font-size: 21px;
-    line-height: 1.45;
-    color: var(--ink);
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.035em;
     text-wrap: pretty;
   }
+  .pull blockquote p { margin: 0; text-indent: -0.4em; }
+  .pull figcaption { font-family: var(--font-mono); }
 
-  /* ── The three teas ──────────────────────────────────────────────── */
-
-  /*
-    Hairline rules, not boxes. Nothing else on this site sits in a card, and a
-    bordered panel here would read as a widget dropped in from another site.
-  */
   .teas {
     list-style: none;
-    /* Same reset-eats-the-utility trap as .pull above. */
-    margin: 36px 0 0;
+    margin: 40px 0 0;
     padding: 0;
-    border-top: 1px solid var(--rule);
+    border-top: 1px solid var(--ink);
   }
-
-  .teas li {
-    border-bottom: 1px solid var(--rule);
-  }
-
-  /*
-    The whole row is the link, and now it says so.
-
-    The anchor already filled the row and already had a pointer cursor, but the
-    only thing that moved on hover was the title's underline, so the row read as
-    "the title is a link with some grey text under it" rather than one target.
-    Tinting the whole box is what makes the real hit area visible.
-
-    The inline padding is cancelled by an equal negative margin, so the tint has
-    room to breathe around the text while the hairline rules above and below
-    stay exactly on the reading measure. Nothing moves; only the highlight is
-    wider than the words.
-  */
+  .teas li { border-bottom: 1px solid var(--rule); }
   .tea {
     display: grid;
-    gap: 5px;
-    padding-block: 18px;
-    padding-inline: 12px;
+    gap: 4px;
+    padding: 18px 12px;
     margin-inline: -12px;
-    border-radius: 4px;
     text-decoration: none;
-    transition: background-color 0.15s ease;
+    transition: background-color var(--time-1) ease;
   }
-
-  /* aria-current is the open one, so it keeps the tint rather than only
-     showing it under the cursor. */
   .tea:hover,
   .tea:focus-visible,
-  .tea[aria-current] {
-    background: color-mix(in oklab, var(--ink) 4%, transparent);
-  }
-
+  .tea[aria-current] { background: var(--raised); }
+  .tea[aria-current] { box-shadow: inset 2px 0 0 var(--accent); }
   .tea-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
   }
-
-  /* Same underline-on-hover as the homepage entry list, so a tea and a post
-     announce themselves as the same kind of thing. The aria-current arm is the
-     open one, set by tea.astro when its calendar is showing. */
-  .tea-name {
-    font-size: 18px;
-    line-height: 1.35;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
+  .tea-name { font-size: 19px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; }
+  .tea-name::after {
+    content: ' →';
+    font-family: var(--font-mono);
+    color: var(--ink-3);
+    transition: color var(--time-1) ease;
   }
-  .tea:hover .tea-name,
-  .tea:focus-visible .tea-name,
-  .tea[aria-current] .tea-name {
-    text-decoration-color: var(--accent);
-  }
-
-  .tea-len {
-    flex: none;
-  }
-
-  .tea-where {
-    font-size: 15px;
-    line-height: 1.55;
-    color: var(--ink-2);
-    text-wrap: pretty;
-  }
+  .tea:hover .tea-name::after { color: var(--accent); }
+  .tea-len { flex: none; }
+  .tea-where { font-size: 15px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 </style>

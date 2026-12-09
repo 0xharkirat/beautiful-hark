@@ -1,52 +1,82 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Photo from '../../components/Photo.astro';
 import { listPoems } from '../../lib/data';
 
 const poems = await listPoems();
-const shortDate = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long' }) : '';
+const when = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short' }) : '';
+const langs = [...new Set(poems.map((p) => p.language).filter(Boolean))];
 ---
 
 <Base
   title="Poems"
-  description="Small poems, mostly written in the morning. Some in English, some in Gurmukhi."
+  description="Poems by Hark Singh, in Punjabi, Hindi and English."
 >
   <div class="wide">
     <header class="masthead">
       <h1 class="display">Poems</h1>
-      <Photo name="hark-listen" sizes="260px" eager />
+      <div>
+        <p class="lede">Short ones, mostly. Some in Gurmukhi, with the English beside it.</p>
+        <p class="count">{poems.length} poems. {langs.join(', ')}.</p>
+      </div>
     </header>
+  </div>
 
-    <ul class="rows poems">
-      {poems.map((p) => {
+  <section class="wide sec">
+    <ul class="cells list">
+      {poems.map((p, i) => {
         const pa = (p.language ?? '').toLowerCase() === 'punjabi';
         return (
-          <li>
-            <a href={`/poems/${p._sys.filename}`} class="row">
-              <span class:list={['title', pa ? 'gurmukhi' : 'serif']}>
-                {p.title}
+          <li data-reveal style={`--i:${i}`}>
+            <a href={`/poems/${p._sys.filename}`} class="poem">
+              <span class="top meta">
+                <span>{p.language}</span>
+                <span>{when(p.date)}</span>
               </span>
-              <span class="meta">{shortDate(p.date)}</span>
+              <span class:list={['t', { gurmukhi: pa }]} lang={pa ? 'pa' : undefined}>{p.title}</span>
+              <span class="arr" aria-hidden="true">→</span>
             </a>
           </li>
         );
       })}
+      {poems.length % 2 === 1 && <li class="fill" aria-hidden="true"></li>}
     </ul>
-  </div>
+  </section>
 </Base>
 
 <style>
-  .poems { margin-top: clamp(32px, 5vw, 64px); }
-  /* Two columns from 900px. The top rule moves to each row, or the second
-     column would start without one. */
-  @media (min-width: 900px) {
-    .poems {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 56px;
-      border-top: 0;
+  .sec { padding-top: 32px; }
+  .list { margin: 0; padding: 0; list-style: none; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 800px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fill { display: none; }
+  @media (min-width: 800px) {
+    .fill {
+      display: block;
+      background-image: radial-gradient(var(--rule-2) 1px, transparent 1px) !important;
+      background-size: 16px 16px !important;
     }
-    .poems :global(.row) { border-top: 1px solid var(--rule); border-bottom: 0; }
   }
+  .poem {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 24px;
+    height: 100%;
+    min-height: 200px;
+    padding: 20px;
+    text-decoration: none;
+    transition: background-color var(--time-1) ease;
+  }
+  .poem:hover, .poem:focus-visible { background: var(--raised); }
+  .top { display: flex; justify-content: space-between; gap: 12px; }
+  .t {
+    align-self: end;
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .t.gurmukhi { line-height: 1.5; }
+  .arr { color: var(--ink-3); }
+  .poem:hover .arr { translate: 3px 0; color: var(--accent); }
 </style>

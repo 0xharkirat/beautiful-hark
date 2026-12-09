@@ -27,44 +27,39 @@ const pretty =
     .find((t) => t?.tag?.name && slugify(t.tag.name) === name)?.tag?.name ?? name;
 
 const shortDate = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' }) : '';
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '';
 ---
 
-<Base title={pretty} description={`Writing tagged ${pretty}.`}>
-  <div class="column">
-    <p class="meta">
-      <a href="/tags" class="link">tags</a> / {name}
-    </p>
-    <h1 class="mt-2">{pretty}</h1>
-    <p class="meta mt-2">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
-
-    <ul class="mt-8 flex flex-col gap-5">
+<Base title={pretty} description={`Writing by Hark Singh tagged ${pretty}.`}>
+  <div class="wide">
+    <header class="masthead">
+      <div class="t">
+        <a href="/tags" class="back meta"><span aria-hidden="true">←</span> Tags</a>
+        <h1 class="display">{pretty}</h1>
+      </div>
+      <p class="count">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
+    </header>
+  </div>
+  <section class="wide sec">
+    <ul class="rows">
       {posts.map((p) => (
         <li>
-          <a href={`/posts/${p._sys.filename}`} class="entry">
-            <span class="serif title">{p.title}</span>
+          <a href={`/posts/${p._sys.filename}`} class="row dated">
             <span class="meta">{shortDate(p.date)}</span>
+            <span class="title">{p.title}</span>
+            <span class="arr" aria-hidden="true">→</span>
           </a>
         </li>
       ))}
     </ul>
-  </div>
+  </section>
 </Base>
 
 <style>
-  .entry {
-    display: grid;
-    gap: 2px;
-    text-decoration: none;
-  }
-  .entry .title {
-    font-size: 18px;
-    line-height: 1.35;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
-  }
-  .entry:hover .title { text-decoration-color: var(--accent); }
+  .sec { padding-top: 24px; }
+  .rows { border-top: 0; }
+  .t { display: grid; gap: 16px; min-width: 0; }
+  .t .display { font-size: clamp(48px, 10vw, 140px); text-wrap: wrap; overflow-wrap: anywhere; }
+  .back { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; text-decoration: none; justify-self: start; }
+  .back:hover { color: var(--ink); }
 </style>

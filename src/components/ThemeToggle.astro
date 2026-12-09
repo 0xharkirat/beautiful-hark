@@ -1,48 +1,38 @@
 ---
-// Sits on the nav baseline as a word, not a floating icon button.
+// A square switch with a half-filled circle: the one glyph that means
+// "light and dark" without picking a side.
 ---
-<button data-theme-toggle class="tap" type="button" aria-label="Toggle color theme">
-  <span class="light-only">dark</span>
-  <span class="dark-only">light</span>
+<button data-theme-toggle class="theme" type="button" aria-label="Toggle colour theme" title="Toggle colour theme">
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1" />
+    <path class="half" d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" />
+  </svg>
+  <span class="word light-only">Dark</span>
+  <span class="word dark-only">Light</span>
 </button>
 
 <style>
-  button {
-    /* No padding reset here — it would beat .tap's hit-area padding,
-       since a scoped element selector outranks a global class. */
-    padding-inline: 0;
-    border: 0;
-    background: none;
-    font-family: var(--font-sans);
-    font-size: 15px;
-    color: var(--ink-3);
-    cursor: pointer;
-  }
-  button:hover { color: var(--ink); }
-
-  /* The attribute is in this selector to win a specificity fight, not for
-     precision: Header.astro reaches in with `header :global(button)`, which
-     outranks a bare scoped `button` and would replace this whole shorthand
-     with its own colour-only transition. Losing it leaves the press snapping
-     back with no ease on release, which is the half of a press people
-     actually notice. */
   button[data-theme-toggle] {
-    transition: color 0.15s ease, transform 140ms var(--ease-out);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: color var(--time-1) ease, border-color var(--time-1) ease, scale var(--time-1) var(--ease-out);
   }
-
-  /* Same 0.96 as the hero chip so presses read as one system, and not gated
-     behind (hover: hover) because touch has nothing else. Colour moves with
-     the scale, so the reduced-motion rule below can drop the transform and
-     still leave the tap answered. */
-  button:active {
-    color: var(--ink);
-    transform: scale(0.96);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    button:active { transform: none; }
-  }
-
+  button[data-theme-toggle]:hover { color: var(--ink); border-color: var(--ink); }
+  button[data-theme-toggle]:active { scale: 0.96; }
+  .half { transition: rotate var(--time-3) var(--ease-out); transform-origin: 8px 8px; }
+  :global(.dark) .half { rotate: 180deg; }
+  .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .dark-only { display: none; }
   :global(.dark) .light-only { display: none; }
   :global(.dark) .dark-only { display: inline; }

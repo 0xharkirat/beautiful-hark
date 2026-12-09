@@ -24,11 +24,11 @@ const body = (data as any)?.body ?? null;
 		{hasBlocks && <Blocks data={data} />}
 
 		{body && (
-			<article class="column">
+			<article class="column page-prose">
 				{!hasBlocks && data.title && (
-					<h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
+					<h1 class="page-title" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
 				)}
-				<div data-tina-field={tinaField(data, 'body')} class="prose mt-6">
+				<div data-tina-field={tinaField(data, 'body')} class="prose">
 					<TinaMarkdown content={body} components={richTextComponents} />
 				</div>
 			</article>

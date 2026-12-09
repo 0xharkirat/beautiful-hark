@@ -144,23 +144,15 @@
   }
 
   .prose[data-checklist-ready] li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 10px;
-    align-items: baseline;
+    position: relative;
+    padding-left: 34px;
   }
-
-  .prose .tick {
-    /* Sized and positioned to sit on the text baseline rather than float above
-       it, which is what a default checkbox does next to 18px serif. */
-    width: 15px;
-    height: 15px;
-    margin: 0;
-    translate: 0 2px;
-    accent-color: var(--accent);
-    cursor: pointer;
-    flex: none;
+  .prose[data-checklist-ready] li .tick {
+    position: absolute;
+    left: -4px;
+    top: 0;
   }
+  /* The box itself is drawn in global.css, with the other square switches. */
 
   /* Ticked items recede rather than vanish. Someone scanning for what is left
      should be able to skip them, and someone looking for what they liked should
@@ -203,5 +195,5 @@
     text-underline-offset: 3px;
     transition: color 0.15s ease;
   }
-  .checklist .clear:hover { color: var(--accent); }
+  .checklist .clear:hover { color: var(--ink); }
 </style>

@@ -2,7 +2,6 @@
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsGlobal } from '../lib/data';
 import ThemeToggle from './ThemeToggle.astro';
-import HarkLogo from './HarkLogo.astro';
 import ExternalMark from './richtext/ExternalMark.astro';
 import { isExternal } from '../lib/links';
 
@@ -55,17 +54,21 @@ const isActive = (href: string) => {
 };
 ---
 
-<!-- Persist across swaps so the nav does not flash on every navigation. The
-     directive has to sit on the element: putting it on <Header> in Base.astro
-     emitted no marker at all. -->
-<header class="wide pt-8 pb-8" transition:persist>
-  <a href="/" class="wordmark" aria-label="Home">
-    <HarkLogo trackEyes={true} className="size-8" />
-    <span class="serif">{header?.name ?? 'Tales of Hark'}</span>
-  </a>
+<!-- Persist across swaps so the nav does not flash on every navigation. -->
+<header class="bar" transition:persist>
+  <div class="wide inner">
+    <a href="/" class="brand" aria-label="Hark Singh, home">
+      <!-- The mark is a tabla seen from above: the skin, and the black syahi
+           in the middle of it. -->
+      <svg class="mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.25" />
+        <circle cx="12" cy="12" r="7.25" fill="none" stroke="currentColor" stroke-width="0.75" opacity="0.5" />
+        <circle class="syahi" cx="12" cy="12" r="4.5" fill="currentColor" />
+      </svg>
+      <span class="name">{header?.name ?? 'Tales of Hark'}</span>
+    </a>
 
-  <div class="links mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-    <nav aria-label="Primary" class="contents">
+    <nav aria-label="Primary" class="nav-row">
       {nav.map((item) => {
         const href = item.href ?? '#';
         const off = external(href);
@@ -73,7 +76,7 @@ const isActive = (href: string) => {
           <a
             href={href}
             data-tina-field={tinaField(item, 'label')}
-            class:list={['nav', 'tap', { 'is-active': !off && isActive(href) }]}
+            class:list={['nav', { 'is-active': !off && isActive(href) }]}
             aria-current={!off && isActive(href) ? 'page' : undefined}
             target={off ? '_blank' : undefined}
             rel={off ? 'noopener noreferrer' : undefined}
@@ -83,7 +86,8 @@ const isActive = (href: string) => {
         );
       })}
     </nav>
-    <ThemeToggle />
+
+    <div class="end"><ThemeToggle /></div>
   </div>
 </header>
 
@@ -141,162 +145,100 @@ const isActive = (href: string) => {
 </script>
 
 <style>
-  .wordmark {
+  /*
+    One thin bar, stuck to the top. It is the page colour at 80% with a blur,
+    so whatever scrolls under it goes soft instead of colliding with the links.
+  */
+  .bar {
+    border-bottom: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  }
+  .inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    min-height: 60px;
+  }
+
+  .brand {
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    min-height: 44px;
     text-decoration: none;
   }
-  .wordmark span {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-
-  /*
-    From 900px the wordmark and the links share one row. Below that the links
-    wrap under the wordmark as before, so the toggle notes further down still
-    hold at every width.
-  */
-  @media (min-width: 900px) {
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 32px;
-    }
-    header .links {
-      margin-top: 0;
-      column-gap: 22px;
-    }
-    header :global([data-theme-toggle]) {
-      margin-inline-start: 14px !important;
-    }
-  }
-
-  /* The face tips when the wordmark is hovered, and dips when it is pressed. */
-  .wordmark :global(.hark-logo) {
-    transition: rotate 500ms var(--ease-out), scale 140ms var(--ease-out);
-  }
-  .wordmark:hover :global(.hark-logo) { rotate: -10deg; }
-  .wordmark:active :global(.hark-logo) { scale: 0.92; }
-
-  /*
-    The underline is a gold stroke that grows from the left. On the current
-    page it is already drawn. background-size, not a pseudo-element, so it
-    follows the word when the row wraps.
-  */
-  .nav {
+  .name {
     font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .mark { flex: none; }
+  .syahi {
+    transform-origin: 12px 12px;
+    transition: scale var(--time-2) var(--ease-out);
+  }
+  /* A press on the mark is a stroke on the drum: the syahi dips. */
+  .brand:hover .syahi { scale: 0.8; }
+  .brand:active .syahi { scale: 0.6; }
+
+  .nav-row {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+  }
+  .nav {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
     color: var(--ink-3);
     text-decoration: none;
-    background: linear-gradient(var(--gold), var(--gold)) no-repeat 10px calc(100% - 9px) / 0 2px;
-    transition: color 0.15s ease, background-size 320ms var(--ease-out);
+    white-space: nowrap;
+    transition: color var(--time-1) ease, background-color var(--time-1) ease;
   }
-  .nav:hover { color: var(--ink); }
-  .nav:hover,
-  .nav.is-active {
-    background-size: calc(100% - 20px) 2px;
-  }
+  .nav:hover { color: var(--ink); background: var(--raised); }
   .nav.is-active { color: var(--ink); }
-
-  /* The toggle is furniture, so it keeps a nav link's weight and baseline. */
-  header :global(button) {
-    color: var(--ink-3);
-    transition: color 0.15s ease;
+  /* The current page: a 1px line in signal red, sat on the bar's own rule. */
+  .nav.is-active::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -12px;
+    height: 1px;
+    background: var(--accent);
   }
-  header :global(button:hover) { color: var(--accent); }
+  .end { justify-self: end; }
 
-  /*
-    The toggle flows with the links instead of being positioned against them.
-
-    It has now been wrong in both directions. A fixed 24px margin pushed it off
-    the right of a phone screen entirely, 115px past the viewport, and with
-    overflow-x: clip on html that was unreachable rather than merely ugly. An
-    auto margin fixed the reachability and stranded it instead: the nav wrapped
-    to two lines, the toggle landed alone on a third, and the auto margin threw
-    it to the far right of that line.
-
-    Both failures come from the same cause. The toggle was a sibling of the
-    whole nav block, so it could only ever be positioned relative to all of the
-    links at once, never placed among them.
-
-    `display: contents` on the nav dissolves that box, so the links become items
-    of the same row the toggle is in and it simply wraps as the seventh thing in
-    the line. No margin needed, and nothing to re-guess when a link is added.
-    The nav element stays for the landmark; only its box is gone.
-  */
-  header nav.contents {
-    display: contents;
-  }
-
-  header :global([data-theme-toggle]) {
-    /*
-      Right edge of the column, at every width.
-
-      This only works because of display: contents above, and the two have to
-      stay together. The toggle used to be a sibling of the whole nav block, so
-      the nav consumed entire lines and the toggle was pushed onto one of its
-      own, where an auto margin threw it into a corner by itself. As a sibling
-      of the individual links it lands on a line that already has links on it,
-      and the auto margin pushes it to the right of that line.
-
-      Remove display: contents and this margin strands the toggle again. Remove
-      this margin and the toggle sits at nav-link spacing and stops reading as a
-      separate control.
-
-      Swept 320 to 1440 across 13 widths: never alone on its line, never
-      off-screen, always at the column edge.
-
-      -10px rather than 0 to the edge is .tap's negative margin, which widens the
-      hit area without moving the glyph. It is what puts the word itself on the
-      column edge instead of its padding box.
-    */
-    margin-inline-start: auto !important;
-  }
-
-  /*
-    Below 900px the header was 200px tall on a phone: a wordmark row and 2
-    wrapped rows of links. Now it is 2 rows. The toggle goes up beside the
-    wordmark, and the links sit on one line that scrolls sideways, with a fade
-    on the right edge to show there is more.
-
-    .links dissolves here too, so the wordmark, the toggle and the nav are all
-    items of the header grid. The nav gets its box back, because a row that
-    scrolls needs one.
-  */
   @media (max-width: 899px) {
-    header {
-      display: grid;
+    .inner {
       grid-template-columns: 1fr auto;
-      align-items: center;
-      padding-top: 18px;
-      padding-bottom: 10px;
+      gap: 0 12px;
+      min-height: 0;
+      padding-top: 8px;
     }
-    header .links { display: contents; }
-    header :global([data-theme-toggle]) {
-      grid-area: 1 / 2;
-      margin-block: 0;
-    }
-    header nav.contents {
+    .nav-row {
       grid-area: 2 / 1 / 3 / -1;
-      /* The script reads each link's offsetLeft against this box. */
       position: relative;
-      display: flex;
-      gap: 20px;
-      /* Runs to the screen edges, so a link can scroll under the thumb and
-         not stop dead at the gutter. */
-      margin-inline: calc(var(--gutter) * -1);
-      padding-inline: var(--gutter);
+      justify-content: flex-start;
+      margin-inline: calc(var(--pad) * -1);
+      padding: 4px var(--pad) 0;
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scrollbar-width: none;
-      white-space: nowrap;
-      mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 48px), transparent);
+      border-top: 1px solid var(--rule);
+      margin-top: 8px;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
     }
-    header nav.contents::-webkit-scrollbar { display: none; }
-    /* The row is the full 44px tall here, so the links do not need the
-       negative margin that .tap uses to hide its padding. */
-    header .nav { margin-block: 0; flex: none; }
+    .nav-row::-webkit-scrollbar { display: none; }
+    .nav { min-height: 44px; flex: none; }
+    .nav:first-child { margin-left: -12px; }
+    .nav.is-active::after { bottom: 0; }
   }
 </style>

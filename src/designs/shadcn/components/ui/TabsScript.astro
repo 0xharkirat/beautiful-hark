@@ -1,0 +1,53 @@
+---
+/**
+ * Behaviour for every [data-tabs] block on the site. WAI-ARIA tabs with a
+ * roving tabindex: arrows move and select, Home and End jump. Selection
+ * follows focus. The server renders the first tab selected and the other
+ * panels hidden, so nothing jumps when this runs.
+ *
+ * Fires "tabs:change" on the block, with the tab's id, for pages that want
+ * to know (Recommendations writes it to the URL).
+ */
+---
+<script>
+  const select = (root: HTMLElement, tab: HTMLElement, focus = false) => {
+    const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')].filter((t) => t.closest('[data-tabs]') === root);
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.dataset.panel ?? '');
+      if (panel) panel.hidden = !on;
+    }
+    if (focus) tab.focus();
+    root.dispatchEvent(new CustomEvent('tabs:change', { detail: tab.dataset.panel }));
+  };
+
+  document.addEventListener('click', (e) => {
+    const tab = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-tabs] [role="tab"]');
+    const root = tab?.closest<HTMLElement>('[data-tabs]');
+    if (tab && root) select(root, tab);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const tab = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-tabs] [role="tab"]');
+    const root = tab?.closest<HTMLElement>('[data-tabs]');
+    if (!tab || !root) return;
+    const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const i = tabs.indexOf(tab);
+    let next: HTMLElement | undefined;
+    if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+    else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+    else if (e.key === 'Home') next = tabs[0];
+    else if (e.key === 'End') next = tabs[tabs.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    select(root, next, true);
+  });
+
+  // Let other scripts select a tab by panel id.
+  (window as unknown as { __selectTab?: (root: HTMLElement, panelId: string) => void }).__selectTab = (root, panelId) => {
+    const tab = root.querySelector<HTMLElement>(`[role="tab"][data-panel="${panelId}"]`);
+    if (tab) select(root, tab);
+  };
+</script>

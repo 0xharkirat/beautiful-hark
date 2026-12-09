@@ -32,7 +32,7 @@ export const journey: Stop[] = [
     year: '2009',
     place: 'Amritsar',
     title: 'First time on stage',
-    body: 'A school play based on Cinderella. I found Cinderella for the Prince. I started tabla a few years later, in year 5.',
+    body: 'A school play based on Cinderella. I found Cinderella for the Prince. I started tabla a few years later, in Year 5.',
     image: {
       src: '/uploads/about/hark-year1-play-cinderella.webp',
       alt: 'Hark in the school play Cinderella, Class 1 Annual Function, 2009',
@@ -48,7 +48,7 @@ export const journey: Stop[] = [
     year: '2023',
     place: 'Newcastle',
     title: 'Arrived on an Amazon truck',
-    body: 'I worked in an Amazon warehouse then. My 1st trip to Newcastle was on one of the trucks, as a passenger.',
+    body: 'I worked in an Amazon warehouse then. My first trip to Newcastle was on one of the trucks, as a passenger.',
   },
   {
     year: '2024',

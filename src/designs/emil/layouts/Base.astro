@@ -1,0 +1,123 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Phoenix from '../components/Phoenix.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import { getGlobal } from '../../../lib/data';
+import { islands } from '../lib/islands';
+import DesignSwitcher from '../../../components/DesignSwitcher.astro';
+import DesignHint from '../../../components/DesignHint.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  /** Kept for callers; every page is one column now. */
+  wide?: boolean;
+  type?: 'website' | 'article';
+  published?: string | null;
+  jsonLd?: Record<string, unknown>[];
+  /** Keep the page out of search engines. */
+  noindex?: boolean;
+}
+
+const { title, description, image, type, published, jsonLd, noindex } = Astro.props;
+const config = (await getGlobal()).data?.global ?? null;
+---
+
+<!doctype html>
+<html lang="en" data-design="emil">
+  <head>
+    <BaseHead
+      title={title}
+      description={description}
+      image={image}
+      type={type}
+      published={published}
+      jsonLd={jsonLd}
+      noindex={noindex}
+    />
+  </head>
+  <body class="min-h-dvh">
+    <a href="#main" class="skip-link">Skip to content</a>
+    <DesignHint />
+    <div class="progress" aria-hidden="true"></div>
+    <!--
+      .app is everything that steps back when a bottom sheet opens. It has no
+      background of its own at rest, which the phoenix depends on.
+    -->
+    <div class="app min-h-dvh flex flex-col">
+      <TinaIsland name="global" wrapper={islands.global.wrapper}>
+        <Header config={config} />
+      </TinaIsland>
+      <main id="main" class="flex-1">
+        <div class="backdrop" aria-hidden="true"></div>
+        <slot />
+      </main>
+      <TinaIsland name="global-footer" wrapper={islands['global-footer'].wrapper}>
+        <Footer config={config} />
+      </TinaIsland>
+    </div>
+
+    <section class="toaster" data-toaster aria-label="Notifications" transition:persist>
+      <ol aria-live="polite" aria-atomic="false"></ol>
+    </section>
+
+    <Phoenix />
+
+    <script>
+      import { initSheets } from '../scripts/sheet';
+      import { toast } from '../scripts/toast';
+
+      // Available to inline scripts (the recommendations checklist).
+      (window as unknown as { harkToast: typeof toast }).harkToast = toast;
+
+      // The staggered enter runs on a real load only. After a client-side
+      // navigation the router's own crossfade is the enter.
+      document.addEventListener('astro:after-swap', () => {
+        document.documentElement.classList.add('navigated');
+      });
+
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // A [data-loop] block runs its animations only while on screen.
+      let loops: IntersectionObserver | null = null;
+      // A [data-clip] video plays only while on screen, and never with
+      // reduced motion: the poster stays.
+      let clips: IntersectionObserver | null = null;
+
+      function onLoad() {
+        initSheets();
+
+        loops?.disconnect();
+        loops = new IntersectionObserver((entries) => {
+          for (const e of entries) e.target.classList.toggle('is-off', !e.isIntersecting);
+        });
+        document.querySelectorAll('[data-loop]').forEach((el) => loops?.observe(el));
+
+        clips?.disconnect();
+        if (still.matches) {
+          // The hero has autoplay so it starts without waiting for a script.
+          // With reduced motion it stops here and the poster stays.
+          document.querySelectorAll<HTMLVideoElement>('video[data-clip]').forEach((v) => { v.autoplay = false; v.pause(); });
+          return;
+        }
+        clips = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              const v = e.target as HTMLVideoElement;
+              if (v.dataset.paused === 'user') continue;
+              if (e.isIntersecting) void v.play().catch(() => {});
+              else v.pause();
+            }
+          },
+          { rootMargin: '10% 0px' },
+        );
+        document.querySelectorAll('video[data-clip]').forEach((v) => clips?.observe(v));
+      }
+      document.addEventListener('astro:page-load', onLoad);
+    </script>
+    <DesignSwitcher current="emil" />
+  </body>
+</html>

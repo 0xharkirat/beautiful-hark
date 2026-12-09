@@ -1,0 +1,176 @@
+---
+/**
+ * The editable region of /tea.
+ *
+ * Everything Tina can change lives in here so the side-by-side preview updates
+ * as you type. The calendar and the behaviour script stay outside in
+ * tea.astro, because the bridge replaces this subtree's HTML on every keystroke
+ * and would throw away a running cal.com embed with it.
+ *
+ * The click handler survives that for the same reason it survives a
+ * ClientRouter swap: it is delegated from the wrapper in tea.astro, which sits
+ * outside this component and is never replaced.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import { tinaField } from '@tinacms/astro/tina-field';
+import { richTextComponents } from '../../lib/richtext';
+import type { CmsTea } from '../../../../lib/data';
+
+interface Props {
+  data?: CmsTea | null;
+  /** Slugs the page is willing to build a calendar for. */
+  allowed: readonly string[];
+  calUser: string;
+}
+
+const { data, allowed, calUser } = Astro.props;
+
+/*
+  A tea with an unknown slug is dropped rather than rendered.
+
+  The Tina field is a fixed set of options, so this cannot happen through the
+  CMS. It can happen by hand-editing the JSON, and the failure it prevents is
+  the quiet one: a link that looks right, opens a panel, and shows cal.com's
+  404 with nothing on the page explaining why.
+*/
+const teas = (data?.teas ?? []).flatMap((t) =>
+  t?.slug && allowed.includes(t.slug) ? [t] : [],
+);
+---
+
+<section class="wide tea-page">
+  {data?.title && <h1 class="page-title" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+
+  <div class="story">
+  {data?.quote && (
+    <figure class="pull">
+      <blockquote data-tina-field={tinaField(data, 'quote')}><p>&ldquo;{data.quote}&rdquo;</p></blockquote>
+      <figcaption class="meta mt-3">
+        <span data-tina-field={tinaField(data, 'quoteSource')}>{data.quoteSource}</span>{
+          data.quoteWork && (
+            <>
+              {', '}
+              <a
+                href={data.quoteUrl ?? '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="link"
+                data-tina-field={tinaField(data, 'quoteWork')}
+              >{data.quoteWork}</a>
+            </>
+          )
+        }
+      </figcaption>
+    </figure>
+  )}
+
+  {data?.intro && (
+    <div class="prose mt-8" data-tina-field={tinaField(data, 'intro')}>
+      <TinaMarkdown content={data.intro} components={richTextComponents} />
+    </div>
+  )}
+
+  </div>
+
+  <div class="pick">
+  <p class="meta pick-head">Pick a time</p>
+  <!-- Real links, not buttons. tea.astro's script intercepts the click and
+       swaps in the embed, but with the script blocked or still parsing these
+       still go somewhere useful: the same event on cal.com. -->
+  <ul class="teas" data-tina-field={tinaField(data, 'teas')}>
+    {
+      teas.map((tea) => (
+        <li>
+          <a
+            class="tea"
+            href={`https://cal.com/${calUser}/${tea.slug}`}
+            data-tea-open={tea.slug}
+            data-tea-name={tea.name}
+          >
+            <span class="tea-head">
+              <span class="tea-name serif">{tea.name}</span>
+              {tea.length && <span class="meta tea-len">{tea.length}</span>}
+            </span>
+            {tea.where && <span class="tea-where">{tea.where}</span>}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  </div>
+</section>
+
+<style>
+  .tea-page { padding-top: clamp(40px, 7vw, 96px); }
+  .story { max-width: var(--measure); }
+  .pick-head { margin: 40px 0 0; }
+  .pick-head + .teas { margin-top: 10px; }
+  /*
+    Wide screens: the story on the left, the three teas on the right, held in
+    view while you read, so the page is a spread and not a column with a void.
+  */
+  @media (min-width: 1100px) {
+    .tea-page {
+      display: grid;
+      grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr);
+      column-gap: 64px;
+    }
+    .tea-page > :global(.page-title) { grid-column: 1 / -1; }
+    .pick {
+      position: sticky;
+      top: 96px;
+      align-self: start;
+      max-width: 400px;
+      width: 100%;
+      justify-self: end;
+    }
+    .pick-head { margin-top: 0; }
+  }
+  .pull { margin: 0; }
+  .pull blockquote {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+    text-wrap: pretty;
+  }
+  .pull blockquote p { margin: 0; text-indent: -0.4em; }
+  .pull figcaption { font-family: var(--font-mono); }
+
+  .teas {
+    list-style: none;
+    margin: 40px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .teas li { border-bottom: 1px solid var(--rule); }
+  .tea {
+    display: grid;
+    gap: 4px;
+    padding: 18px 12px;
+    margin-inline: -12px;
+    text-decoration: none;
+    transition: background-color var(--time-1) ease;
+  }
+  .tea:hover,
+  .tea:focus-visible,
+  .tea[aria-current] { background: var(--raised); }
+  .tea[aria-current] { box-shadow: inset 2px 0 0 var(--accent); }
+  .tea-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .tea-name { font-size: 19px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; }
+  .tea-name::after {
+    content: ' →';
+    font-family: var(--font-mono);
+    color: var(--ink-3);
+    transition: color var(--time-1) ease;
+  }
+  .tea:hover .tea-name::after { color: var(--accent); }
+  .tea-len { flex: none; }
+  .tea-where { font-size: 15px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+</style>

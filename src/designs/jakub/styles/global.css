@@ -1,0 +1,884 @@
+@import 'tailwindcss' source(none);
+@import '@fontsource-variable/noto-sans-gurmukhi';
+@source '../';
+@source '../../../lib';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Geist, the font pack from Vercel (SIL Open Font License). The `geist`
+  package is made for Next.js, so the site loads its font files directly.
+
+  Geist Serif has 1 weight and no italic. Its weight range is declared as
+  100 to 900 so that a browser does not draw a false bold. An italic is the
+  upright letters slanted by the browser.
+
+  The shape of the dots in Geist Serif is the ELSH axis of its variable
+  font: 0 round, 25 square, 50 triangle, 100 heart. Set --serif-shape.
+*/
+@font-face {
+  font-family: 'Geist';
+  src: url('../../../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('../../../../node_modules/geist/dist/fonts/geist-sans/Geist-Italic[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Italic[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Serif';
+  src: url('../../../../node_modules/geist/dist/fonts/geist-serif/GeistSerifVF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+  Tales of Hark, the polish edition.
+
+  The idea: a quiet, porcelain-grey page where every surface is a small object.
+  Cards carry layered, soft shadows instead of hard borders. Edges catch a 1px
+  highlight on top. Photos get an inner hairline so they sit in the surface
+  rather than on it. One colour does the talking: kesri, the saffron of the
+  Nishan Sahib, used for fills and highlights. Text that needs to be coloured
+  uses its deep form, which clears AA.
+*/
+:root {
+  /* Round dots on the serif. Softer than the old square, and it matches the
+     rounded corners. */
+  --serif-shape: 0;
+
+  /* Type. Body keeps 3 steps; display sizes are set where they are used. */
+  --type-1: 13px;
+  --type-2: 15px;
+  --type-3: 17px;
+
+  /* Corners are concentric: an inner radius is the outer one minus the gap. */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 26px;
+  --r-pill: 999px;
+  /* Kept for older components that still read it. */
+  --corner: var(--r-sm);
+  --corner-round: 50%;
+
+  --time-1: 140ms;
+  --time-2: 240ms;
+  --time-3: 400ms;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+
+  --wide: 1200px;
+  --measure: 660px;
+  --gutter: clamp(20px, 4.5vw, 56px);
+  --frame: min(100vw, calc(var(--wide) + var(--gutter) * 2));
+  --rest: max(var(--gutter), calc(var(--frame) - var(--measure) - var(--gutter)));
+}
+
+@theme inline {
+  --font-serif: 'Geist Serif', 'Iowan Old Style', Charter, serif;
+  --font-sans: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-gurmukhi: 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', sans-serif;
+
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+}
+
+/*
+  Porcelain and kesri.
+
+  Neutrals are one family, a touch warm of pure grey so photos of skin and
+  turbans do not look cold against them. Contrast is measured on --paper.
+*/
+:root {
+  color-scheme: light;
+
+  --paper: #f2f2f0;
+  --raised: #ffffff;
+  --sunken: #e9e9e6;
+  --ink: #18181a;       /* 16.4:1 */
+  --ink-2: #48484c;     /*  8.6:1 */
+  --ink-3: #5f5f64;     /*  5.7:1 */
+  --rule: #dfdfdb;
+  --hair: rgb(24 24 26 / 0.08);
+
+  --kesri: #f39a1e;     /* fills only: 2.1:1, never text */
+  --kesri-soft: #fde9c8;
+  --on-kesri: #231400;  /* text on a kesri fill, 9.9:1 */
+  --accent: #9a4c00;    /* kesri, deep enough for text: 5.6:1 */
+  --focus: #18181a;
+
+  --sea: #0f6779;
+  --night: #0e1820;
+  --on-night: #eef0ee;
+  /* Older name, same colour. */
+  --gold: var(--kesri);
+
+  /* Layered shadows: a hairline ring, then three soft falls of light. Tinted
+     with the ink, never pure black. */
+  --ring: 0 0 0 1px rgb(24 24 26 / 0.07);
+  --shadow-1:
+    var(--ring),
+    0 1px 1px -0.5px rgb(24 24 26 / 0.05),
+    0 3px 3px -1.5px rgb(24 24 26 / 0.05),
+    0 6px 6px -3px rgb(24 24 26 / 0.04);
+  --shadow-2:
+    var(--ring),
+    0 1px 1px -0.5px rgb(24 24 26 / 0.05),
+    0 3px 3px -1.5px rgb(24 24 26 / 0.05),
+    0 6px 6px -3px rgb(24 24 26 / 0.05),
+    0 12px 12px -6px rgb(24 24 26 / 0.05),
+    0 24px 24px -12px rgb(24 24 26 / 0.06);
+  --shadow-3:
+    var(--ring),
+    0 2px 2px -1px rgb(24 24 26 / 0.06),
+    0 8px 8px -4px rgb(24 24 26 / 0.06),
+    0 20px 20px -10px rgb(24 24 26 / 0.07),
+    0 40px 40px -20px rgb(24 24 26 / 0.08);
+  /* The top edge of a raised surface catches the light. */
+  --lip: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --img-line: rgb(0 0 0 / 0.1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --paper: #101011;
+  --raised: #19191b;
+  --sunken: #0b0b0c;
+  --ink: #f1f1ef;       /* 17.0:1 */
+  --ink-2: #bdbdb8;     /* 10.1:1 */
+  --ink-3: #94948f;     /*  6.2:1 */
+  --rule: #2a2a2d;
+  --hair: rgb(255 255 255 / 0.08);
+
+  --kesri: #f5a93a;
+  --kesri-soft: #3a2a12;
+  --on-kesri: #231400;
+  --accent: #f7b955;    /* 10.4:1 */
+  --focus: #f1f1ef;
+
+  --sea: #6cc3d6;
+  --night: #0a1218;
+
+  --ring: 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-1:
+    var(--ring),
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 6px 12px -6px rgb(0 0 0 / 0.5);
+  --shadow-2:
+    var(--ring),
+    0 2px 4px rgb(0 0 0 / 0.35),
+    0 12px 24px -12px rgb(0 0 0 / 0.6),
+    0 24px 48px -24px rgb(0 0 0 / 0.6);
+  --shadow-3:
+    var(--ring),
+    0 4px 8px rgb(0 0 0 / 0.4),
+    0 24px 48px -16px rgb(0 0 0 / 0.7);
+  --lip: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --img-line: rgb(255 255 255 / 0.1);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--kesri) 38%, transparent);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-variation-settings: 'ELSH' var(--serif-shape);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+  }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'ss01' 0;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.035em; line-height: 1.05; }
+  h2 { font-size: clamp(26px, 3.2vw, 34px); letter-spacing: -0.03em; }
+  h3 { font-size: 19px; }
+  h4 { font-size: 17px; }
+
+  p, li, figcaption, blockquote { text-wrap: pretty; }
+
+  a { color: inherit; }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: var(--r-xs);
+  }
+
+  .skip-link {
+    position: absolute;
+    top: -100px;
+    left: var(--gutter);
+    z-index: 80;
+    padding: 10px 16px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 14px;
+    border-radius: var(--r-pill);
+  }
+  .skip-link:focus { top: 12px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-property:
+        color, background-color, border-color, text-decoration-color,
+        outline-color, fill, stroke, opacity, box-shadow, filter !important;
+    }
+  }
+}
+
+/* ── Navigating between pages ───────────────────────────────────────── */
+
+#main {
+  view-transition-name: hark-main;
+  position: relative;
+}
+
+/* Mutes the phoenix where it crosses the content. See Phoenix.astro. */
+.backdrop {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: min(100%, var(--frame));
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; }
+::view-transition-old(hark-main) { animation: 160ms var(--ease-out) both hark-fade-out; }
+::view-transition-new(hark-main) { animation: 220ms var(--ease-out) both hark-fade-in; }
+@keyframes hark-fade-out { to { opacity: 0; } }
+@keyframes hark-fade-in { from { opacity: 0; translate: 0 6px; filter: blur(2px); } }
+
+/* ── Frames ─────────────────────────────────────────────────────────── */
+
+.wide {
+  width: 100%;
+  max-width: var(--frame);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* A reading page: the text column, centred in the frame. */
+.column {
+  width: 100%;
+  max-width: calc(var(--measure) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ── Small shared pieces ────────────────────────────────────────────── */
+
+.meta {
+  font-family: var(--font-sans);
+  font-size: var(--type-1);
+  color: var(--ink-3);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: var(--type-1);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.mono { font-family: var(--font-mono); }
+.serif { font-family: var(--font-serif); }
+.gurmukhi { font-family: var(--font-gurmukhi); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Small inline links: pad the hit area to 44px, pull it back with a negative
+   margin, so nothing moves on screen. */
+.tap {
+  padding-block: 11px;
+  margin-block: -11px;
+  padding-inline: 10px;
+  margin-inline: -10px;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent);
+  text-underline-offset: 3px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+.link:hover,
+.link:focus-visible {
+  color: var(--accent);
+  text-decoration-color: var(--kesri);
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+/*
+  A surface. White on porcelain in light, a lifted grey in dark. The 1px ring is
+  in the shadow, not a border, so it blends with whatever is behind it.
+*/
+.surface {
+  background: var(--raised);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1), var(--lip);
+}
+
+/*
+  Photos sit in the surface: a 1px inner line in the photo's own corners keeps a
+  light photo from bleeding into a light page. outline follows border-radius.
+*/
+.pic {
+  display: block;
+  border-radius: var(--r-md);
+  outline: 1px solid var(--img-line);
+  outline-offset: -1px;
+  background: var(--sunken);
+}
+
+/*
+  Blur-up. A photo arrives soft and settles into focus once its bytes are in.
+  clip-path rather than overflow on a parent, so the blur cannot spill past the
+  photo's own corners. Armed only with JS (Base.astro adds .is-sharp on load),
+  so a reader without scripts sees sharp photos at once.
+*/
+.js img[data-blur] {
+  clip-path: inset(0 round var(--pic-r, 0px));
+  transition: filter 700ms var(--ease-out), scale 700ms var(--ease-out), opacity 400ms ease;
+}
+.js img[data-blur]:not(.is-sharp) {
+  filter: blur(14px) saturate(1.2);
+  scale: 1.04;
+  opacity: 0.6;
+}
+
+/* ── Reading ────────────────────────────────────────────────────────── */
+
+.prose {
+  font-family: var(--font-sans);
+  font-size: var(--type-3);
+  line-height: 1.72;
+  color: var(--ink-2);
+  hanging-punctuation: first;
+}
+.prose > * + * { margin-top: 1.15em; }
+.prose strong { color: var(--ink); font-weight: 600; }
+.prose h2,
+.prose h3 { color: var(--ink); }
+.prose h2 { font-size: 24px; margin-top: 2.2em; letter-spacing: -0.025em; }
+.prose h3 { font-size: 19px; margin-top: 1.8em; }
+.prose h2 + *,
+.prose h3 + * { margin-top: 0.6em; }
+
+.prose a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, var(--ink) 28%, transparent);
+  text-underline-offset: 3px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+.prose a:hover,
+.prose a:focus-visible {
+  color: var(--accent);
+  text-decoration-color: var(--kesri);
+}
+
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.prose li + li { margin-top: 0.4em; }
+
+.prose blockquote {
+  position: relative;
+  margin-inline: 0;
+  padding: 18px 22px;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-1), var(--lip);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--ink);
+}
+.prose blockquote::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--kesri);
+}
+
+.prose img,
+.prose video {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--r-md);
+  outline: 1px solid var(--img-line);
+  outline-offset: -1px;
+}
+.prose figure { margin-inline: 0; }
+.prose figcaption {
+  margin-top: 10px;
+  font-size: var(--type-1);
+  color: var(--ink-3);
+}
+
+.prose hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rule) 20%, var(--rule) 80%, transparent);
+  margin-block: 2.6em;
+}
+
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  padding: 0.12em 0.4em;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--raised);
+  box-shadow: var(--ring);
+}
+
+.prose pre {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 18px 20px;
+  border-radius: var(--r-md);
+  overflow-x: auto;
+  color: var(--ink);
+  background: var(--raised);
+  box-shadow: var(--shadow-1), var(--lip);
+}
+.prose pre code { font-size: inherit; }
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.prose th, .prose td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.prose th { font-weight: 600; color: var(--ink); }
+
+/* Theme-aware image pairs in post bodies. Only the visible one is fetched. */
+.prose figure:has(img[src$="-dark.svg"]) { display: none; }
+.dark .prose figure:has(img[src$="-dark.svg"]) { display: block; }
+.dark .prose figure:has(img[src$="-light.svg"]) { display: none; }
+.prose figure:has(img[src$="portrait-light.svg"]) img,
+.prose figure:has(img[src$="portrait-dark.svg"]) img {
+  width: 330px;
+  max-width: 100%;
+}
+
+/* ── Motion shared by every page ────────────────────────────────────── */
+
+/* Enter: up a little, out of a little blur. Armed by JS only. */
+.js [data-reveal] {
+  opacity: 0;
+  translate: 0 14px;
+  filter: blur(4px);
+  transition:
+    opacity 600ms var(--ease-out),
+    translate 700ms var(--ease-out),
+    filter 600ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  translate: 0 0;
+  filter: none;
+}
+
+/*
+  The button. A pill with a soft top highlight, a hairline, and a press that
+  scales to 0.97. Ink by default, kesri for the one action that matters most.
+*/
+.btn {
+  --btn-bg: var(--ink);
+  --btn-fg: var(--paper);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%),
+    var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-sans);
+  font-size: var(--type-2);
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 0 0 1px color-mix(in oklab, var(--btn-bg) 80%, black),
+    0 1px 2px rgb(0 0 0 / 0.16),
+    0 4px 10px -4px rgb(0 0 0 / 0.3);
+  translate: var(--mx, 0) var(--my, 0);
+  transition:
+    translate 400ms var(--ease-out),
+    scale 140ms var(--ease-out),
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+.btn:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 0 0 1px color-mix(in oklab, var(--btn-bg) 80%, black),
+    0 2px 4px rgb(0 0 0 / 0.16),
+    0 10px 20px -8px rgb(0 0 0 / 0.35);
+}
+.btn:active { scale: 0.97; }
+.btn.kesri {
+  --btn-bg: var(--kesri);
+  --btn-fg: var(--on-kesri);
+}
+.btn.ghost {
+  --btn-bg: var(--raised);
+  --btn-fg: var(--ink);
+  background: var(--raised);
+  box-shadow: var(--shadow-1), var(--lip);
+}
+.btn.ghost:hover { box-shadow: var(--shadow-2), var(--lip); }
+.dark .btn:not(.kesri):not(.ghost) {
+  --btn-bg: #f1f1ef;
+  --btn-fg: #18181a;
+  background: linear-gradient(#fff, #e4e4e1);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 0 0 1px rgb(255 255 255 / 0.2), 0 6px 16px -6px rgb(0 0 0 / 0.6);
+}
+.btn .arrow { transition: translate 300ms var(--ease-out); }
+.btn:hover .arrow { translate: 3px 0; }
+
+/* A quiet text action with an arrow that nudges. */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--type-2);
+  font-weight: 550;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.cta .arrow { transition: translate 300ms var(--ease-out); color: var(--accent); }
+.cta:hover .arrow,
+.cta:focus-visible .arrow { translate: 3px 0; }
+.cta:hover { color: var(--accent); }
+
+/* How far down a post or poem the reader is. Pure CSS. */
+.progress {
+  display: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 90;
+  background: linear-gradient(90deg, var(--kesri), color-mix(in oklab, var(--kesri) 50%, #fff));
+  transform-origin: 0 50%;
+  scale: 0 1;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  body:has(main article) .progress {
+    display: block;
+    animation: hark-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes hark-progress { to { scale: 1 1; } }
+
+.is-off,
+.is-off * { animation-play-state: paused !important; }
+
+/* ── Page heads ─────────────────────────────────────────────────────── */
+
+/* Title, a line under it, and an optional photo tile on the right. */
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px;
+  padding-top: clamp(24px, 5vw, 56px);
+}
+.page-head h1 {
+  font-size: clamp(44px, 8vw, 88px);
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+.page-head .lede {
+  margin: 14px 0 0;
+  max-width: 34em;
+  font-size: var(--type-3);
+  color: var(--ink-2);
+}
+.page-head .count {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+/* A small photo tile, tipped, with the inner line and a soft shadow. */
+.tile-photo {
+  width: clamp(88px, 16vw, 168px);
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--raised);
+  box-shadow: var(--shadow-2), var(--lip);
+  rotate: 4deg;
+  transition: rotate 500ms var(--spring), scale 500ms var(--spring);
+}
+.tile-photo:hover { rotate: 0deg; scale: 1.04; }
+.tile-photo img {
+  --pic-r: 16px;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border-radius: 16px;
+  outline: 1px solid var(--img-line);
+  outline-offset: -1px;
+}
+
+/*
+  A list of posts or poems. Each row is a link with a soft pill that fades in
+  under it on hover, inset so the text does not move.
+*/
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 16px 16px;
+  margin-inline: -16px;
+  border-radius: var(--r-sm);
+  text-decoration: none;
+  isolation: isolate;
+}
+.row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--raised);
+  box-shadow: var(--shadow-1), var(--lip);
+  opacity: 0;
+  scale: 0.98;
+  transition: opacity 0.2s ease, scale 300ms var(--ease-out);
+}
+.row:hover::before,
+.row:focus-visible::before { opacity: 1; scale: 1; }
+.row + .row,
+.rows li + li .row { border-top: 0; }
+.rows li + li { border-top: 1px solid var(--rule); }
+.rows li:has(.row:hover) + li,
+.rows li:has(+ li .row:hover) + li { border-top-color: transparent; }
+.row .title {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.row .meta { white-space: nowrap; }
+.row .arrow {
+  color: var(--accent);
+  opacity: 0;
+  translate: -4px 0;
+  transition: opacity 0.2s ease, translate 300ms var(--ease-out);
+}
+.row:hover .arrow { opacity: 1; translate: 0 0; }
+
+/* The start of a section: a heading and one link on the right. */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.section-head h2 .count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.kicker {
+  font-size: var(--type-1);
+  line-height: 1.4;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.tag {
+  font-size: var(--type-1);
+  color: var(--ink-2);
+}
+
+/* A rounded segmented chip, for filters and small toggles. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-1), var(--lip);
+  transition: color 0.15s ease, box-shadow 0.2s ease, scale 140ms var(--ease-out), background-color 0.2s ease;
+}
+.chip:hover { color: var(--ink); box-shadow: var(--shadow-2), var(--lip); }
+.chip:active { scale: 0.96; }
+.chip .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.chip[aria-pressed='true'],
+.chip[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 1px var(--ink), 0 4px 10px -4px rgb(0 0 0 / 0.35);
+}
+.chip[aria-pressed='true'] .n,
+.chip[aria-current] .n { color: color-mix(in oklab, var(--paper) 70%, transparent); }
+
+/* Theme change opens as a circle from the toggle. */
+.theme-vt #main { view-transition-name: none; }
+.theme-vt::view-transition-old(root) { animation: none; }
+.theme-vt::view-transition-new(root) { animation: 620ms var(--ease-in-out) both hark-iris; }
+@keyframes hark-iris {
+  from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 0%)); }
+  to { clip-path: circle(150vmax at var(--tx, 50%) var(--ty, 0%)); }
+}
+
+/* Form fields, used by nothing on the site today but kept consistent. */
+.field { display: grid; gap: 8px; }
+.field label { font-size: var(--type-1); font-weight: 500; color: var(--ink-2); }
+.field input,
+.field textarea {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+/* Tilt cards (see Base.astro). The light is a separate .glare child. */
+[data-tilt] {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 700ms var(--ease-out), box-shadow 300ms ease;
+  will-change: transform;
+}
+[data-tilt].is-tilting { transition: transform 140ms linear, box-shadow 300ms ease; }
+.glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / 0.18), transparent 45%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  z-index: 2;
+}
+.is-tilting .glare { opacity: 1; }
+
+/* Design switcher skin (src/components/DesignSwitcher.astro). */
+:root {
+  --ds-bg: var(--raised); --ds-fg: var(--ink); --ds-muted: var(--ink-2); --ds-rule: var(--rule);
+  --ds-sunk: var(--sunken); --ds-radius: var(--r-lg); --ds-radius-sm: var(--r-sm); --ds-font: var(--font-sans);
+  --ds-heading-font: var(--font-serif);
+}

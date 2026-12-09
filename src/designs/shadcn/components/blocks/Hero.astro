@@ -1,0 +1,234 @@
+---
+import { Image } from 'astro:assets';
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { HeroBlock } from '../../../../lib/data';
+import Icon from '../ui/Icon.astro';
+import Kbd from '../ui/Kbd.astro';
+
+interface Props { data: HeroBlock }
+
+const { data } = Astro.props;
+const media = data.image as { videoSrc?: string; videoUrl?: string; src?: string; alt?: string } | null | undefined;
+const videoSrc = media?.videoSrc;
+const videoUrl = media?.videoUrl;
+const imgSrc = data.image?.src;
+
+// The film has a 16:9 and a 9:16 cut. The card is 16:9 on every screen, so
+// the wide one plays everywhere and its poster shows until it starts.
+const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined;
+---
+
+<section class="hero container">
+  <div class="copy">
+    <a class="badge announce" href="/about">
+      <span class="dot" aria-hidden="true"></span>
+      Software engineer at SSW, Newcastle
+      <Icon name="arrowRight" size={12} />
+    </a>
+
+    {data.headline && (
+      <h1 data-tina-field={tinaField(data, 'headline')}>{data.headline}</h1>
+    )}
+    <p class="native gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</p>
+
+    {data.tagline && (
+      <p data-tina-field={tinaField(data, 'tagline')} class="tagline">{data.tagline}</p>
+    )}
+
+    <p class="hello">
+      I write software, play tabla, write the odd poem and drink tea all day.
+    </p>
+
+    <div class="actions">
+      <a class="btn lg" href="/about">Read my story <Icon name="arrowRight" /></a>
+      <a class="btn outline lg" href="/tea"><Icon name="coffee" /> Have a tea with me</a>
+    </div>
+
+    <p class="hint">
+      <button type="button" class="hint-btn" data-cmdk-open>
+        Press <Kbd /> to search posts, poems and films.
+      </button>
+    </p>
+  </div>
+
+  {videoSrc && (
+    <figure class="card film" data-tina-field={tinaField(data, 'image')} data-film>
+      <video
+        poster={poster}
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="metadata"
+        width="1920"
+        height="1080"
+        aria-label={data.image?.alt ?? 'Hark, sitting still'}
+      >
+        <source src={videoSrc} type="video/webm" />
+        <source src={videoSrc.replace(/\.webm$/, '.mp4')} type="video/mp4" />
+      </video>
+      <figcaption class="film-bar">
+        <span class="film-title">
+          <span class="badge secondary">Video</span>
+          <span class="muted">Me, sitting still</span>
+        </span>
+        <span class="film-ctl">
+          <button type="button" class="btn outline sm" data-film-sound data-on="false">
+            <Icon name="volumeOff" class="off" /><Icon name="volume" class="on" />
+            <span data-film-sound-label>Sound off, tap to unmute</span>
+          </button>
+          <button type="button" class="btn outline sm icon" data-film-play data-playing="true" aria-label="Pause the video">
+            <Icon name="pause" class="pause" /><Icon name="play" class="play" />
+          </button>
+        </span>
+      </figcaption>
+    </figure>
+  )}
+
+  {!videoSrc && videoUrl && (
+    <figure class="card film" data-tina-field={tinaField(data, 'image')}>
+      <iframe src={videoUrl} title={data.image?.alt ?? 'Video'} allowfullscreen></iframe>
+    </figure>
+  )}
+
+  {!videoSrc && !videoUrl && imgSrc && (
+    <figure class="card film" data-tina-field={tinaField(data, 'image')}>
+      <Image src={imgSrc} alt={data.image?.alt ?? ''} width={1280} height={720} format="webp" quality={82} />
+    </figure>
+  )}
+</section>
+
+<script>
+  function wireFilm() {
+    document.querySelectorAll<HTMLElement>('[data-film]').forEach((fig) => {
+      const video = fig.querySelector('video');
+      const sound = fig.querySelector<HTMLButtonElement>('[data-film-sound]');
+      const label = fig.querySelector<HTMLElement>('[data-film-sound-label]');
+      const play = fig.querySelector<HTMLButtonElement>('[data-film-play]');
+      if (!video || !sound || !play) return;
+
+      // Reduced motion: the poster stays and Play starts it.
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        video.autoplay = false;
+        video.pause();
+      } else if (video.readyState === 0) {
+        // A video put back by the router does not always reload on its own.
+        video.load();
+        void video.play().catch(() => {});
+      }
+
+      const paint = () => {
+        sound.dataset.on = String(!video.muted);
+        if (label) label.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+        play.dataset.playing = String(!video.paused);
+        play.setAttribute('aria-label', video.paused ? 'Play the video' : 'Pause the video');
+      };
+      paint();
+      if (fig.dataset.bound) return;
+      fig.dataset.bound = '1';
+      sound.addEventListener('click', () => {
+        video.muted = !video.muted;
+        if (!video.muted) void video.play().catch(() => {});
+        paint();
+      });
+      play.addEventListener('click', () => {
+        if (video.paused) void video.play().catch(() => {});
+        else video.pause();
+      });
+      video.addEventListener('play', paint);
+      video.addEventListener('pause', paint);
+      video.addEventListener('volumechange', paint);
+    });
+  }
+  document.addEventListener('astro:page-load', wireFilm);
+</script>
+
+<style>
+  .hero {
+    display: grid;
+    gap: 40px;
+    align-items: center;
+    padding-top: clamp(36px, 7vw, 88px);
+  }
+  @media (min-width: 1000px) {
+    .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; }
+  }
+
+  .copy { display: grid; justify-items: start; gap: 0; }
+  .announce { height: 28px; padding: 0 12px; font-size: 13px; color: var(--muted-foreground); }
+  .announce:hover { color: var(--foreground); }
+
+  h1 {
+    margin-top: 22px;
+    font-size: clamp(48px, 8vw, 80px);
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    line-height: 0.95;
+  }
+  .native {
+    margin: 12px 0 0;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .tagline {
+    margin: 20px 0 0;
+    max-width: 44ch;
+    font-size: 18px;
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+  .hello {
+    margin: 12px 0 0;
+    max-width: 46ch;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .hint { margin: 18px 0 0; }
+  .hint-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .hint-btn:hover { color: var(--foreground); }
+
+  .film { margin: 0; }
+  .film video,
+  .film iframe,
+  .film :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: center top;
+    border: 0;
+    background: #09090b;
+  }
+  .film-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .film-title { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+  .film-ctl { display: inline-flex; gap: 6px; }
+  [data-film-sound] :global(.on),
+  [data-film-sound][data-on='true'] :global(.off) { display: none; }
+  [data-film-sound][data-on='true'] :global(.on) { display: block; }
+  [data-film-play] :global(.pause),
+  [data-film-play][data-playing='true'] :global(.play) { display: none; }
+  [data-film-play][data-playing='true'] :global(.pause) { display: block; }
+</style>

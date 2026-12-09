@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listPosts } from '../../../../lib/data';
+
+const slugify = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+
+export async function getStaticPaths() {
+  const posts = await listPosts();
+  const toSlug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+  const names = new Set<string>();
+  for (const p of posts) {
+    for (const t of p.tags ?? []) {
+      if (t?.tag?.name) names.add(toSlug(t.tag.name));
+    }
+  }
+  return [...names].map((name) => ({ params: { name } }));
+}
+
+const name = (Astro.params.name ?? '').toString();
+const posts = (await listPosts()).filter((p) =>
+  (p.tags ?? []).some((t) => t?.tag?.name && slugify(t.tag.name) === name)
+);
+
+const pretty =
+  posts
+    .flatMap((p) => p.tags ?? [])
+    .find((t) => t?.tag?.name && slugify(t.tag.name) === name)?.tag?.name ?? name;
+
+const shortDate = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+---
+
+<Base title={pretty} description={`Writing tagged ${pretty}.`}>
+  <div class="column">
+    <header class="page-head solo">
+      <div>
+        <a href="/tags" class="back"><span aria-hidden="true">&larr;</span> All tags</a>
+        <h1>{pretty} <span class="count">{posts.length}</span></h1>
+        <p class="lede">{posts.length} {posts.length === 1 ? 'post' : 'posts'} tagged {pretty}.</p>
+      </div>
+    </header>
+
+    <ul class="rows list">
+      {posts.map((p) => (
+        <li>
+          <a href={`/posts/${p._sys.filename}`} class="row">
+            <span class="title">{p.title}</span>
+            <span class="meta">{shortDate(p.date)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .solo { grid-template-columns: 1fr; }
+  .solo h1 { font-size: clamp(40px, 7vw, 72px); }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin-bottom: 14px;
+    font-size: var(--type-1);
+    font-weight: 500;
+    color: var(--ink-3);
+    text-decoration: none;
+  }
+  .back:hover { color: var(--ink); }
+  .list { margin-top: 36px; }
+</style>

@@ -1,0 +1,88 @@
+---
+import Base from '../../layouts/Base.astro';
+import Comments from '../../components/Comments.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import PoemBody from '../../components/islands/PoemBody.astro';
+import { getPoem, listPoems } from '../../../../lib/data';
+import { islands } from '../../lib/islands';
+import PoemTitle from '../../components/PoemTitle.astro';
+
+export async function getStaticPaths() {
+  const poems = await listPoems();
+  const entry = (p: (typeof poems)[number] | undefined) =>
+    p ? { slug: p._sys.filename, title: p.title, lang: p.language } : null;
+
+  return poems.map((node, i) => ({
+    params: { slug: node._sys.filename },
+    props: { prev: entry(poems[i + 1]), next: entry(poems[i - 1]) },
+  }));
+}
+
+const slug = (Astro.params.slug ?? '').toString();
+const { prev, next } = Astro.props as any;
+const poem = await getPoem(slug);
+const data = poem.data?.poem;
+if (!data) return new Response('Not Found', { status: 404 });
+
+const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
+---
+
+<Base
+  title={data.title ?? 'Poem'}
+  description={`A poem by Hark Singh: ${data.title}`}
+  type="article"
+  published={data.date}
+>
+  <TinaIsland
+    name="poem"
+    wrapper={islands.poem.wrapper}
+    params={{ slug }}
+    primary
+  >
+    <PoemBody data={data} />
+  </TinaIsland>
+
+  {(prev || next) && (
+    <nav class="column adj-wrap" aria-label="More poems">
+      <div class="adj">
+        {prev && (
+          <a href={`/poems/${prev.slug}`} class="adjacent">
+            <span class="meta"><span aria-hidden="true">&larr;</span> Older</span>
+            <span class:list={['t', { pa: isPa(prev.lang) }]}><PoemTitle title={prev.title} pa={isPa(prev.lang)} stack /></span>
+          </a>
+        )}
+        {next && (
+          <a href={`/poems/${next.slug}`} class="adjacent next">
+            <span class="meta">Newer <span aria-hidden="true">&rarr;</span></span>
+            <span class:list={['t', { pa: isPa(next.lang) }]}><PoemTitle title={next.title} pa={isPa(next.lang)} stack /></span>
+          </a>
+        )}
+      </div>
+    </nav>
+  )}
+  <Comments term={`/poems/${slug}`} />
+</Base>
+
+<style>
+  .adj-wrap { margin-top: 72px; }
+  .adj { display: grid; gap: 12px; }
+  @media (min-width: 640px) { .adj { grid-template-columns: 1fr 1fr; } }
+  .adjacent {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 18px 20px;
+    border-radius: var(--r-md);
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+    text-decoration: none;
+    transition: box-shadow 0.25s ease, translate 400ms var(--ease-out);
+  }
+  .adjacent:hover { box-shadow: var(--shadow-2), var(--lip); translate: 0 -2px; }
+  .adjacent:active { translate: 0 0; }
+  .next { text-align: right; }
+  @media (min-width: 640px) { .next:only-child { grid-column: 2; } }
+  .t { font-size: 16.5px; font-weight: 550; line-height: 1.35; letter-spacing: -0.01em; text-wrap: balance; }
+  .t.pa { font-size: 20px; font-weight: 500; line-height: 1.6; }
+  .t :global(.serif) { font-weight: 400; font-size: 18px; }
+</style>

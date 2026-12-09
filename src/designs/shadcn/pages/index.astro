@@ -1,0 +1,398 @@
+---
+import Base from '../layouts/Base.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import PageBody from '../components/islands/PageBody.astro';
+import { getTea, listPoems, listPosts } from '../../../lib/data';
+import { getPage } from '../../../lib/data';
+import { journey, wall } from '../../../lib/home';
+import Photo from '../components/Photo.astro';
+import Clip from '../components/Clip.astro';
+import TablaReel from '../components/TablaReel.astro';
+import Icon from '../components/ui/Icon.astro';
+import PoemTitle from '../components/ui/PoemTitle.astro';
+import { islands } from '../lib/islands';
+
+const home = await getPage('home');
+const data = home.data?.page;
+const allPosts = await listPosts();
+const allPoems = await listPoems();
+const posts = allPosts.slice(0, 5);
+const poems = allPoems.slice(0, 5);
+const tea = (await getTea()).data?.tea;
+const early = journey.filter((s) => Number(s.year) < 2024);
+
+const fmt = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+---
+
+<Base
+  title={data?.title ?? 'Tales of Hark'}
+  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Posts, poems, tabla and tea."
+  wide
+>
+  <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug: 'home' }} primary>
+    <PageBody data={data} />
+  </TinaIsland>
+
+  <TablaReel />
+
+  <!-- The one big moment: the sign that got me the job. -->
+  <section class="container block" aria-labelledby="path">
+    <div class="section-head">
+      <div>
+        <h2 id="path" class="h2">Amritsar to Newcastle</h2>
+        <p>By way of a pizza shop and an Amazon truck.</p>
+      </div>
+      <a class="btn outline sm" href="/about">The long version <Icon name="arrowRight" /></a>
+    </div>
+
+    <ol class="stops">
+      {early.map((stop, i) => (
+        <li class="stop" data-reveal style={`--i:${i}`}>
+          <p class="year tabular">{stop.year}</p>
+          <p class="place"><Icon name="mapPin" size={13} /> {stop.place}</p>
+          <h3 class="stop-title">{stop.title}</h3>
+          <p class="stop-body">{stop.body}</p>
+        </li>
+      ))}
+    </ol>
+
+    <div class="found" data-reveal>
+      <p class="found-meta"><span class="year tabular">2024</span> <span class="muted"><Icon name="mapPin" size={13} /> Newcastle, waiting for a tram</span></p>
+      <p class="sign" aria-label="The sign on the SSW office wall said: Error 404 - Developer Not Found. Not any more.">
+        <span aria-hidden="true"><span class="l1">Error 404 -</span> <span class="l2">Developer <s class="not">Not</s> Found</span></span>
+      </p>
+      <ol class="log">
+        <li><span class="when tabular">Jan 2024</span><span>I finally read the sign on the SSW office wall. My tram was 8 minutes away, so I went in.</span></li>
+        <li><span class="when tabular">10 min later</span><span>I emailed the hiring manager, from the tram.</span></li>
+        <li><span class="when tabular">That year</span><span>The spots were full. I kept emailing, about every 3 months, for a year.</span></li>
+        <li><span class="when tabular">Apr 2025</span><span>Intern at SSW.</span></li>
+        <li class="last"><span class="when tabular">5 months on</span><span>Full time. Developer found.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- What I do, as a set of cards. -->
+  <section class="container block" aria-labelledby="now">
+    <div class="section-head">
+      <div>
+        <h2 id="now" class="h2">What I'm up to</h2>
+        <p>Work, writing, tabla, and tea.</p>
+      </div>
+    </div>
+
+    <div class="bento">
+      <article class="card work" data-reveal>
+        <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 1000px) 780px, 92vw" />
+        <div class="card-header">
+          <span class="eyebrow"><Icon name="code" size={14} /> Software</span>
+          <h3 class="card-title">I work on EagleEye at SSW</h3>
+          <p class="card-description">
+            Full time since 2025. I also do developer relations for TinaCMS.
+          </p>
+        </div>
+        <div class="card-content">
+          <ul class="badges" aria-label="What I work with">
+            {['C#', '.NET', 'Azure', 'Playwright', 'Flutter'].map((t) => <li class="badge secondary">{t}</li>)}
+          </ul>
+        </div>
+        <div class="card-footer">
+          <a class="btn sm" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye <Icon name="arrowUpRight" /></a>
+          <a class="btn outline sm" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer"><Icon name="github" /> GitHub</a>
+        </div>
+      </article>
+
+      <article class="card video" data-reveal style="--i:1">
+        <Photo class="shot" name="slashnew-camera" sizes="(min-width: 1000px) 390px, 92vw" />
+        <div class="card-header">
+          <span class="eyebrow"><Icon name="film" size={14} /> Videos</span>
+          <h3 class="card-title">Videos with SSW TV</h3>
+          <p class="card-description">I make videos with the SSW TV team.</p>
+        </div>
+        <div class="card-footer">
+          <a class="btn outline sm" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer"><Icon name="youtube" /> YouTube</a>
+        </div>
+      </article>
+
+      <article class="card words" data-reveal style="--i:2">
+        <div class="card-header">
+          <span class="eyebrow"><Icon name="feather" size={14} /> Words</span>
+          <h3 class="card-title">Posts and poems</h3>
+          <p class="card-description">Engineering, AI and Azure. Poems in Punjabi and English.</p>
+        </div>
+        <div class="card-content">
+          <p class="verse gurmukhi" lang="pa">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
+          <p class="verse-src muted">from <a class="link" href="/poems/bhua">Bhua</a></p>
+        </div>
+        <div class="card-footer">
+          <a class="btn outline sm" href="/poems">Read the poems <Icon name="arrowRight" /></a>
+        </div>
+      </article>
+
+      <article class="card tea" data-reveal style="--i:3">
+        <div class="tea-body">
+          <div class="card-header">
+            <span class="eyebrow"><Icon name="coffee" size={14} /> Tea with strangers</span>
+            {tea?.quote && (
+              <blockquote class="quote">
+                <p>"{tea.quote}"</p>
+                {tea.quoteSource && <cite class="muted">{tea.quoteSource}</cite>}
+              </blockquote>
+            )}
+            <p class="card-description">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
+          </div>
+          <div class="card-footer">
+            <a class="btn sm" href="/tea">Book a tea <Icon name="arrowRight" /></a>
+          </div>
+        </div>
+        <Photo class="tea-photo" name="hark-point" sizes="200px" />
+      </article>
+    </div>
+  </section>
+
+  <!-- The latest of each, in tabs. Both lists are in the HTML. -->
+  <section class="container block" aria-labelledby="latest">
+    <div class="latest" data-tabs>
+      <div class="section-head">
+        <div>
+          <h2 id="latest" class="h2">Latest</h2>
+          <p>{allPosts.length} posts and {allPoems.length} poems so far.</p>
+        </div>
+        <div class="tabs-list" role="tablist" aria-label="Latest writing">
+          <button type="button" class="tab" role="tab" id="t-posts" data-panel="p-posts" aria-selected="true" tabindex="0">
+            Posts <span class="count">{allPosts.length}</span>
+          </button>
+          <button type="button" class="tab" role="tab" id="t-poems" data-panel="p-poems" aria-selected="false" tabindex="-1">
+            Poems <span class="count">{allPoems.length}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card" id="p-posts" role="tabpanel" aria-labelledby="t-posts">
+        <ul class="list">
+          {posts.map((p) => (
+            <li>
+              <a class="list-row" href={`/posts/${p._sys.filename}`}>
+                <Icon name="file" class="lead-icon" />
+                <span class="grow">
+                  <span class="title">{p.title}</span>
+                  {(p.tags ?? []).length > 0 && (
+                    <span class="sub">{(p.tags ?? []).map((t) => t?.tag?.name).filter(Boolean).join(', ')}</span>
+                  )}
+                </span>
+                <span class="end">{fmt(p.date)}</span>
+                <Icon name="chevronRight" class="chev" />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="list-foot"><a class="btn ghost sm" href="/posts">All posts <Icon name="arrowRight" /></a></div>
+      </div>
+
+      <div class="card" id="p-poems" role="tabpanel" aria-labelledby="t-poems" hidden>
+        <ul class="list">
+          {poems.map((p) => (
+            <li>
+              <a class="list-row" href={`/poems/${p._sys.filename}`}>
+                <Icon name="feather" class="lead-icon" />
+                <span class="grow">
+                  <span class="title"><PoemTitle title={p.title} lang={p.language} /></span>
+                  <span class="sub">{p.language}</span>
+                </span>
+                <span class="end">{fmt(p.date)}</span>
+                <Icon name="chevronRight" class="chev" />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="list-foot"><a class="btn ghost sm" href="/poems">All poems <Icon name="arrowRight" /></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container block" aria-labelledby="life">
+    <div class="section-head">
+      <div>
+        <h2 id="life" class="h2">Life at SSW</h2>
+        <p>Stands, talks, pizza nights, and one quad bike.</p>
+      </div>
+    </div>
+    <ul class="wall">
+      {wall.map((item, i) => (
+        <li data-reveal style={`--i:${i % 4}`}>
+          <figure>
+            {item.clip ? <Clip name={item.clip} /> : <Photo name={item.photo!} sizes="(min-width: 1100px) 280px, (min-width: 700px) 32vw, 46vw" />}
+            <figcaption>{item.caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .block { margin-top: clamp(72px, 10vw, 128px); }
+  :global(.tabla) { margin-top: clamp(64px, 9vw, 112px); }
+
+  /* ── Amritsar to Newcastle: three quiet stops, then the big one ── */
+  .stops {
+    display: grid;
+    gap: 28px 40px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 760px) { .stops { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .stop { display: grid; align-content: start; gap: 4px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .year { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+  .place { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0; font-size: 13px; color: var(--muted-foreground); }
+  .stop-title { margin-top: 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .stop-body { margin: 2px 0 0; font-size: 14px; line-height: 1.6; color: var(--muted-foreground); max-width: 40ch; }
+
+  .found {
+    margin-top: clamp(48px, 7vw, 88px);
+    padding: clamp(28px, 5vw, 64px);
+    border-radius: var(--radius-xl);
+    background: #09090b;
+    color: #fafafa;
+  }
+  :global(.dark) .found { background: #fafafa; color: #09090b; }
+  .found-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0; }
+  .found-meta .year { font-size: 20px; }
+  .found-meta .muted { display: inline-flex; align-items: center; gap: 4px; color: #a1a1aa; }
+  :global(.dark) .found-meta .muted { color: #52525b; }
+  .sign {
+    margin: 18px 0 0;
+    font-size: clamp(38px, 6.6vw, 96px);
+    font-weight: 750;
+    letter-spacing: -0.055em;
+    line-height: 0.98;
+  }
+  .sign .l1, .sign .l2 { display: block; }
+  @media (min-width: 640px) { .sign .l2 { white-space: nowrap; } }
+  .not {
+    position: relative;
+    text-decoration: none;
+    color: #71717a;
+  }
+  /* The strike draws itself in when the block reveals. */
+  .not::after {
+    content: '';
+    position: absolute;
+    left: -4%;
+    right: -4%;
+    top: 52%;
+    height: 0.09em;
+    border-radius: 99px;
+    background: var(--brand);
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  :global(.js) .found:not(.in) .not::after { transform: scaleX(0); }
+  :global(.js) .found .not::after { transition: transform 700ms var(--ease-out) 450ms; }
+
+  .log {
+    display: grid;
+    gap: 0;
+    margin: clamp(28px, 4vw, 48px) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.55;
+    max-width: 760px;
+  }
+  .log li {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 16px;
+    padding: 10px 0;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+  }
+  :global(.dark) .log li { border-top-color: rgb(9 9 11 / 0.12); }
+  .when { font-family: var(--font-mono); font-size: 13px; color: #a1a1aa; padding-top: 2px; }
+  :global(.dark) .when { color: #52525b; }
+  .log .last { font-weight: 600; }
+  .log .last .when { color: var(--brand); }
+  :global(.dark) .log .last .when { color: #c2410c; }
+  @media (max-width: 520px) {
+    .log li { grid-template-columns: 1fr; gap: 2px; }
+  }
+
+  /* ── Bento ── */
+  .bento { display: grid; gap: 16px; }
+  @media (max-width: 559px) {
+    .tea { grid-template-columns: 1fr; }
+    .tea :global(.tea-photo) { display: none; }
+  }
+  @media (max-width: 699px) {
+    .wall li:nth-child(n + 9) { display: none; }
+  }
+  @media (min-width: 720px) {
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .work, .tea { grid-column: 1 / -1; }
+  }
+  @media (min-width: 1000px) {
+    .bento { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .work { grid-column: 1 / 3; grid-row: 1; }
+    .video { grid-column: 3; grid-row: 1; }
+    .words { grid-column: 1; grid-row: 2; }
+    .tea { grid-column: 2 / 4; grid-row: 2; }
+  }
+  .bento :global(.shot) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  @media (min-width: 1000px) {
+    .work :global(.shot) { aspect-ratio: 21 / 9; object-position: 50% 35%; }
+    .video :global(.shot) { flex: 1 1 auto; aspect-ratio: auto; height: 0; min-height: 220px; }
+  }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .verse { margin: 0; font-size: 28px; line-height: 1.6; font-weight: 500; }
+  .verse-src { margin: 4px 0 0; font-size: 13px; }
+
+  .tea { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+  .tea-body { display: flex; flex-direction: column; }
+  .tea .card-footer { margin-top: 0; padding-top: 18px; }
+  .quote { margin: 6px 0 4px; }
+  .quote p { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.4; letter-spacing: -0.02em; }
+  .quote cite { display: block; margin-top: 6px; font-style: normal; font-size: 13px; }
+  .tea :global(.tea-photo) {
+    width: clamp(120px, 22vw, 220px);
+    height: 100%;
+    min-height: 200px;
+    object-fit: cover;
+    object-position: 50% 18%;
+  }
+
+  /* ── Latest ── */
+  .latest .section-head { flex-wrap: wrap; }
+  .lead-icon { flex: none; color: var(--muted-foreground); }
+  .list-foot { display: flex; justify-content: flex-end; padding: 8px; }
+  @media (max-width: 600px) {
+    .latest .list-row .end { display: none; }
+  }
+
+  /* ── Wall: photos, not cards ── */
+  .wall {
+    columns: 2 160px;
+    column-gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 700px) { .wall { columns: 3; } }
+  @media (min-width: 1100px) { .wall { columns: 4; } }
+  .wall li { break-inside: avoid; margin-bottom: 16px; }
+  .wall figure { margin: 0; }
+  .wall :global(img),
+  .wall :global(video) { display: block; width: 100%; height: auto; border-radius: var(--radius-lg); }
+  .wall figcaption {
+    padding: 8px 2px 0;
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+</style>

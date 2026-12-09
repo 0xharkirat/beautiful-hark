@@ -1,0 +1,374 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { HeroBlock } from '../../../../lib/data';
+import Photo from '../Photo.astro';
+import type { PhotoName } from '../../../../lib/photos';
+
+interface Props { data: HeroBlock }
+
+const { data } = Astro.props;
+
+/*
+  A stack of prints you can flick through. Drag the top one sideways, tap it,
+  or press the button. Captions are facts from the about page and photos.ts.
+*/
+const stack: { photo: PhotoName; caption: string; pos?: string }[] = [
+  { photo: 'hark-laugh', caption: 'Me, mid laugh', pos: '50% 14%' },
+  { photo: 'slashnew-wall', caption: 'SlashNEW 2026, in the shirt that says Ignore all previous instructions' },
+  { photo: 'ssw-tv-talk', caption: 'A talk at the SSW TV desk' },
+  { photo: 'hark-backend-door', caption: 'The door of The Backend room at SSW' },
+  { photo: 'office-pizza-selfie', caption: 'Pizza night in the Newcastle office' },
+];
+const tilts = [-3, 4, -6, 2, -1, 3];
+// The hero film goes on top of the stack as the first print. It is the
+// tall cut, cropped to the print's 4:5 by object-fit.
+const film = (data.image as { videoSrc?: string } | null | undefined)?.videoSrc;
+const tallFilm = film?.replace(/-wide\.webm$/, '-tall.webm');
+const total = stack.length + (tallFilm ? 1 : 0);
+const off = tallFilm ? 1 : 0;
+---
+
+<section class="wide hero">
+  <div class="intro">
+    <p class="kicker"><span class="dot" aria-hidden="true"></span>Newcastle, Australia <span class="gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</span></p>
+    <h1>Hi, I'm <span class="name" data-tina-field={tinaField(data, 'headline')}>{data.headline ?? 'Hark Singh'}</span>.</h1>
+
+    <p class="lede">I write software at SSW, play tabla at the Gurdwara on weekends, and drink tea all day.</p>
+    {data.tagline && (
+      <p class="tagline" data-tina-field={tinaField(data, 'tagline')}>{data.tagline.trim()}</p>
+    )}
+
+    <div class="actions">
+      <a class="btn" href="/about">Read my story <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      <a class="cta" href="/tea">Book a tea <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
+  </div>
+
+  <div class="deck" data-deck role="group" aria-roledescription="photo stack" aria-label="Photos of Hark">
+    <div class="cards">
+      {tallFilm && (
+        <figure class="print film" data-card style={`--pos:0;--tilt:${tilts[0]}deg;--obj:50% 30%`} data-tina-field={tinaField(data, 'image')}>
+          <video
+            poster={tallFilm.replace(/\.webm$/, '-poster.jpg')}
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            width="1080"
+            height="1350"
+            aria-label="Me, sitting still"
+          >
+            <source src={tallFilm} type="video/webm" />
+            <source src={tallFilm.replace(/\.webm$/, '.mp4')} type="video/mp4" />
+          </video>
+          <figcaption>
+            <span>Me, sitting still</span>
+            <span class="n num">1/{total}</span>
+          </figcaption>
+        </figure>
+      )}
+      {stack.map((s, j) => { const i = j + off; return (
+        <figure
+          class="print"
+          data-card
+          style={`--pos:${i};--tilt:${tilts[i]}deg;--obj:${s.pos ?? '50% 40%'}`}
+          aria-hidden={i === 0 ? undefined : 'true'}
+        >
+          <Photo name={s.photo} sizes="(min-width: 900px) 380px, 80vw" eager={i < 2} />
+          <figcaption>
+            <span>{s.caption}</span>
+            <span class="n num">{i + 1}/{total}</span>
+          </figcaption>
+        </figure>
+      ); })}
+    </div>
+    <div class="deck-bar">
+      <button type="button" class="chip" data-deck-prev aria-label="Previous photo">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+      </button>
+      <p class="hint" aria-live="polite" data-deck-status>Drag or tap the photo</p>
+      <button type="button" class="chip" data-deck-next aria-label="Next photo">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  /*
+    The deck. Each card has a --pos: 0 is on top. Moving on sends the top card
+    off to the side, and once it is clear it slides in at the back. Dragging the
+    top card past 70px does the same in the direction it was thrown.
+  */
+  function wireDeck() {
+    const deck = document.querySelector<HTMLElement>('[data-deck]');
+    if (!deck || deck.dataset.bound) return;
+    deck.dataset.bound = '1';
+    const cards = [...deck.querySelectorAll<HTMLElement>('[data-card]')];
+    const status = deck.querySelector<HTMLElement>('[data-deck-status]');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let order = cards.map((_, i) => i);
+    let busy = false;
+
+    const paint = () => {
+      order.forEach((card, pos) => {
+        const el = cards[card];
+        el.style.setProperty('--pos', String(pos));
+        if (pos === 0) el.removeAttribute('aria-hidden');
+        else el.setAttribute('aria-hidden', 'true');
+      });
+      // The film plays only while it is the top print, and never with reduced
+      // motion. Flicking it to the back is its pause.
+      const film = deck.querySelector<HTMLVideoElement>('.film video');
+      if (film) {
+        if (cards[order[0]].classList.contains('film') && !still.matches) void film.play().catch(() => {});
+        else film.pause();
+      }
+      const top = cards[order[0]];
+      const cap = top.querySelector('figcaption span')?.textContent ?? '';
+      if (status && deck.dataset.touched) {
+        const sr = document.createElement('span');
+        sr.className = 'sr-only';
+        sr.textContent = `: ${cap}`;
+        status.replaceChildren(`Photo ${order[0] + 1} of ${cards.length}`, sr);
+      }
+    };
+
+    const go = (dir: 1 | -1, fromX = 0) => {
+      if (busy) return;
+      deck.dataset.touched = '1';
+      if (still.matches) {
+        order = dir === 1 ? [...order.slice(1), order[0]] : [order[order.length - 1], ...order.slice(0, -1)];
+        paint();
+        return;
+      }
+      busy = true;
+      if (dir === 1) {
+        const top = cards[order[0]];
+        top.classList.add('is-flying');
+        top.style.setProperty('--dx', `${fromX >= 0 ? 115 : -115}%`);
+        top.style.setProperty('--dn', fromX >= 0 ? '14' : '-14');
+        setTimeout(() => {
+          order = [...order.slice(1), order[0]];
+          paint();
+          top.style.removeProperty('--dx');
+          top.style.removeProperty('--drag');
+          top.style.removeProperty('--dn');
+          setTimeout(() => { top.classList.remove('is-flying'); busy = false; }, 380);
+        }, 240);
+      } else {
+        const back = cards[order[order.length - 1]];
+        back.classList.add('is-flying');
+        back.style.setProperty('--dx', '-115%');
+        back.style.setProperty('--dn', '-14');
+        order = [order[order.length - 1], ...order.slice(0, -1)];
+        paint();
+        requestAnimationFrame(() => {
+          back.style.removeProperty('--dx');
+          back.style.removeProperty('--dn');
+          setTimeout(() => { back.classList.remove('is-flying'); busy = false; }, 420);
+        });
+      }
+    };
+
+    paint();
+    deck.querySelector('[data-deck-next]')?.addEventListener('click', () => go(1));
+    deck.querySelector('[data-deck-prev]')?.addEventListener('click', () => go(-1));
+
+    // Drag the top card. A press that barely moves is a tap, which also flips.
+    let startX = 0;
+    let dx = 0;
+    let dragging: HTMLElement | null = null;
+    deck.addEventListener('pointerdown', (e) => {
+      const card = (e.target as Element).closest<HTMLElement>('[data-card]');
+      if (!card || busy || card !== cards[order[0]]) return;
+      dragging = card;
+      startX = e.clientX;
+      dx = 0;
+      card.setPointerCapture(e.pointerId);
+      card.classList.add('is-dragging');
+    });
+    deck.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      dx = e.clientX - startX;
+      dragging.style.setProperty('--drag', `${dx}px`);
+      dragging.style.setProperty('--dn', (dx / 18).toFixed(2));
+    });
+    const end = () => {
+      if (!dragging) return;
+      const card = dragging;
+      dragging = null;
+      card.classList.remove('is-dragging');
+      if (Math.abs(dx) > 70) go(1, dx);
+      else {
+        card.style.removeProperty('--drag');
+        card.style.removeProperty('--dn');
+        if (Math.abs(dx) < 5) go(1);
+      }
+    };
+    deck.addEventListener('pointerup', end);
+    deck.addEventListener('pointercancel', end);
+  }
+  document.addEventListener('astro:page-load', wireDeck);
+</script>
+
+<style>
+  .hero {
+    display: grid;
+    gap: clamp(40px, 6vw, 72px);
+    align-items: center;
+    padding-top: clamp(28px, 4.5vw, 56px);
+  }
+  @media (min-width: 960px) {
+    .hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  }
+
+  .kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 0 0 20px;
+    font-size: var(--type-2);
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .kicker .gurmukhi { color: var(--accent); font-weight: 500; font-size: 1.05em; }
+  h1 {
+    font-size: clamp(44px, 6.4vw, 84px);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .name { white-space: nowrap; }
+
+  .lede {
+    margin: 24px 0 0;
+    max-width: 24em;
+    font-size: clamp(19px, 1.9vw, 23px);
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .tagline {
+    margin: 10px 0 0;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(17px, 1.6vw, 19px);
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+  /* A tiny kesri lamp, lit, with a soft halo. Not a status light. */
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe2a8, var(--kesri) 60%);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--kesri) 22%, transparent);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    margin-top: 32px;
+  }
+
+  /* ── The deck ── */
+
+  .deck {
+    width: min(84%, 400px);
+    justify-self: center;
+    user-select: none;
+  }
+  .cards {
+    position: relative;
+    display: grid;
+    touch-action: pan-y;
+  }
+  .print {
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: 10px 10px 0;
+    border-radius: 26px;
+    background: var(--raised);
+    box-shadow: var(--shadow-2), var(--lip);
+    z-index: calc(10 - var(--pos));
+    transform-origin: 50% 110%;
+    translate: calc(var(--drag, 0px) + var(--dx, 0%)) calc(var(--pos) * -10px);
+    rotate: calc(var(--tilt) * min(var(--pos), 1) + var(--dn, 0) * 1deg);
+    scale: calc(1 - var(--pos) * 0.04);
+    opacity: calc(1 - max(var(--pos) - 2, 0) * 0.5);
+    cursor: grab;
+    transition:
+      translate 520ms var(--spring),
+      rotate 520ms var(--spring),
+      scale 520ms var(--spring),
+      opacity 300ms ease,
+      box-shadow 300ms ease;
+  }
+  .print:not([aria-hidden]) { box-shadow: var(--shadow-3), var(--lip); }
+  .print.is-dragging { cursor: grabbing; transition: box-shadow 300ms ease; }
+  .print.is-flying { transition-duration: 260ms, 260ms, 520ms, 300ms, 300ms; transition-timing-function: var(--ease-out); }
+  .print video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: var(--obj);
+    border-radius: 18px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
+    pointer-events: none;
+    background: var(--sunken);
+  }
+  .print :global(img) {
+    --pic-r: 18px;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: var(--obj);
+    border-radius: 18px;
+    outline: 1px solid var(--img-line);
+    outline-offset: -1px;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+  .print figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 12px 6px 14px;
+    font-size: var(--type-1);
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  .print .n { color: var(--ink-3); flex: none; }
+
+  .deck-bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    margin-top: 22px;
+  }
+  .deck-bar .chip { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .deck-bar svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .hint {
+    margin: 0;
+    text-align: center;
+    font-size: var(--type-1);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

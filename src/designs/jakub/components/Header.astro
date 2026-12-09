@@ -1,0 +1,320 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsGlobal } from '../../../lib/data';
+import ThemeToggle from './ThemeToggle.astro';
+import DesignButton from './DesignButton.astro';
+import HarkLogo from './HarkLogo.astro';
+import ExternalMark from './richtext/ExternalMark.astro';
+import { isExternal } from '../../../lib/links';
+
+interface Props {
+  config?: CmsGlobal | null;
+}
+
+const { config } = Astro.props;
+const header = config?.header ?? null;
+const nav = (header?.nav ?? []).filter((n) => n !== null);
+const path = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/');
+
+/*
+  A nav item may now point off-site, so each one is decided rather than assumed.
+
+  An external link can never be the current page, so it gets neither is-active
+  nor aria-current. Both would be a lie to a screen reader, which reads
+  aria-current="page" as "you are here".
+
+  Same isExternal the body text and the footer use. Deciding it a fourth time in
+  a fourth file is how the footer and the rich-text renderer ended up disagreeing
+  about target="_blank" in the first place.
+*/
+const external = (href: string | null | undefined) => isExternal(href, Astro.site);
+
+/*
+  Resolved through URL, not string-compared, so this agrees with the sync script
+  at the bottom of this file.
+
+  Those two had drifted: the script was taught to resolve absolute hrefs and this
+  was not, so a same-origin absolute URL got no aria-current from the server and
+  then got one from the script on the next navigation. Nothing in the nav is
+  written that way today, which is exactly why it would have sat here unnoticed.
+
+  Trailing slashes vary by host and by dev vs build, so '/about/' has to count as
+  '/about'. Home is compared exactly, or it would match every path.
+*/
+const isActive = (href: string) => {
+  if (!href || external(href)) return false;
+  let h: string;
+  try {
+    // A base is required for relative hrefs; the origin is discarded either way
+    // because external ones already returned above.
+    h = new URL(href, 'http://h').pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    return false;
+  }
+  const p = path.replace(/\/+$/, '') || '/';
+  return h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
+};
+---
+
+<!-- Persist across swaps so the nav does not flash on every navigation. -->
+<header class="site-head" transition:persist>
+  <div class="bar">
+    <a href="/" class="wordmark" aria-label="Home">
+      <HarkLogo trackEyes={true} className="size-8" />
+      <span class="serif">{header?.name ?? 'Tales of Hark'}</span>
+    </a>
+
+    <button type="button" class="menu-btn" aria-expanded="false" aria-controls="primary-nav" data-menu-btn>
+      <span class="burger" aria-hidden="true"><span></span><span></span></span>
+      <span data-menu-label>Menu</span>
+    </button>
+    <nav aria-label="Primary" class="nav-row" id="primary-nav" data-menu>
+      {nav.map((item) => {
+        const href = item.href ?? '#';
+        const off = external(href);
+        return (
+          <a
+            href={href}
+            data-tina-field={tinaField(item, 'label')}
+            class:list={['nav', { 'is-active': !off && isActive(href) }]}
+            aria-current={!off && isActive(href) ? 'page' : undefined}
+            target={off ? '_blank' : undefined}
+            rel={off ? 'noopener noreferrer' : undefined}
+          >
+            {item.label}{off && <ExternalMark />}
+          </a>
+        );
+      })}
+    </nav>
+    <DesignButton />
+    <ThemeToggle />
+  </div>
+</header>
+
+<script is:inline>
+  /*
+    On a phone the nav folds into a sheet under the bar, opened by the Menu
+    button. Escape, a tap outside, or picking a link closes it. The header is
+    persisted across navigations, so it is also closed on every page load.
+  */
+  (() => {
+    const btn = document.querySelector('[data-menu-btn]');
+    const menu = document.querySelector('[data-menu]');
+    const head = document.querySelector('.site-head');
+    if (!btn || !menu || !head || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    const label = btn.querySelector('[data-menu-label]');
+    const set = (open, focusBtn) => {
+      head.toggleAttribute('data-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      if (label) label.textContent = open ? 'Close' : 'Menu';
+      if (open) menu.querySelector('a')?.focus({ preventScroll: true });
+      else if (focusBtn) btn.focus({ preventScroll: true });
+    };
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true', false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && head.hasAttribute('data-open')) set(false, true);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (head.hasAttribute('data-open') && !head.contains(e.target)) set(false, false);
+    });
+    menu.addEventListener('click', (e) => { if (e.target.closest('a')) set(false, false); });
+    head.addEventListener('focusout', (e) => {
+      if (head.hasAttribute('data-open') && e.relatedTarget && !head.contains(e.relatedTarget)) set(false, false);
+    });
+    document.addEventListener('astro:page-load', () => set(false, false));
+  })();
+</script>
+
+<script is:inline>
+  /*
+    Recompute which tab is current after every client-side navigation.
+
+    transition:persist above carries this header across swaps as the same DOM
+    node, which is what stops it flashing - but it also means the is-active
+    class baked in at build time is the one for whatever page the reader first
+    landed on, and it never changes again. Going Home -> /hawky left Home lit;
+    going About -> /hawky left About lit. A fresh load of /hawky was always
+    correct, which is why this hid: it only shows up when you click.
+
+    Reads each link's own href and applies the same rule as the server, so the
+    two cannot drift apart into different answers.
+  */
+  (() => {
+    const sync = () => {
+      const p = location.pathname.replace(/\/+$/, '') || '/';
+      for (const a of document.querySelectorAll('.site-head a.nav')) {
+        /*
+          Resolve through URL rather than string-matching the raw href.
+
+          A nav item can now be an absolute URL. An off-site one must never light
+          up, and a same-origin absolute URL must still light up on its own page.
+          Comparing the raw attribute got the second case wrong: the server
+          marked it current and this loop unmarked it on the next navigation,
+          because "https://harksingh.com/about" never startsWith "/about".
+        */
+        const raw = a.getAttribute('href') || '';
+        let u;
+        try { u = new URL(raw, location.origin); } catch { continue; }
+        if (u.origin !== location.origin) {
+          a.classList.remove('is-active');
+          a.removeAttribute('aria-current');
+          continue;
+        }
+        const h = u.pathname.replace(/\/+$/, '') || '/';
+        const on = h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      }
+    };
+    // page-load fires on first load and after every view transition.
+    document.addEventListener('astro:page-load', sync);
+    sync();
+  })();
+</script>
+
+<style>
+  /*
+    A floating bar of frosted glass. It sticks a few pixels under the top edge,
+    with a hairline ring, a highlight along its top lip and a soft fall of
+    shadow, so it reads as an object resting above the page.
+  */
+  .site-head {
+    position: sticky;
+    top: 10px;
+    z-index: 50;
+    width: 100%;
+    max-width: var(--frame);
+    margin: 10px auto 0;
+    padding-inline: calc(var(--gutter) - 10px);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 6px 8px;
+    border-radius: 22px;
+    background: color-mix(in oklab, var(--raised) 76%, transparent);
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow: var(--shadow-2), var(--lip);
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding-right: 8px;
+    border-radius: 16px;
+    text-decoration: none;
+    flex: none;
+  }
+  .wordmark span {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .wordmark :global(.hark-logo) {
+    box-shadow: 0 0 0 1px var(--hair), 0 2px 6px -2px rgb(0 0 0 / 0.25);
+    transition: rotate 500ms var(--spring), scale 140ms var(--ease-out);
+  }
+  .wordmark:hover :global(.hark-logo) { rotate: -10deg; }
+  .wordmark:active :global(.hark-logo) { scale: 0.92; }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+  }
+
+  /* Each link is a 36px pill. The current one is a raised chip. */
+  .nav {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink-3);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.2s ease;
+  }
+  .nav:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
+  .nav.is-active {
+    color: var(--ink);
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+  }
+  :global(.dark) .nav.is-active { background: color-mix(in oklab, var(--ink) 12%, var(--raised)); }
+
+  .menu-btn { display: none; }
+
+  @media (max-width: 899px) {
+    .site-head { top: 8px; margin-top: 8px; }
+    .bar { position: relative; padding: 4px 4px 4px 8px; gap: 6px; }
+    .wordmark { margin-right: auto; }
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 14px 0 12px;
+      border: 0;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 14.5px;
+      font-weight: 550;
+      color: var(--ink);
+      background: var(--raised);
+      box-shadow: var(--shadow-1), var(--lip);
+      cursor: pointer;
+    }
+    .burger { display: grid; gap: 4px; width: 14px; }
+    .burger span {
+      display: block;
+      height: 1.6px;
+      border-radius: 2px;
+      background: currentColor;
+      transition: translate 260ms var(--ease-out), rotate 260ms var(--ease-out);
+    }
+    [data-open] .burger span:first-child { translate: 0 2.8px; rotate: 45deg; }
+    [data-open] .burger span:last-child { translate: 0 -2.8px; rotate: -45deg; }
+
+    /* The sheet: a second card that drops out of the bar. */
+    .nav-row {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      display: grid;
+      gap: 2px;
+      margin: 0;
+      padding: 8px;
+      border-radius: 22px;
+      background: var(--raised);
+      box-shadow: var(--shadow-3), var(--lip);
+      transform-origin: 50% 0;
+      opacity: 0;
+      translate: 0 -6px;
+      scale: 0.98;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 180ms var(--ease-out), translate 220ms var(--ease-out), scale 220ms var(--ease-out), visibility 0s 220ms;
+    }
+    [data-open] .nav-row {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 180ms var(--ease-out), translate 220ms var(--ease-out), scale 220ms var(--ease-out), visibility 0s;
+    }
+    .nav { min-height: 48px; padding: 0 16px; font-size: 17px; color: var(--ink-2); border-radius: 14px; }
+  }
+</style>

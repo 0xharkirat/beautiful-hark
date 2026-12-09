@@ -1,6 +1,6 @@
 import type { Collection } from 'tinacms';
-import { heroBlockSchema } from '../../src/components/blocks/hero.template';
-import { aboutBlockSchema } from '../../src/components/blocks/about.template';
+import { heroBlockSchema } from '../templates/hero.template';
+import { aboutBlockSchema } from '../templates/about.template';
 import { checklistTemplate } from '../templates/checklist';
 import { videoTemplate } from '../templates/video';
 

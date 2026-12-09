@@ -6,6 +6,7 @@ import tina from '@tinacms/astro/integration';
 import { tinaAdminDevRedirect } from '@tinacms/astro/vite';
 import tailwindcss from '@tailwindcss/vite';
 import vercel from '@astrojs/vercel';
+import designs from './integrations/designs.mjs';
 
 // https://astro.build/config
 export default defineConfig({
@@ -25,7 +26,7 @@ export default defineConfig({
 	output: 'static',
 	adapter: vercel(),
 	redirects: { '/home': '/' },
-	integrations: [mdx(), sitemap({ filter: (page) => !page.includes('/dating') && !/^https?:\/\/[^/]+\/design(\/|$)/.test(page) }), tina()],
+	integrations: [mdx(), designs(), sitemap({ filter: (page) => !page.includes('/dating') && !page.includes('/_d/') }), tina()],
 	build: {
 		// Inline the (~10 KiB) bundled CSS into a <style> in <head> instead of a
 		// separate render-blocking <link>. Astro's default ('auto') only inlines

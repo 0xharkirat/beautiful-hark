@@ -1,0 +1,211 @@
+---
+/**
+ * Turns the lists in this rich-text body into a checklist the reader can tick
+ * off, kept in their own browser.
+ *
+ * Drop <Checklist /> once anywhere in a page body and every list item in the
+ * same .prose container gets a checkbox. Nothing is sent anywhere: the ticks
+ * live in localStorage on the reader's machine, which is the whole feature. A
+ * server would need accounts, and nobody is signing in to remember which film
+ * they watched.
+ */
+---
+
+<div class="checklist" data-checklist="rec" aria-live="polite">
+  <span class="count" data-count></span>
+  <button type="button" class="clear" data-clear hidden>Clear</button>
+</div>
+
+<script is:inline>
+  (() => {
+    /*
+      Keyed by a hash of the item's own text, not by its position.
+
+      Position breaks the moment a list is reordered or something is inserted
+      above, which silently moves every tick down one row. Hashing the text
+      survives reordering and survives the item moving to another section. The
+      trade is that editing a title loses that one tick, which is the better
+      failure: one item forgotten rather than every item wrong.
+    */
+    const hash = (s) => {
+      let h = 5381;
+      for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+      return 'k' + (h >>> 0).toString(36);
+    };
+
+    const upgrade = () => {
+      for (const root of document.querySelectorAll('[data-checklist]')) {
+        const scope = root.closest('.prose');
+        // ClientRouter can run this over a page that is already upgraded, and
+        // Tina's editor re-renders the body in place. Both would double the
+        // checkboxes without this.
+        if (!scope || scope.dataset.checklistReady) continue;
+
+        const NS = 'hark:checklist:' + (root.dataset.checklist || 'default') + ':';
+        const items = [...scope.querySelectorAll('li')];
+        /*
+          Claim the container only once there is something in it.
+
+          This tag used to be set before the items were counted, which turned a
+          harmless early run into a permanent one: the script fires while the
+          document is still parsing, this element sits at the top of the page, so
+          nothing below it existed yet, and marking the scope "ready" with zero
+          items meant the real pass afterwards was skipped by this very guard.
+        */
+        if (!items.length) continue;
+        scope.dataset.checklistReady = '1';
+        const countEl = root.querySelector('[data-count]');
+        const clearEl = root.querySelector('[data-clear]');
+
+        /*
+          Nothing until something is ticked.
+
+          This used to greet everyone with "78 things. Tick them off as you go",
+          which announced the feature to people who had not asked for it and put
+          a number on the page that is only ever going to be wrong-looking. The
+          checkboxes explain themselves; a count is only worth showing once it
+          is counting something.
+        */
+        const paint = () => {
+          const done = items.filter((li) => li.dataset.done === '1').length;
+          countEl.textContent = done ? `${done} of ${items.length} ticked off` : '';
+          clearEl.hidden = done === 0;
+        };
+
+        for (const li of items) {
+          const text = li.textContent.trim();
+          if (!text) continue;
+          const key = NS + hash(text);
+
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.className = 'tick';
+          /*
+            A bare checkbox with an aria-label, deliberately not a <label>
+            wrapped around the item. Wrapping would make a click on a link
+            toggle the box too: you would tick a film off every time you tried
+            to watch it. The row's own click handler below covers the rest.
+          */
+          box.setAttribute('aria-label', text.length > 80 ? text.slice(0, 80) + '...' : text);
+
+          let on = false;
+          try { on = localStorage.getItem(key) === '1'; } catch {}
+          box.checked = on;
+          li.dataset.done = on ? '1' : '0';
+
+          box.addEventListener('change', () => {
+            li.dataset.done = box.checked ? '1' : '0';
+            try {
+              if (box.checked) localStorage.setItem(key, '1');
+              else localStorage.removeItem(key);
+            } catch {}
+            paint();
+          });
+
+          li.prepend(box);
+          li.dataset.key = key;
+
+          /*
+            The row is the target too. A tap on the words ticks the item, as a
+            label would, except on a link inside it: that still opens the film.
+          */
+          li.addEventListener('click', (e) => {
+            const t = e.target;
+            if (t === box || (t instanceof Element && t.closest('a, button, input'))) return;
+            if (window.getSelection && String(window.getSelection()).length) return;
+            box.click();
+          });
+        }
+
+        clearEl.addEventListener('click', () => {
+          for (const li of items) {
+            const box = li.querySelector('.tick');
+            if (!box) continue;
+            box.checked = false;
+            li.dataset.done = '0';
+            try { localStorage.removeItem(li.dataset.key || NS + hash(li.textContent.trim())); } catch {}
+          }
+          paint();
+        });
+
+        paint();
+      }
+    };
+
+    // This script is inline and sits above the lists it upgrades, so on first
+    // load it runs mid-parse when none of them exist. Wait for the document, and
+    // re-run after every client-side navigation.
+    document.addEventListener('astro:page-load', upgrade);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', upgrade, { once: true });
+    } else {
+      upgrade();
+    }
+  })();
+</script>
+
+<style is:global>
+  /*
+    The list keeps its bullets until the script runs, then swaps them for boxes.
+    Without JS this stays a perfectly good list, which is the point: the
+    checklist is an enhancement, not the content.
+  */
+  .prose[data-checklist-ready] ul {
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .prose[data-checklist-ready] li {
+    position: relative;
+    padding-left: 34px;
+  }
+  .prose[data-checklist-ready] li .tick {
+    position: absolute;
+    left: -4px;
+    top: 0;
+  }
+  /* The box itself is drawn in global.css, with the other square switches. */
+
+  /* Ticked items recede rather than vanish. Someone scanning for what is left
+     should be able to skip them, and someone looking for what they liked should
+     still be able to read them. */
+  .prose li[data-done='1'] {
+    color: var(--ink-3);
+  }
+  .prose li[data-done='1'] :global(a) {
+    color: inherit;
+    text-decoration-color: var(--rule);
+  }
+
+  /* Collapses to nothing until there is a count to show, so an untouched page
+     has no empty row sitting under the intro line. */
+  .checklist {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .checklist:not(:has([data-count]:not(:empty))) {
+    margin: 0;
+    min-height: 0;
+  }
+  .checklist:has([data-count]:not(:empty)) {
+    margin-bottom: 8px;
+  }
+
+  .checklist .clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--ink-3);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: var(--rule);
+    text-underline-offset: 3px;
+    transition: color 0.15s ease;
+  }
+  .checklist .clear:hover { color: var(--ink); }
+</style>

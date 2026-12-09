@@ -1,0 +1,14 @@
+---
+// A Punjabi poem title is often "ਗੁਰਮੁਖੀ (English gloss)". Only the Gurmukhi
+// half is set in the Gurmukhi face with lang="pa"; the gloss stays in the
+// site's own type so it reads as part of the same heading.
+interface Props { title?: string | null; pa?: boolean; }
+const { title = '', pa = false } = Astro.props;
+const t = title ?? '';
+const at = pa ? t.indexOf(' (') : -1;
+const gurmukhi = at > 0 ? t.slice(0, at) : t;
+const gloss = at > 0 ? t.slice(at + 1) : '';
+---
+{pa ? (
+  <><span class="gurmukhi" lang="pa">{gurmukhi}</span>{gloss && <>{' '}<span class="gloss">{gloss}</span></>}</>
+) : t}

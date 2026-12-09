@@ -1,0 +1,231 @@
+---
+import { Image } from 'astro:assets';
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { HeroBlock } from '../../../../lib/data';
+
+interface Props { data: HeroBlock }
+
+const { data } = Astro.props;
+const videoSrc = (data.image as any)?.videoSrc as string | undefined;
+const videoUrl = (data.image as any)?.videoUrl as string | undefined;
+const imgSrc = data.image?.src;
+
+// film/render.mjs writes a poster beside each film.
+const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.jpg');
+const mp4Of = (src: string) => src.replace(/\.webm$/, '.mp4');
+---
+
+<section class="column intro">
+  {data.headline && (
+    <h1 class="name" data-tina-field={tinaField(data, 'headline')}>
+      <span class="native gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</span>
+      <!--
+        The one loud thing on the site. The name is set to fill the column
+        exactly, edge to edge, so it is as big as the page can hold without
+        leaving the column it belongs to. Letters arrive one at a time, each
+        out of a slight blur, like a lens finding focus. Screen readers get the
+        plain name; the split letters are hidden from them.
+      -->
+      <span class="sr-only">{data.headline}</span>
+      <span class="big" aria-hidden="true">
+        {[...data.headline].map((ch, i) => (
+          <span class="ch" style={`--i:${i}`}>{ch === ' ' ? ' ' : ch}</span>
+        ))}
+      </span>
+    </h1>
+  )}
+
+  {data.tagline && (
+    <p data-tina-field={tinaField(data, 'tagline')} class="tagline whitespace-pre-line">{`Code at SSW, tabla at the Gurdwara, tea all day.\n${data.tagline.trim()}`}</p>
+  )}
+
+  <div class="actions">
+    <a class="btn" href="/about">Read my story</a>
+    <a class="more" href="/tea">
+      Have a tea with me
+      <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </a>
+  </div>
+
+  {videoSrc && (
+    <figure class="film" data-tina-field={tinaField(data, 'image')}>
+      <!--
+        Silent, looping, and only playing while on screen (Base.astro). With
+        reduced motion it never starts and the poster stays. It moves for more
+        than 5 seconds, so it has a pause button.
+      -->
+      <video
+        data-clip
+        data-film
+        poster={posterOf(videoSrc)}
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="metadata"
+        width="1280"
+        height="720"
+        aria-label={data.image?.alt ?? 'Hark, sitting still on the beach'}
+      >
+        <source src={videoSrc} type="video/webm" />
+        <source src={mp4Of(videoSrc)} type="video/mp4" />
+      </video>
+      <button type="button" class="film-pause" data-film-pause aria-pressed="false" aria-label="Pause the video">
+        <svg class="i-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8M8.5 2v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        <svg class="i-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2v7.6L9.8 6z" fill="currentColor" /></svg>
+      </button>
+    </figure>
+  )}
+
+  {!videoSrc && videoUrl && (
+    <figure class="film" data-tina-field={tinaField(data, 'image')}>
+      <iframe src={videoUrl} title={data.image?.alt ?? 'Video'} allowfullscreen loading="lazy"></iframe>
+    </figure>
+  )}
+
+  {!videoSrc && !videoUrl && imgSrc && (
+    <figure class="film" data-tina-field={tinaField(data, 'image')}>
+      <Image src={imgSrc} alt={data.image?.alt ?? ''} width={1280} height={720} format="webp" quality={82} />
+    </figure>
+  )}
+</section>
+
+<script>
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-film-pause]');
+    if (!btn) return;
+    const v = btn.parentElement?.querySelector<HTMLVideoElement>('video');
+    if (!v) return;
+    const pausing = !v.paused;
+    if (pausing) {
+      v.pause();
+      v.dataset.paused = 'user';
+    } else {
+      delete v.dataset.paused;
+      void v.play().catch(() => {});
+    }
+    btn.setAttribute('aria-pressed', String(pausing));
+    btn.setAttribute('aria-label', pausing ? 'Play the video' : 'Pause the video');
+  });
+</script>
+
+<style>
+  .intro {
+    padding-top: 40px;
+    container-type: inline-size;
+  }
+
+  /*
+    The name fills the column. Geist at 600 with tight tracking: "Hark Singh"
+    measures about 4.8em wide at -0.055em, so 20.8cqi of the column's content box
+    sets it flush. cqi means it holds at every width without a script.
+  */
+  .name {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .big {
+    display: block;
+    font-size: clamp(48px, 20.8cqi, 200px);
+    font-weight: 620;
+    letter-spacing: -0.055em;
+    line-height: 0.92;
+    margin-left: -0.045em;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .ch { display: inline-block; }
+  .native {
+    font-size: var(--text-md);
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.6;
+    color: var(--ink-3);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ch {
+      animation: focus-in 900ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 45ms + 60ms);
+    }
+    .native, .tagline, .actions {
+      animation: rise 700ms var(--ease-out) both;
+    }
+    .native { animation-delay: 0ms; }
+    .tagline { animation-delay: 420ms; }
+    .actions { animation-delay: 500ms; }
+  }
+  @keyframes focus-in {
+    from { opacity: 0; filter: blur(10px); translate: 0 0.12em; }
+    60% { filter: blur(0); }
+    to { opacity: 1; filter: blur(0); translate: 0 0; }
+  }
+  @keyframes rise {
+    from { opacity: 0; translate: 0 8px; }
+  }
+
+  /* Two lines, at every width: each sentence is one line. */
+  .tagline {
+    margin: 22px 0 0;
+    max-width: 34em;
+    font-size: var(--text-lg);
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  @media (max-width: 479px) {
+    .tagline { font-size: 14.5px; letter-spacing: -0.01em; }
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 24px;
+  }
+
+  .film {
+    position: relative;
+    margin: 40px 0 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--sunken);
+    box-shadow: var(--ring);
+  }
+  .film :is(video, iframe, img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 0;
+  }
+  @media (max-width: 599px) {
+    .film :is(video, img) { aspect-ratio: 4 / 3; object-position: 50% 20%; }
+  }
+
+  .film-pause {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.45);
+    color: #fff;
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    opacity: 0.85;
+    transition: opacity var(--time-1) ease, scale var(--time-press) var(--ease-out);
+  }
+  .film-pause:hover { opacity: 1; }
+  .film-pause:active { scale: 0.92; }
+  .film-pause .i-play { display: none; }
+  .film-pause[aria-pressed='true'] .i-play { display: block; }
+  .film-pause[aria-pressed='true'] .i-pause { display: none; }
+</style>

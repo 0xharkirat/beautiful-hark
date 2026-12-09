@@ -1,0 +1,7 @@
+---
+/** Shows the shortcut that opens the command menu. The script in
+    CommandMenu.astro swaps the Ctrl label for the command key on Apple. */
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+---
+<kbd class:list={['kbd', cls]}><span data-mod>Ctrl</span><span>K</span></kbd>

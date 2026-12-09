@@ -1,0 +1,17 @@
+---
+/* A Punjabi poem title often carries an English gloss in brackets:
+   "ਭੂਆ (Bhua - my aunt, dad's elder sister)". Only the Gurmukhi is set in the
+   Gurmukhi sans (lang="pa"); the gloss stays in the Newsreader italic like
+   every other heading on the site. */
+interface Props { title?: string | null; pa?: boolean; stack?: boolean; }
+const { title = '', pa = false, stack = false } = Astro.props;
+const t = title ?? '';
+const cut = pa ? t.indexOf(' (') : -1;
+const head = cut > 0 ? t.slice(0, cut) : t;
+const gloss = cut > 0 ? t.slice(cut + 1) : '';
+---
+{pa ? (
+  <>
+    <span class="pt-pa" lang="pa">{head}</span>{gloss && <>{' '}<span class:list={['pt-gloss', { 'pt-stack': stack }]}>{gloss}</span></>}
+  </>
+) : t}

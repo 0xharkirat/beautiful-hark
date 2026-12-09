@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Comments from '../../components/Comments.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PoemBody from '../../components/islands/PoemBody.astro';
+import PoemTitle from '../../components/PoemTitle.astro';
 import { getPoem, listPoems } from '../../lib/data';
 import { islands } from '../../lib/islands';
 
@@ -48,16 +49,16 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
         {next && (
           <a href={`/poems/${next.slug}`} class="adjacent">
             <span class="meta">Next</span>
-            <span class:list={[isPa(next.lang) ? 'gurmukhi' : 'serif']} lang={isPa(next.lang) ? 'pa' : undefined}>
-              {next.title}
+            <span class:list={['serif', { 'pa-title': isPa(next.lang) }]}>
+              <PoemTitle title={next.title} pa={isPa(next.lang)} />
             </span>
           </a>
         )}
         {prev && (
           <a href={`/poems/${prev.slug}`} class="adjacent">
             <span class="meta">Previous</span>
-            <span class:list={[isPa(prev.lang) ? 'gurmukhi' : 'serif']} lang={isPa(prev.lang) ? 'pa' : undefined}>
-              {prev.title}
+            <span class:list={['serif', { 'pa-title': isPa(prev.lang) }]}>
+              <PoemTitle title={prev.title} pa={isPa(prev.lang)} />
             </span>
           </a>
         )}
@@ -84,5 +85,5 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
     transition: text-decoration-color 0.15s ease;
   }
   .adjacent:hover > span:last-child { text-decoration-color: var(--accent); }
-  .adjacent > .gurmukhi { line-height: 1.7; }
+  .adjacent > .pa-title { line-height: 1.6; }
 </style>

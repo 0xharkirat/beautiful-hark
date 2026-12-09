@@ -454,6 +454,8 @@ let n = 0;
      has the look of the sound chip. */
   .pause {
     position: absolute;
+    /* Above the scrim (::after), which otherwise greys the chip out. */
+    z-index: 4;
     /* The lower right is the one corner with no words on it. */
     right: calc(var(--gutter) - 8px);
     bottom: 6px;
@@ -469,16 +471,18 @@ let n = 0;
     -webkit-appearance: none;
   }
   .pause-chip {
-    padding: 7px 10px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 250, 240, 0.4);
     border-radius: var(--corner);
-    background: rgba(8, 14, 20, 0.66);
+    background: rgba(8, 14, 20, 0.72);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+    font-weight: 500;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     color: #fffaf0;
     font-family: var(--font-sans);
     font-size: var(--type-2);
     line-height: 1;
-    opacity: 0.85;
     transition: opacity var(--time-2) ease;
   }
   .pause:hover .pause-chip,

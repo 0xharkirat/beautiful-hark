@@ -1,6 +1,7 @@
 ---
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsPoem } from '../../lib/data';
+import PoemTitle from '../PoemTitle.astro';
 
 interface Props { data?: CmsPoem | null; }
 
@@ -21,10 +22,9 @@ const hasTranslation = lines.some((l) => (l?.translation ?? '').trim());
     <header class="poem-head">
       <h1
         data-tina-field={tinaField(data, 'title')}
-        class:list={[isPa ? 'gurmukhi' : 'serif']}
-        lang={isPa ? 'pa' : undefined}
+        class:list={['serif', { 'pa-title': isPa }]}
       >
-        {data.title}
+        <PoemTitle title={data.title} pa={isPa} stack />
       </h1>
       <p class="meta about">
         {data.language && <span>{data.language}</span>}
@@ -83,15 +83,10 @@ const hasTranslation = lines.some((l) => (l?.translation ?? '').trim());
     line-height: 1.15;
     letter-spacing: -0.02em;
   }
-  /* A Punjabi title is set in the Gurmukhi sans alone, Latin included, so the
-     line never switches face halfway through. */
-  .poem-head h1.gurmukhi {
-    font-style: normal;
-    font-weight: 500;
-    font-size: clamp(30px, 4vw, 46px);
-    letter-spacing: 0;
-    line-height: 1.5;
-  }
+  /* A Punjabi title: the Gurmukhi in its own sans, the English gloss under it
+     in the serif italic (PoemTitle). */
+  .poem-head h1.pa-title { line-height: 1.5; }
+  .poem-head h1.pa-title :global(.pt-gloss) { margin-top: 4px; }
   .about { margin: 14px 0 0; font-size: 14px; }
   .tr-toggle {
     display: inline-flex;

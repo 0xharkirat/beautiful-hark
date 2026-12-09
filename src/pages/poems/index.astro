@@ -1,4 +1,5 @@
 ---
+import PoemTitle from '../../components/PoemTitle.astro';
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
 import Wash from '../../components/Wash.astro';
@@ -29,8 +30,8 @@ const shortDate = (d?: string | null) =>
         return (
           <li data-k>
             <a href={`/poems/${p._sys.filename}`} class="row">
-              <span class:list={['title', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>
-                {p.title}
+              <span class="title serif">
+                <PoemTitle title={p.title} pa={pa} />
               </span>
               <span class="meta">{shortDate(p.date)}</span>
             </a>

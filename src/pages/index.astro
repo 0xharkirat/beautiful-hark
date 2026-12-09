@@ -1,4 +1,5 @@
 ---
+import PoemTitle from '../components/PoemTitle.astro';
 import Base from '../layouts/Base.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
@@ -394,7 +395,7 @@ for (let i = 0; i < line.length - 1; i++) {
               return (
                 <li data-k>
                   <a href={`/poems/${p._sys.filename}`} class="row">
-                    <span class:list={['title', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>{p.title}</span>
+                    <span class="title serif"><PoemTitle title={p.title} pa={pa} /></span>
                     <span class="meta">{p.language ?? year(p.date)}</span>
                   </a>
                 </li>
@@ -749,6 +750,9 @@ for (let i = 0; i < line.length - 1; i++) {
 
   .chapter {
     position: relative;
+    /* The heading washes bleed past the column; clip them at the page edge so
+       a phone never scrolls sideways. clip (not hidden) keeps sticky working. */
+    overflow-x: clip;
     padding-block: clamp(72px, 11vw, 150px);
     scroll-margin-top: 0;
     outline: none;

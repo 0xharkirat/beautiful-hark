@@ -1,0 +1,179 @@
+---
+/**
+ * The featured tabla reel, in a card, with the rest of the reels listed
+ * underneath as links out to Instagram.
+ *
+ * preload="none" and a poster, so the page pays for an image until the card
+ * is on screen. Base.astro's observer starts it muted once it is visible (not
+ * with reduced motion). The sound button is the only way sound ever starts.
+ */
+import { featuredReel, reels } from '../lib/reels';
+import Icon from './ui/Icon.astro';
+
+interface Props {
+  /** Show the list of other reels. */
+  list?: boolean;
+  class?: string;
+}
+
+const { list = true, class: cls } = Astro.props;
+const r = featuredReel;
+const others = reels.filter((x) => x.slug !== r.slug);
+---
+
+<article class:list={['card reel-card', cls]} data-reel>
+  <div class="frame">
+    <video
+      data-clip
+      muted
+      loop
+      playsinline
+      preload="none"
+      poster={`${r.src}-poster.webp`}
+      width={r.w}
+      height={r.h}
+      aria-label={`Hark playing tabla along to ${r.title}`}
+    >
+      <source src={`${r.src}.webm`} type="video/webm" />
+      <source src={`${r.src}.mp4`} type="video/mp4" />
+    </video>
+    <div class="controls">
+      <button type="button" class="ctl sound" data-reel-sound aria-pressed="false">
+        <Icon name="volumeOff" class="off" />
+        <Icon name="volume" class="on" />
+        <span data-reel-sound-label>Sound on</span>
+      </button>
+      <button type="button" class="ctl icon" data-reel-play aria-label="Pause the video" aria-pressed="false">
+        <Icon name="pause" class="pause" />
+        <Icon name="play" class="play" />
+      </button>
+    </div>
+    <span class="badge solid live"><span class="dot" aria-hidden="true"></span>Tabla</span>
+  </div>
+  <div class="card-header">
+    <h3 class="card-title">{r.title}</h3>
+    <p class="card-description">{r.note} {r.seconds && <span class="tabular">{r.seconds} seconds.</span>}</p>
+  </div>
+  {list && (
+    <div class="card-content">
+      <p class="more-head">More reels on Instagram</p>
+      <ul class="list more">
+        {others.map((o) => (
+          <li>
+            <a class="list-row" href={o.url} target="_blank" rel="noopener noreferrer">
+              <span class="grow">
+                <span class="title">{o.title}</span>
+                <span class="sub">{o.note}</span>
+              </span>
+              <Icon name="arrowUpRight" class="chev" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a class="btn outline sm follow" href="https://www.instagram.com/talesofhark" target="_blank" rel="noopener noreferrer">
+        <Icon name="instagram" /> @talesofhark
+      </a>
+    </div>
+  )}
+</article>
+
+<script>
+  function wireReels() {
+    document.querySelectorAll<HTMLElement>('[data-reel]').forEach((card) => {
+      if (card.dataset.bound) return;
+      card.dataset.bound = '1';
+      const video = card.querySelector('video');
+      const sound = card.querySelector<HTMLButtonElement>('[data-reel-sound]');
+      const label = card.querySelector<HTMLElement>('[data-reel-sound-label]');
+      const play = card.querySelector<HTMLButtonElement>('[data-reel-play]');
+      if (!video || !sound || !play) return;
+
+      const paint = () => {
+        sound.setAttribute('aria-pressed', String(!video.muted));
+        if (label) label.textContent = video.muted ? 'Sound on' : 'Sound off';
+        play.setAttribute('aria-pressed', String(video.paused));
+        play.setAttribute('aria-label', video.paused ? 'Play the video' : 'Pause the video');
+      };
+      sound.addEventListener('click', () => {
+        video.muted = !video.muted;
+        if (!video.muted) void video.play().catch(() => {});
+        paint();
+      });
+      play.addEventListener('click', () => {
+        if (video.paused) void video.play().catch(() => {});
+        else video.pause();
+      });
+      video.addEventListener('play', paint);
+      video.addEventListener('pause', paint);
+      video.addEventListener('volumechange', paint);
+      paint();
+    });
+  }
+  document.addEventListener('astro:page-load', wireReels);
+</script>
+
+<style>
+  .frame {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    max-height: 640px;
+    background: #09090b;
+    border-bottom: 1px solid var(--border);
+  }
+  .frame video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .live {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgb(9 9 11 / 0.7);
+    color: #fafafa;
+    backdrop-filter: blur(6px);
+  }
+  .controls {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: var(--radius-md);
+    background: rgb(9 9 11 / 0.72);
+    color: #fafafa;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: background-color 150ms ease, scale 120ms var(--ease-out);
+  }
+  .ctl:hover { background: rgb(9 9 11 / 0.9); }
+  .ctl:active { scale: 0.96; }
+  .ctl.icon { width: 36px; padding: 0; justify-content: center; }
+  .ctl:focus-visible { outline-color: #fafafa; }
+  .sound[aria-pressed='true'] { background: #fafafa; color: #09090b; }
+  .sound :global(.on),
+  .sound[aria-pressed='true'] :global(.off) { display: none; }
+  .sound[aria-pressed='true'] :global(.on) { display: block; }
+  [data-reel-play] :global(.play),
+  [data-reel-play][aria-pressed='true'] :global(.pause) { display: none; }
+  [data-reel-play][aria-pressed='true'] :global(.play) { display: block; }
+
+  .more-head { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+  .more { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .more :global(.list-row) { min-height: 48px; padding: 10px 12px; }
+  .follow { margin-top: 14px; }
+</style>

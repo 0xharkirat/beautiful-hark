@@ -1,42 +1,75 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Photo from '../../components/Photo.astro';
+import Icon from '../../components/ui/Icon.astro';
 import { listPosts } from '../../lib/data';
+import { type RichNode, textOf } from '../../lib/recs';
 
 const posts = await listPosts();
 
-// listPosts() is already newest-first, so the groups come out in order.
 const byYear = new Map<string, typeof posts>();
 for (const p of posts) {
   const year = p.date ? String(new Date(p.date).getFullYear()) : 'Undated';
-  const bucket = byYear.get(year) ?? [];
-  bucket.push(p);
-  byYear.set(year, bucket);
+  byYear.set(year, [...(byYear.get(year) ?? []), p]);
 }
 
-const shortDate = (d?: string | null) =>
-  d
-    ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: '2-digit' })
-    : '';
+const tagCounts = new Map<string, number>();
+for (const p of posts) for (const t of p.tags ?? []) if (t?.tag?.name) tagCounts.set(t.tag.name, (tagCounts.get(t.tag.name) ?? 0) + 1);
+const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
+
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '');
+const excerpt = (p: (typeof posts)[number]) => {
+  const t = textOf((p as { excerpt?: RichNode }).excerpt).trim();
+  return t.length > 160 ? `${t.slice(0, 157).trimEnd()}...` : t;
+};
+const tagsOf = (p: (typeof posts)[number]) => (p.tags ?? []).map((t) => t?.tag?.name).filter((n): n is string => !!n);
 ---
 
-<Base title="Writing" description="Essays, engineering notes, and small dispatches.">
-  <div class="wide">
-    <header class="masthead">
-      <h1 class="display">Writing</h1>
-      <Photo name="ssw-tv-talk" sizes="260px" eager />
+<Base title="Blog | Tales of Hark" description="Posts on engineering, AI, Azure and life, by Hark Singh.">
+  <div class="container page" data-posts>
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="/">Home</a></li>
+        <li><span aria-current="page">Blog</span></li>
+      </ol>
+    </nav>
+    <header class="page-head head">
+      <h1>Blog</h1>
+      <p class="lead">Notes from work and outside it. Engineering, AI, Azure, and the odd thing about life. {posts.length} posts.</p>
     </header>
+
+    <div class="tools">
+      <div class="filter">
+        <label for="post-q" class="sr-only">Filter posts</label>
+        <Icon name="search" class="lens" />
+        <input id="post-q" class="input" type="search" placeholder="Filter posts..." autocomplete="off" data-post-q />
+      </div>
+      <div class="chips" role="group" aria-label="Filter by tag">
+        <button type="button" class="chip" aria-pressed="true" data-tag="">All</button>
+        {tags.map(([name, n]) => (
+          <button type="button" class="chip" aria-pressed="false" data-tag={name.toLowerCase()}>
+            {name} <span class="n">{n}</span>
+          </button>
+        ))}
+      </div>
+    </div>
 
     <div class="years">
       {[...byYear.entries()].map(([year, group]) => (
-        <section data-reveal>
-          <h2 class="year">{year}</h2>
-          <ul class="rows">
+        <section class="year" data-year>
+          <h2 class="year-title">{year}</h2>
+          <ul class="card list">
             {group.map((p) => (
-              <li>
-                <a href={`/posts/${p._sys.filename}`} class="row">
-                  <span class="serif title">{p.title}</span>
-                  <span class="meta">{shortDate(p.date)}</span>
+              <li data-post data-text={`${p.title} ${excerpt(p)} ${tagsOf(p).join(' ')}`.toLowerCase()} data-tags={tagsOf(p).map((t) => t.toLowerCase()).join('|')}>
+                <a class="post" href={`/posts/${p._sys.filename}`}>
+                  <span class="date tabular">{fmt(p.date)}</span>
+                  <span class="main">
+                    <span class="title">{p.title}</span>
+                    {excerpt(p) && <span class="ex">{excerpt(p)}</span>}
+                    {tagsOf(p).length > 0 && (
+                      <span class="tags">{tagsOf(p).map((t) => <span class="badge secondary">{t}</span>)}</span>
+                    )}
+                  </span>
+                  <Icon name="chevronRight" class="chev" />
                 </a>
               </li>
             ))}
@@ -44,37 +77,109 @@ const shortDate = (d?: string | null) =>
         </section>
       ))}
     </div>
+    <div class="card empty" data-post-empty hidden>
+      <p class="label">No posts match.</p>
+      <button type="button" class="btn outline sm" data-post-reset>Show all posts</button>
+    </div>
   </div>
 </Base>
 
+<script>
+  function wirePosts() {
+    const root = document.querySelector<HTMLElement>('[data-posts]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    const q = root.querySelector<HTMLInputElement>('[data-post-q]');
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-tag]')];
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-post]')];
+    const empty = root.querySelector<HTMLElement>('[data-post-empty]');
+    let tag = '';
+    const run = () => {
+      const words = (q?.value ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const r of rows) {
+        const ok = words.every((w) => (r.dataset.text ?? '').includes(w)) && (!tag || (r.dataset.tags ?? '').split('|').includes(tag));
+        r.hidden = !ok;
+        if (ok) shown++;
+      }
+      root.querySelectorAll<HTMLElement>('[data-year]').forEach((y) => { y.hidden = !y.querySelector('[data-post]:not([hidden])'); });
+      if (empty) empty.hidden = shown > 0;
+    };
+    q?.addEventListener('input', run);
+    for (const c of chips) {
+      c.addEventListener('click', () => {
+        tag = c.dataset.tag ?? '';
+        chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+        run();
+      });
+    }
+    root.querySelector('[data-post-reset]')?.addEventListener('click', () => {
+      if (q) q.value = '';
+      chips[0]?.click();
+    });
+  }
+  document.addEventListener('astro:page-load', wirePosts);
+</script>
+
 <style>
-  /* From 900px the year stands in a left rail and stays in view while its
-     posts scroll past, so the list uses the frame and not one narrow strip. */
-  .years {
-    display: grid;
-    gap: clamp(40px, 6vw, 72px);
-    margin-top: clamp(32px, 5vw, 64px);
-  }
-  .year {
-    margin-bottom: 14px;
-    font-size: clamp(32px, 4vw, 52px);
+  .head { margin-top: 20px; }
+  .tools { display: grid; gap: 14px; margin-top: 32px; }
+  @media (min-width: 900px) { .tools { grid-template-columns: 300px 1fr; align-items: start; } }
+  .filter { position: relative; }
+  .filter :global(.lens) { position: absolute; left: 12px; top: 50%; translate: 0 -50%; color: var(--muted-foreground); pointer-events: none; }
+  .filter .input { padding-left: 36px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px dashed var(--input);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 13px;
     font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1;
-    color: var(--ink-3);
-    font-variant-numeric: lining-nums;
+    cursor: pointer;
+    transition: background-color 150ms ease;
   }
+  .chip:hover { background: var(--hover); }
+  .chip[aria-pressed='true'] { border-style: solid; border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+  .chip .n { font-size: 12px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+  .years { display: grid; gap: 40px; margin-top: 40px; }
+  .year[hidden], [data-post][hidden] { display: none; }
+  .year-title { margin-bottom: 12px; font-size: 14px; font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
   @media (min-width: 900px) {
-    section {
-      display: grid;
-      grid-template-columns: minmax(160px, 1fr) 3fr;
-      gap: 0 48px;
-      align-items: start;
-    }
-    .year {
-      position: sticky;
-      top: 28px;
-      margin: 14px 0 0;
-    }
+    .year { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .year-title { position: sticky; top: calc(var(--header-h) + 24px); margin: 18px 0 0; font-size: 24px; color: var(--foreground); letter-spacing: -0.03em; }
   }
+
+  .post {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: start;
+    padding: 18px 20px;
+    text-decoration: none;
+    transition: background-color 150ms ease;
+  }
+  .post:hover { background: var(--subtle); }
+  .date { padding-top: 2px; font-size: 13px; color: var(--muted-foreground); }
+  .main { display: grid; gap: 6px; }
+  .title { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.35; }
+  .ex { font-size: 14px; line-height: 1.55; color: var(--muted-foreground); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .post :global(.chev) { margin-top: 4px; color: var(--muted-foreground); transition: translate 200ms var(--ease-out); }
+  .post:hover :global(.chev) { translate: 2px 0; color: var(--foreground); }
+  @media (max-width: 600px) {
+    .post { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
+    .date { grid-column: 1; grid-row: 1; padding: 0; }
+    .main { grid-column: 1; }
+    .post :global(.chev) { grid-row: 1 / 3; grid-column: 2; align-self: center; }
+  }
+  .empty { align-items: center; gap: 12px; margin-top: 24px; padding: 32px; }
+  .empty p { margin: 0; }
 </style>

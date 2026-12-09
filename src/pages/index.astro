@@ -2,845 +2,373 @@
 import Base from '../layouts/Base.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
-import { getPage, getTea, listPoems, listPosts } from '../lib/data';
+import { getTea, listPoems, listPosts } from '../lib/data';
+import { getPage } from '../lib/data';
 import { journey, wall } from '../lib/home';
 import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
+import TablaReel from '../components/TablaReel.astro';
+import Icon from '../components/ui/Icon.astro';
 import { islands } from '../lib/islands';
 
 const home = await getPage('home');
 const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();
-const posts = allPosts.slice(0, 4);
-const poems = allPoems.slice(0, 3);
+const posts = allPosts.slice(0, 5);
+const poems = allPoems.slice(0, 5);
 const tea = (await getTea()).data?.tea;
 
-const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '');
+const fmt = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const isPa = (l?: string | null) => (l ?? '').toLowerCase() === 'punjabi';
 ---
 
 <Base
   title={data?.title ?? 'Tales of Hark'}
-  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Code, words, and quiet poems."
+  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Posts, poems, tabla and tea."
   wide
 >
-  <TinaIsland
-    name="page"
-    wrapper={islands.page.wrapper}
-    params={{ slug: 'home' }}
-    primary
-  >
+  <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug: 'home' }} primary>
     <PageBody data={data} />
   </TinaIsland>
 
-  <!-- Who this is, in 1 look: a face, 1 line, 2 ways on. -->
-  <section class="wide hello">
-    <figure class="face" data-reveal>
-      <Photo name="hark-laugh" sizes="(min-width: 900px) 30vw, 70vw" eager />
-    </figure>
-    <div class="hi" data-reveal>
-      <h2>Hi, I'm Hark.</h2>
-      <p>Software engineer at SSW in Newcastle. I play tabla, write poems, and make videos.</p>
-      <ul class="strip" aria-label="A few photos of Hark">
-        <li><Photo name="slashnew-wall" sizes="220px" /></li>
-        <li><Photo name="ssw-tv-talk" sizes="220px" /></li>
-        <li><Photo name="hark-backend-door" sizes="220px" /></li>
-      </ul>
+  <!-- What I do, as a set of cards. The reel runs the full height on the right. -->
+  <section class="container block" aria-labelledby="now">
+    <div class="section-head">
+      <div>
+        <h2 id="now" class="h2">What I'm up to</h2>
+        <p>Work, words, a drum, and a standing offer of tea.</p>
+      </div>
+    </div>
+
+    <div class="bento">
+      <article class="card work" data-reveal>
+        <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 1000px) 520px, 92vw" />
+        <div class="card-header">
+          <span class="eyebrow"><Icon name="code" size={14} /> Software</span>
+          <h3 class="card-title">I work on EagleEye at SSW</h3>
+          <p class="card-description">
+            Full time since 2025, after an internship that started with a sign on
+            the office wall. I also do developer relations for TinaCMS.
+          </p>
+        </div>
+        <div class="card-content">
+          <ul class="badges" aria-label="What I work with">
+            {['C#', '.NET', 'Azure', 'Playwright', 'Flutter'].map((t) => <li class="badge secondary">{t}</li>)}
+          </ul>
+        </div>
+        <div class="card-footer">
+          <a class="btn sm" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye <Icon name="arrowUpRight" /></a>
+          <a class="btn outline sm" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer"><Icon name="github" /> GitHub</a>
+        </div>
+      </article>
+
+      <TablaReel class="reel" />
+
+      <article class="card video" data-reveal style="--i:1">
+        <Photo class="shot" name="slashnew-camera" sizes="(min-width: 1000px) 260px, 92vw" />
+        <div class="card-header">
+          <span class="eyebrow"><Icon name="film" size={14} /> Videos</span>
+          <h3 class="card-title">On camera with SSW TV</h3>
+          <p class="card-description">I make videos with the SSW TV team.</p>
+        </div>
+        <div class="card-footer">
+          <a class="btn outline sm" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer"><Icon name="youtube" /> YouTube</a>
+        </div>
+      </article>
+
+      <article class="card words" data-reveal style="--i:2">
+        <div class="card-header">
+          <span class="eyebrow"><Icon name="feather" size={14} /> Words</span>
+          <h3 class="card-title">Posts and poems</h3>
+          <p class="card-description">Engineering, AI and Azure. Poems in Punjabi, Hindi and English.</p>
+        </div>
+        <div class="card-content">
+          <p class="verse gurmukhi" lang="pa">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
+          <p class="verse-src muted">from <a class="link" href="/poems/bhua">Bhua</a></p>
+        </div>
+        <div class="card-footer">
+          <a class="btn outline sm" href="/poems">Read the poems <Icon name="arrowRight" /></a>
+        </div>
+      </article>
+
+      <article class="card tea" data-reveal style="--i:3">
+        <div class="tea-body">
+          <div class="card-header">
+            <span class="eyebrow"><Icon name="coffee" size={14} /> Tea with strangers</span>
+            {tea?.quote && (
+              <blockquote class="quote">
+                <p>"{tea.quote}"</p>
+                {tea.quoteSource && <cite class="muted">{tea.quoteSource}</cite>}
+              </blockquote>
+            )}
+            <p class="card-description">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
+          </div>
+          <div class="card-footer">
+            <a class="btn sm" href="/tea">Book a tea <Icon name="arrowRight" /></a>
+          </div>
+        </div>
+        <Photo class="tea-photo" name="hark-point" sizes="200px" />
+      </article>
     </div>
   </section>
 
-  <!-- The harbour after dark, edge to edge. The years are the markers because
-       this is a real sequence. -->
-  <section class="journey" data-journey>
-    <div class="wide">
-      <h2 data-reveal>
-        Amritsar to Newcastle,
-        <span class="h-sub">by way of a pizza shop and an Amazon truck.</span>
-      </h2>
+  <!-- The latest of each, in tabs. Both lists are in the HTML. -->
+  <section class="container block" aria-labelledby="latest">
+    <div class="latest" data-tabs>
+      <div class="section-head">
+        <div>
+          <h2 id="latest" class="h2">Latest</h2>
+          <p>{allPosts.length} posts and {allPoems.length} poems so far.</p>
+        </div>
+        <div class="tabs-list" role="tablist" aria-label="Latest writing">
+          <button type="button" class="tab" role="tab" id="t-posts" data-panel="p-posts" aria-selected="true" tabindex="0">
+            Posts <span class="count">{allPosts.length}</span>
+          </button>
+          <button type="button" class="tab" role="tab" id="t-poems" data-panel="p-poems" aria-selected="false" tabindex="-1">
+            Poems <span class="count">{allPoems.length}</span>
+          </button>
+        </div>
+      </div>
 
-      <div class="trail">
-      <span class="thread" aria-hidden="true"></span>
-      <ol>
-        {journey.map((stop, i) => (
-          <li data-reveal>
-            <span class="year serif">{stop.year}</span>
-            <div class="stop">
-              {(i === 0 || journey[i - 1].place !== stop.place) && (
-                <span class="place">{stop.place}</span>
-              )}
-              <h3>{stop.title}</h3>
-              <p>{stop.body}</p>
+      <div class="card" id="p-posts" role="tabpanel" aria-labelledby="t-posts">
+        <ul class="list">
+          {posts.map((p) => (
+            <li>
+              <a class="list-row" href={`/posts/${p._sys.filename}`}>
+                <Icon name="file" class="lead-icon" />
+                <span class="grow">
+                  <span class="title">{p.title}</span>
+                  {(p.tags ?? []).length > 0 && (
+                    <span class="sub">{(p.tags ?? []).map((t) => t?.tag?.name).filter(Boolean).join(', ')}</span>
+                  )}
+                </span>
+                <span class="end">{fmt(p.date)}</span>
+                <Icon name="chevronRight" class="chev" />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="list-foot"><a class="btn ghost sm" href="/posts">All posts <Icon name="arrowRight" /></a></div>
+      </div>
+
+      <div class="card" id="p-poems" role="tabpanel" aria-labelledby="t-poems" hidden>
+        <ul class="list">
+          {poems.map((p) => (
+            <li>
+              <a class="list-row" href={`/poems/${p._sys.filename}`}>
+                <Icon name="feather" class="lead-icon" />
+                <span class="grow">
+                  <span class:list={['title', { gurmukhi: isPa(p.language) }]} lang={isPa(p.language) ? 'pa' : undefined}>{p.title}</span>
+                  <span class="sub">{p.language}</span>
+                </span>
+                <span class="end">{fmt(p.date)}</span>
+                <Icon name="chevronRight" class="chev" />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="list-foot"><a class="btn ghost sm" href="/poems">All poems <Icon name="arrowRight" /></a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A real sequence, so it is drawn as steps. -->
+  <section class="container block" aria-labelledby="path">
+    <div class="section-head">
+      <div>
+        <h2 id="path" class="h2">Amritsar to Newcastle</h2>
+        <p>By way of a pizza shop and an Amazon truck.</p>
+      </div>
+      <a class="btn outline sm" href="/about">The long version <Icon name="arrowRight" /></a>
+    </div>
+
+    <ol class="steps">
+      {journey.map((stop, i) => (
+        <li class="step" data-reveal style={`--i:${i}`}>
+          <span class="marker" aria-hidden="true">{i + 1}</span>
+          <div class="card step-card">
+            <div class="step-text">
+              <p class="step-meta"><span class="badge">{stop.year}</span> <span class="muted"><Icon name="mapPin" size={13} /> {stop.place}</span></p>
+              <h3 class="card-title">{stop.title}</h3>
+              <p class="card-description">{stop.body}</p>
             </div>
             {stop.image && (
-              <img
-                class="snap"
-                src={stop.image.src}
-                alt={stop.image.alt}
-                width="220"
-                height="165"
-                loading="lazy"
-                decoding="async"
-              />
+              <img class="thumb" src={stop.image.src} alt={stop.image.alt} width="160" height="120" loading="lazy" decoding="async" />
             )}
-            {stop.photo && <Photo class="snap" name={stop.photo} sizes="220px" />}
-          </li>
-        ))}
-      </ol>
-      </div>
-
-      <div class="after" data-reveal>
-        <a class="btn" href="/about">The long version</a>
-      </div>
-    </div>
+            {stop.photo && <Photo class="thumb" name={stop.photo} sizes="160px" />}
+          </div>
+        </li>
+      ))}
+    </ol>
   </section>
 
-  <section class="wide craft">
-    <h2 data-reveal>Things I make</h2>
-
-    <div class="bench">
-      <article class="tile code" data-reveal style="--i:0">
-        <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 720px) 60vw, 92vw" />
-        <h3>Software</h3>
-        <p>
-          At SSW I work on
-          <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>.
-        </p>
-        <ul class="stack" aria-label="What I work with">
-          {['C#', '.NET', 'Azure', 'Playwright', 'Flutter'].map((t) => <li>{t}</li>)}
-        </ul>
-        <a class="more" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">See the projects on GitHub</a>
-      </article>
-
-      <article class="tile video" data-reveal style="--i:1">
-        <Photo class="shot" name="slashnew-camera" sizes="(min-width: 720px) 32vw, 92vw" />
-        <h3>Videos</h3>
-        <p>
-          I make videos with the SSW TV team, and I do developer relations for
-          TinaCMS.
-        </p>
-        <a class="more" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
-      </article>
-
-      <article class="tile words" data-reveal style="--i:2">
-        <Photo class="shot" name="hark-listen" sizes="(min-width: 720px) 32vw, 92vw" />
-        <h3>Words</h3>
-        <p>Posts on engineering, and poems in Punjabi and English.</p>
-        <p class="verse gurmukhi" lang="pa" aria-hidden="true">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
-        <a class="more" href="/poems">Read the poems</a>
-      </article>
-
-      <article class="tile tabla" data-reveal style="--i:3">
-        <div class="shot reel">
-          <Clip name="tabla" />
-          <button type="button" class="sound" data-sound aria-pressed="false">Sound on</button>
-        </div>
-        <h3>Tabla</h3>
-        <p>
-          I play at the Newcastle Gurdwara on Saturdays and Sundays. Tap the
-          drums.
-        </p>
-        <div class="drums">
-          <button type="button" class="drum bayan" data-drum="bayan" aria-label="Play the bayan, the low drum">
-            <span class="skin"><span class="syahi"></span></span>
-          </button>
-          <button type="button" class="drum dayan" data-drum="dayan" aria-label="Play the dayan, the high drum">
-            <span class="skin"><span class="syahi"></span></span>
-          </button>
-        </div>
-      </article>
+  <section class="container block" aria-labelledby="life">
+    <div class="section-head">
+      <div>
+        <h2 id="life" class="h2">Life at SSW</h2>
+        <p>Stands, talks, pizza nights, and one quad bike.</p>
+      </div>
     </div>
-  </section>
-
-  <!-- Photos and short loops, no order to them, so no numbers. -->
-  <section class="wide life">
-    <h2 data-reveal>Life at SSW</h2>
     <ul class="wall">
       {wall.map((item, i) => (
         <li data-reveal style={`--i:${i % 4}`}>
-          <figure>
-            {item.clip ? <Clip name={item.clip} /> : <Photo name={item.photo!} sizes="(min-width: 1100px) 24vw, (min-width: 700px) 32vw, 46vw" />}
+          <figure class="card">
+            {item.clip ? <Clip name={item.clip} /> : <Photo name={item.photo!} sizes="(min-width: 1100px) 280px, (min-width: 700px) 32vw, 46vw" />}
             <figcaption>{item.caption}</figcaption>
           </figure>
         </li>
       ))}
     </ul>
   </section>
-
-  <section class="wide shelf">
-    {posts.length > 0 && (
-      <div class="writing">
-        <div class="section-head" data-reveal>
-          <h2>Writing <span class="kicker">{allPosts.length}</span></h2>
-          <a href="/posts">All writing</a>
-        </div>
-        <ul class="index">
-          {posts.map((p, i) => (
-            <li data-reveal style={`--i:${i}`}>
-              <a href={`/posts/${p._sys.filename}`}>
-                <span class="title">{p.title}</span>
-                <span class="kicker">{year(p.date)}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
-
-    {poems.length > 0 && (
-      <div class="poems">
-        <div class="section-head" data-reveal>
-          <h2>Poems <span class="kicker">{allPoems.length}</span></h2>
-          <a href="/poems">All poems</a>
-        </div>
-        <ul class="index">
-          {poems.map((p, i) => {
-            const pa = (p.language ?? '').toLowerCase() === 'punjabi';
-            return (
-              <li data-reveal style={`--i:${i}`}>
-                <a href={`/poems/${p._sys.filename}`}>
-                  <span class:list={['title', { gurmukhi: pa }]}>
-                    {p.title}
-                  </span>
-                  <span class="kicker">{year(p.date)}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    )}
-  </section>
-
-  <section class="wide">
-    <div class="tea" data-reveal data-loop>
-      <svg class="cup" viewBox="0 0 120 130" aria-hidden="true">
-        <path class="steam s1" d="M42 46 C 34 36, 50 30, 42 18" />
-        <path class="steam s2" d="M60 44 C 52 32, 68 26, 60 12" />
-        <path class="steam s3" d="M78 46 C 70 36, 86 30, 78 18" />
-        <path class="body" d="M22 58 H98 V84 A38 38 0 0 1 22 84 Z" />
-        <path class="handle" d="M98 66 C 118 66, 118 92, 96 92" />
-        <path class="saucer" d="M12 124 H108" />
-      </svg>
-      <div>
-        {tea?.quote && (
-          <blockquote>
-            <p>{tea.quote}</p>
-            {tea.quoteSource && <cite>{tea.quoteSource}</cite>}
-          </blockquote>
-        )}
-        <p class="offer">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
-        <a class="btn" href="/tea">Book a tea</a>
-      </div>
-      <Photo class="you" name="hark-point" sizes="(min-width: 720px) 240px, 50vw" />
-    </div>
-  </section>
 </Base>
 
-<script>
-  /*
-    The gold thread in the journey fills as the reader scrolls through it.
-    One rAF-throttled scroll listener, attached only while the section is on
-    screen.
-  */
-  function wireJourney() {
-    const el = document.querySelector<HTMLElement>('[data-journey] .trail');
-    if (!el) return;
-    let raf = 0;
-    const tick = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const p = (window.innerHeight * 0.62 - r.top) / r.height;
-      el.style.setProperty('--p', Math.min(1, Math.max(0, p)).toFixed(3));
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) { window.addEventListener('scroll', on, { passive: true }); on(); }
-        else window.removeEventListener('scroll', on);
-      }
-    }).observe(el);
-    tick();
-  }
-
-  /*
-    The tabla is two synthesised strokes, so there is no audio file to load.
-    The bayan is a low sine that falls in pitch. The dayan is a tuned sine with
-    one overtone and a short ring. The context is made on the first tap,
-    because a browser refuses to start audio without a gesture.
-  */
-  let ctx: AudioContext | null = null;
-
-  function strike(kind: string) {
-    ctx ??= new AudioContext();
-    void ctx.resume();
-    const t = ctx.currentTime;
-    const out = ctx.createGain();
-    out.connect(ctx.destination);
-
-    const voice = (from: number, to: number, level: number, ring: number) => {
-      const osc = ctx!.createOscillator();
-      const gain = ctx!.createGain();
-      osc.frequency.setValueAtTime(from, t);
-      osc.frequency.exponentialRampToValueAtTime(to, t + ring * 0.6);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(level, t + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + ring);
-      osc.connect(gain).connect(out);
-      osc.start(t);
-      osc.stop(t + ring + 0.05);
-    };
-
-    if (kind === 'bayan') {
-      voice(150, 68, 0.9, 0.7);
-      voice(300, 120, 0.2, 0.2);
-    } else {
-      voice(392, 386, 0.5, 0.45);
-      voice(784, 776, 0.22, 0.28);
-      voice(1568, 1500, 0.08, 0.09);
-    }
-  }
-
-  function wireTabla() {
-    document.querySelectorAll<HTMLButtonElement>('[data-drum]').forEach((drum) => {
-      if (drum.dataset.bound) return;
-      drum.dataset.bound = '1';
-      // pointerdown, not click: a drum that sounds on release feels late.
-      // Keyboard still arrives as click, with detail 0.
-      drum.addEventListener('pointerdown', () => hit(drum));
-      drum.addEventListener('click', (e) => { if (e.detail === 0) hit(drum); });
-    });
-  }
-
-  function hit(drum: HTMLButtonElement) {
-    strike(drum.dataset.drum ?? 'dayan');
-    drum.classList.remove('hit');
-    // Reading a layout value restarts the ripple when taps come fast.
-    void drum.offsetWidth;
-    drum.classList.add('hit');
-  }
-
-  /* The tabla clip starts silent. The button turns its sound on and off. */
-  function wireSound() {
-    document.querySelectorAll<HTMLButtonElement>('[data-sound]').forEach((btn) => {
-      if (btn.dataset.bound) return;
-      btn.dataset.bound = '1';
-      const video = btn.parentElement?.querySelector('video');
-      if (!video) return;
-      btn.addEventListener('click', () => {
-        video.muted = !video.muted;
-        if (!video.muted) void video.play().catch(() => {});
-        btn.setAttribute('aria-pressed', String(!video.muted));
-        btn.textContent = video.muted ? 'Sound on' : 'Sound off';
-      });
-    });
-  }
-
-  document.addEventListener('astro:page-load', () => {
-    wireJourney();
-    wireTabla();
-    wireSound();
-  });
-</script>
-
 <style>
-  h2 {
-    font-size: clamp(34px, 5vw, 60px);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.02;
-  }
+  .block { margin-top: clamp(64px, 9vw, 104px); }
 
-  section { margin-top: clamp(72px, 10vw, 136px); }
-
-  /* ── Hello ── */
-
-  .hello {
-    display: grid;
-    gap: clamp(28px, 5vw, 72px);
-    align-items: center;
-  }
-  .face {
-    margin: 0;
-    width: min(70%, 380px);
-    rotate: -2deg;
-  }
-  .face :global(img) {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    object-position: 50% 12%;
-    border-radius: var(--corner);
-  }
-  .hi p {
-    margin: 18px 0 0;
-    max-width: 24em;
-    font-family: var(--font-serif);
-    font-size: clamp(20px, 2.2vw, 26px);
-    line-height: 1.4;
-    color: var(--ink-2);
-  }
-  .strip {
-    display: flex;
-    gap: 12px;
-    margin: 28px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .strip li { flex: 1 1 0; max-width: 200px; }
-  .strip :global(img) {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: var(--corner);
-  }
-  .strip li:nth-child(2) { translate: 0 10px; }
-  @media (min-width: 900px) {
-    .hello { grid-template-columns: 5fr 7fr; }
-    .face { width: min(100%, 420px); justify-self: center; }
-  }
-
-  /* ── Journey ── */
-
-  .journey {
-    padding-block: clamp(64px, 9vw, 120px);
-    background: var(--night);
-    color: var(--on-night);
-  }
-  .h-sub {
-    display: block;
-    margin-top: 10px;
-    font-size: 0.5em;
-    font-style: italic;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
-    color: color-mix(in oklab, var(--on-night) 62%, transparent);
-  }
-
-  .trail {
-    --p: 0;
-    position: relative;
-    margin-top: clamp(40px, 6vw, 72px);
-  }
-  .journey ol {
-    display: grid;
-    gap: clamp(36px, 5vw, 60px);
-    margin: 0;
-    padding: 0 0 0 28px;
-    list-style: none;
-  }
-  /* The thread: a faint rail, and a gold fill on top that grows with --p. */
-  .thread {
-    position: absolute;
-    left: 5px;
-    top: 14px;
-    bottom: 14px;
-    width: 2px;
-    background: color-mix(in oklab, var(--on-night) 16%, transparent);
-  }
-  .thread::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(var(--gold), #58b7cb);
-    transform-origin: 50% 0;
-    scale: 1 var(--p);
-  }
-
-  .journey li {
-    position: relative;
-    display: grid;
-    gap: 6px 40px;
-    align-items: start;
-  }
-  /* The knot on the thread for each stop. */
-  .journey li::before {
-    content: '';
-    position: absolute;
-    left: -28px;
-    top: 14px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--night);
-    box-shadow: inset 0 0 0 2px var(--gold);
-    transition: background-color 400ms ease 200ms, scale 500ms var(--ease-out) 200ms;
-  }
-  .journey li.in::before {
-    background: var(--gold);
-    scale: 1.15;
-  }
-
-  .year {
-    font-size: clamp(40px, 6vw, 76px);
-    font-weight: 500;
-    line-height: 0.95;
-    letter-spacing: -0.04em;
-    color: var(--gold);
-    font-variant-numeric: lining-nums;
-  }
-  .place {
-    display: inline-block;
-    margin-bottom: 8px;
-    font-family: var(--font-mono);
-    font-size: var(--type-1);
-    color: color-mix(in oklab, var(--on-night) 70%, transparent);
-  }
-  .stop h3 {
-    font-size: clamp(22px, 2.6vw, 30px);
-    font-weight: 500;
-  }
-  .stop p {
-    margin: 8px 0 0;
-    max-width: 34em;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.6;
-    color: color-mix(in oklab, var(--on-night) 78%, transparent);
-  }
-
-  /* A print with a white border, tipped. Odd and even tip opposite ways. */
-  .snap {
-    width: 200px;
-    height: auto;
-    margin-top: 10px;
-    padding: 6px 6px 22px;
-    background: #fbf8f1;
-    border-radius: var(--corner);
-    rotate: -3deg;
-    transition: rotate 500ms var(--ease-out), scale 500ms var(--ease-out);
-  }
-  li:nth-child(odd) .snap { rotate: 3deg; }
-  .snap:hover { rotate: 0deg; scale: 1.05; }
-
-  .after { margin-top: clamp(40px, 6vw, 64px); padding-left: 28px; }
-  .journey .btn { background: var(--gold); color: #1b1405; }
-  .journey .btn:hover { background: var(--on-night); }
-
-  @media (min-width: 800px) {
-    .journey ol { padding-left: 0; }
-    .thread { left: 205px; }
-    .journey li { grid-template-columns: 160px 1fr auto; }
-    .journey li::before { left: 200px; top: 22px; }
-    .year { text-align: right; }
-    .stop { padding-left: 80px; }
-    .snap { margin-top: 0; }
-    .after { padding-left: 280px; }
-  }
-
-  /* ── Craft ── */
-
-  .bench {
+  /* ── Bento ── */
+  .bento {
     display: grid;
     gap: 16px;
-    margin-top: clamp(28px, 4vw, 48px);
   }
-  .tile {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: clamp(22px, 3vw, 34px);
-    border-radius: var(--corner);
-    overflow: hidden;
-    background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--rule);
+  @media (max-width: 559px) {
+    .tea { grid-template-columns: 1fr; }
+    .tea :global(.tea-photo) { display: none; }
   }
-  .tile h3 { font-size: 26px; font-weight: 500; }
-  /* The photo runs to the edges of the tile, above the words. */
-  .tile :global(.shot) {
-    display: block;
-    width: calc(100% + 2 * clamp(22px, 3vw, 34px));
-    max-width: none;
-    height: auto;
-    margin: calc(-1 * clamp(22px, 3vw, 34px)) calc(-1 * clamp(22px, 3vw, 34px)) 8px;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
+  @media (max-width: 699px) {
+    .wall li:nth-child(n + 9) { display: none; }
   }
-  .code :global(.shot) { aspect-ratio: 2 / 1; object-position: 50% 35%; }
-  .words :global(.shot) { object-position: 50% 18%; }
-  .reel { position: relative; overflow: hidden; }
-  .reel :global(video) { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .sound {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    padding: 6px 14px;
-    border: 0;
-    border-radius: var(--corner);
-    font: inherit;
-    font-size: 13px;
-    color: #fff;
-    background: rgba(8, 14, 20, 0.62);
-    backdrop-filter: blur(6px);
-    cursor: pointer;
-  }
-  .sound[aria-pressed='true'] { background: var(--accent); }
-  .tile p {
-    margin: 0;
-    max-width: 30em;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.55;
-  }
-  .more {
-    margin-top: auto;
-    padding-top: 10px;
-    align-self: start;
-    font-size: 15px;
-    font-weight: 500;
-    text-decoration: none;
-    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 1.5px;
-    transition: background-size 320ms var(--ease-out);
-  }
-  /* The line pulls back to the left and the eye follows it to the word. */
-  .more:hover { background-size: 28px 1.5px; }
-
-  .code { background: var(--night); color: var(--on-night); box-shadow: none; }
-  .stack {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin: 4px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .stack li {
-    font-family: var(--font-mono);
-    font-size: var(--type-1);
-    color: color-mix(in oklab, var(--on-night) 70%, transparent);
-  }
-  .code :global(.link) { text-decoration-color: currentColor; }
-  .code :global(.link:hover) { color: var(--gold); }
-
-  .video { background: var(--accent); color: #fff8f0; box-shadow: none; }
-  :global(.dark) .video { color: #1c0d03; }
-  .play {
-    position: absolute;
-    right: -26px;
-    bottom: -26px;
-    width: 132px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.16);
-    transition: scale 500ms var(--ease-out);
-  }
-  .play::after {
-    content: '';
-    position: absolute;
-    left: 40%;
-    top: 31%;
-    border-block: 22px solid transparent;
-    border-left: 36px solid currentColor;
-    opacity: 0.85;
-  }
-  .video:hover .play { scale: 1.12; }
-
-  .verse {
-    margin-top: 4px !important;
-    font-family: var(--font-gurmukhi) !important;
-    font-size: 26px !important;
-    color: var(--sea);
-  }
-
-  .tabla { background: color-mix(in oklab, var(--gold) 20%, var(--raised)); box-shadow: none; }
-  .drums {
-    display: flex;
-    align-items: flex-end;
-    gap: 18px;
-    margin-top: auto;
-    padding-top: 8px;
-  }
-  .drum {
-    position: relative;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .bayan { width: 124px; }
-  .dayan { width: 96px; }
-  .skin {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(circle, #f6ead2 0 58%, #e2cfa9 59% 66%, #6b4a2b 67% 100%);
-    box-shadow: 0 8px 0 -2px #4a321c, 0 16px 22px -10px rgba(0, 0, 0, 0.45);
-    transition: translate 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
-  }
-  .syahi {
-    width: 40%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #1d1a17;
-  }
-  /* On a real pair the black spot is off centre on the low drum and large and
-     centred on the high one. Drawn the same, the two read as a pair of eyes. */
-  .bayan .syahi { width: 34%; translate: 34% -22%; }
-  .dayan .syahi { width: 50%; }
-  .drum:active .skin {
-    translate: 0 5px;
-    box-shadow: 0 3px 0 -2px #4a321c, 0 8px 14px -10px rgba(0, 0, 0, 0.45);
-  }
-  /* The ring that leaves the drum on each stroke. */
-  .drum::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px var(--accent);
-    opacity: 0;
-    pointer-events: none;
-  }
-  .drum.hit::after { animation: ring 520ms var(--ease-out); }
-  @keyframes ring {
-    from { opacity: 0.8; scale: 0.7; }
-    to { opacity: 0; scale: 1.5; }
-  }
-
   @media (min-width: 720px) {
-    .bench { grid-template-columns: repeat(6, 1fr); }
-    .code { grid-column: span 4; }
-    .video { grid-column: span 2; }
-    .words { grid-column: span 2; }
-    .tabla { grid-column: span 4; }
-    .tabla :global(.shot) { aspect-ratio: 16 / 8; }
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .work, .tea { grid-column: 1 / -1; }
+    .bento :global(.reel) { grid-column: 1 / -1; }
   }
-
-  @media (hover: hover) {
-    .tile { transition: translate 400ms var(--ease-out); }
-    .tile:hover { translate: 0 -4px; }
+  @media (min-width: 1000px) {
+    .bento { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .work { grid-column: 1 / 3; grid-row: 1; }
+    .video { grid-column: 1; grid-row: 2; }
+    .words { grid-column: 2; grid-row: 2; }
+    .tea { grid-column: 1 / 3; grid-row: 3; }
+    .bento :global(.reel) { grid-column: 3; grid-row: 1 / 4; }
   }
-
-  /* ── Life wall ── */
-
-  .wall {
-    columns: 2;
-    column-gap: 12px;
-    margin: clamp(28px, 4vw, 48px) 0 0;
-    padding: 0;
-    list-style: none;
+  @media (min-width: 720px) and (max-width: 999px) {
+    .bento :global(.reel) { display: grid; grid-template-columns: 1fr 1fr; }
+    .bento :global(.reel .frame) { grid-row: 1 / 3; border-bottom: 0; border-right: 1px solid var(--border); }
   }
-  .wall li { break-inside: avoid; margin-bottom: 12px; }
-  .wall figure {
-    position: relative;
-    margin: 0;
-    overflow: hidden;
-    border-radius: var(--corner);
-    background: var(--raised);
-  }
-  .wall :global(img),
-  .wall :global(video) {
+  .bento :global(.shot) {
     display: block;
     width: 100%;
     height: auto;
-    transition: scale 600ms var(--ease-out);
-  }
-  .wall figcaption {
-    padding: 10px 12px 12px;
-    font-size: 14px;
-    line-height: 1.35;
-    color: var(--ink-2);
-  }
-  @media (hover: hover) {
-    .wall figure:hover :global(img),
-    .wall figure:hover :global(video) { scale: 1.04; }
-  }
-  @media (min-width: 700px) { .wall { columns: 3; column-gap: 16px; } .wall li { margin-bottom: 16px; } }
-  @media (min-width: 1100px) { .wall { columns: 4; } }
-
-  /* ── Writing and poems ── */
-
-  /* The large h2 rule of this page must not reach a section head. */
-  .section-head h2 {
-    font-size: var(--type-3);
-    font-weight: 600;
-    letter-spacing: 0;
-    line-height: 1.4;
-  }
-
-  .shelf {
-    display: grid;
-    gap: clamp(56px, 8vw, 96px);
-  }
-  @media (min-width: 900px) {
-    .shelf { grid-template-columns: 7fr 4fr; }
-  }
-  /* A row here has a title and a year, with no note between them. */
-  .shelf :global(.index a) { grid-template-columns: minmax(0, 1fr) 5ch; }
-  .shelf :global(.index .title) { grid-column: auto; }
-
-  /* ── Tea ── */
-
-  .tea {
-    display: grid;
-    gap: 28px;
-    align-items: center;
-    padding: clamp(28px, 5vw, 64px);
-    border-radius: var(--corner);
-    background: color-mix(in oklab, var(--sea) 13%, var(--raised));
-  }
-  .tea :global(.you) {
-    width: min(50%, 220px);
-    height: auto;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
-    object-position: 50% 10%;
-    border-radius: var(--corner);
-    rotate: 3deg;
+    border-bottom: 1px solid var(--border);
   }
-  @media (min-width: 720px) {
-    .tea { grid-template-columns: 150px 1fr 220px; gap: 48px; }
-    .tea :global(.you) { width: 100%; }
+  .work :global(.shot) { aspect-ratio: 21 / 9; object-position: 50% 35%; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .verse { margin: 0; font-size: 26px; line-height: 1.5; font-weight: 500; }
+  .verse-src { margin: 4px 0 0; font-size: 13px; }
+
+  .tea { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+  .tea-body { display: flex; flex-direction: column; }
+  .tea .card-footer { margin-top: 0; padding-top: 18px; }
+  .quote { margin: 6px 0 4px; }
+  .quote p { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.4; letter-spacing: -0.02em; }
+  .quote cite { display: block; margin-top: 6px; font-style: normal; font-size: 13px; }
+  .tea :global(.tea-photo) {
+    width: clamp(120px, 22vw, 200px);
+    height: 100%;
+    min-height: 200px;
+    object-fit: cover;
+    object-position: 50% 18%;
+    border-left: 1px solid var(--border);
   }
-  .cup { width: min(150px, 40%); overflow: visible; }
-  .cup path {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+
+  /* ── Latest ── */
+  .latest .section-head { flex-wrap: wrap; }
+  .lead-icon { flex: none; color: var(--muted-foreground); }
+  .list-foot { display: flex; justify-content: flex-end; padding: 8px; border-top: 1px solid var(--border); }
+  .gurmukhi.title { font-size: 17px; }
+  @media (max-width: 600px) {
+    .latest .list-row .end { display: none; }
   }
-  .cup .body { fill: var(--raised); }
-  .cup .steam {
-    stroke: var(--sea);
-    stroke-width: 3;
-    animation: steam 3.6s ease-in-out infinite;
-  }
-  .cup .s2 { animation-delay: 0.9s; }
-  .cup .s3 { animation-delay: 1.8s; }
-  @keyframes steam {
-    0% { opacity: 0; translate: 0 8px; }
-    40% { opacity: 0.9; }
-    100% { opacity: 0; translate: 0 -12px; }
-  }
-  blockquote { margin: 0; }
-  blockquote p {
+
+  /* ── Steps ── */
+  .steps {
+    position: relative;
+    display: grid;
+    gap: 14px;
     margin: 0;
-    font-family: var(--font-serif);
-    font-size: clamp(24px, 3.4vw, 40px);
-    font-style: italic;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
+    padding: 0 0 0 44px;
+    list-style: none;
   }
-  cite {
-    display: block;
-    margin-top: 12px;
-    font-style: normal;
-    font-size: 15px;
-    color: var(--ink-2);
+  .steps::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: 14px;
+    bottom: 14px;
+    border-left: 1px dashed var(--input);
   }
-  .offer {
-    margin: 20px 0 22px;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    color: var(--ink-2);
+  .step { position: relative; }
+  .marker {
+    position: absolute;
+    left: -44px;
+    top: 18px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--background);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .step:last-child .marker { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .step-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+  }
+  .step-text { display: grid; gap: 6px; flex: 1; min-width: 0; }
+  .step-meta { display: flex; align-items: center; gap: 10px; margin: 0; }
+  .step-meta .muted { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+  .step-card .card-description { max-width: 62ch; }
+  .step-card :global(.thumb) {
+    flex: none;
+    width: 140px;
+    height: 105px;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+  }
+  @media (max-width: 600px) {
+    .step-card { flex-direction: column; align-items: stretch; }
+    .step-card :global(.thumb) { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  }
+
+  /* ── Wall ── */
+  .wall {
+    columns: 2 160px;
+    column-gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 700px) { .wall { columns: 3; } }
+  @media (min-width: 1100px) { .wall { columns: 4; } }
+  .wall li { break-inside: avoid; margin-bottom: 12px; }
+  .wall figure { margin: 0; }
+  .wall :global(img),
+  .wall :global(video) { display: block; width: 100%; height: auto; }
+  .wall figcaption {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted-foreground);
   }
 </style>

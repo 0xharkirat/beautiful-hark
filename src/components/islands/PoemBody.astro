@@ -1,66 +1,124 @@
 ---
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsPoem } from '../../lib/data';
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import { richTextComponents } from '../../lib/richtext';
+import { type RichNode, textOf } from '../../lib/recs';
 
 interface Props { data?: CmsPoem | null; }
 
 const { data } = Astro.props;
-const isPa = (data?.language ?? '').toLowerCase() === 'punjabi';
-const date = data?.date
-  ? new Date(data.date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-    })
-  : '';
-const lines = (data?.lines ?? []).filter((l) => l !== null);
+const poem = data as (CmsPoem & { description?: RichNode | string | null }) | null | undefined;
+const isPa = (poem?.language ?? '').toLowerCase() === 'punjabi';
+const date = poem?.date ? new Date(poem.date).toLocaleDateString('en-AU', { year: 'numeric', month: 'long' }) : '';
+const lines = (poem?.lines ?? []).filter((l) => l !== null);
+const hasTranslation = lines.some((l) => l?.translation?.trim());
+
+// "ਭੂਆ (Bhua - my aunt, dad's elder sister)" -> the title, and its gloss.
+const raw = poem?.title ?? '';
+const m = raw.match(/^(.*?)\s*\((.+)\)\s*$/);
+const title = m ? m[1] : raw;
+const gloss = m ? m[2] : '';
+const desc = poem?.description ?? null;
+const hasDesc = typeof desc === 'string' ? desc.trim().length > 0 : textOf(desc).trim().length > 0;
 ---
 
-{data && (
-  <div class="column">
-    <header class="mb-10">
-      <h1
-        data-tina-field={tinaField(data, 'title')}
-        class:list={[isPa ? 'gurmukhi' : 'serif']}
-      >
-        {data.title}
-      </h1>
-      {date && <p class="meta mt-2">{date}</p>}
+{poem && (
+  <div class="column page reading poem-page">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="/">Home</a></li>
+        <li><a href="/poems">Poems</a></li>
+        <li><span aria-current="page">{gloss ? gloss.split(' - ')[0] : title}</span></li>
+      </ol>
+    </nav>
+
+    <header class="head" data-tina-field={tinaField(poem, 'title')}>
+      <div class="meta-row">
+        {poem.language && <span class="badge">{poem.language}</span>}
+        {date && <span class="muted" data-tina-field={tinaField(poem, 'date')}>{date}</span>}
+      </div>
+      <h1 class:list={[isPa ? 'gurmukhi pa' : 'serif en']} lang={isPa ? 'pa' : undefined}>{title}</h1>
+      {gloss && <p class="gloss">{gloss}</p>}
     </header>
 
-    <div data-tina-field={tinaField(data, 'lines')} class="poem">
+    {isPa && hasTranslation && (
+      <div class="view tabs-list" role="group" aria-label="How to show the poem" data-poem-view>
+        <button type="button" class="tab" aria-pressed="true" data-view="both">Both</button>
+        <button type="button" class="tab" aria-pressed="false" data-view="original">ਪੰਜਾਬੀ</button>
+        <button type="button" class="tab" aria-pressed="false" data-view="english">English</button>
+      </div>
+    )}
+
+    <div data-tina-field={tinaField(poem, 'lines')} class="card poem" data-view="both" data-poem>
       {lines.map((line) => {
         const text = line?.text ?? '';
         const translation = line?.translation?.trim() ?? '';
         return (
           <p class:list={['line', { blank: !text.trim() }]}>
-            <span class:list={[isPa ? 'gurmukhi' : 'serif']}>{text || ' '}</span>
-            {translation && <span class="serif translation">{translation}</span>}
+            <span class:list={['orig', isPa ? 'gurmukhi' : 'serif']} lang={isPa ? 'pa' : undefined}>{text || ' '}</span>
+            {translation && <span class="translation">{translation}</span>}
           </p>
         );
       })}
     </div>
+
+    {hasDesc && desc && (
+      <aside class="card about-poem" data-tina-field={tinaField(poem, 'description')}>
+        <div class="card-header"><h2 class="card-title">About this poem</h2></div>
+        <div class="card-content">
+          {typeof desc === 'string' ? <p>{desc}</p> : <TinaMarkdown content={desc as never} components={richTextComponents} />}
+        </div>
+      </aside>
+    )}
   </div>
 )}
 
+<script>
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-poem-view] [data-view]');
+    if (!btn) return;
+    const group = btn.closest('[data-poem-view]');
+    group?.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const poem = document.querySelector<HTMLElement>('[data-poem]');
+    if (poem) poem.dataset.view = btn.dataset.view ?? 'both';
+  });
+</script>
+
 <style>
+  .head { display: grid; gap: 12px; margin-top: 24px; }
+  .meta-row { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  h1 { font-weight: 600; line-height: 1.25; }
+  h1.pa { font-size: clamp(36px, 6vw, 52px); letter-spacing: 0; line-height: 1.4; }
+  h1.en { font-size: clamp(34px, 5vw, 48px); font-weight: 400; letter-spacing: -0.02em; }
+  .gloss { margin: 0; font-size: 18px; color: var(--muted-foreground); }
+
+  .view { margin-top: 28px; }
+  .view .tab[aria-pressed='true'] {
+    background: var(--background);
+    color: var(--foreground);
+    border-color: var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  :global(.dark) .view .tab[aria-pressed='true'] { background: var(--card); }
+
   .poem {
     display: flex;
     flex-direction: column;
-    gap: 1.1em;
+    gap: 14px;
+    margin-top: 16px;
+    padding: clamp(24px, 5vw, 40px);
   }
-  .line {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    font-size: 18px;
-    line-height: 1.55;
-    white-space: pre-wrap;
-  }
-  .line.blank { min-height: 0.5em; }
-  .translation {
-    font-size: 15px;
-    font-style: italic;
-    color: var(--ink-3);
-    line-height: 1.45;
-  }
+  .line { display: grid; gap: 2px; margin: 0; white-space: pre-wrap; }
+  .line.blank { min-height: 10px; }
+  .orig.gurmukhi { font-size: 21px; line-height: 1.75; font-weight: 450; }
+  .orig.serif { font-size: 20px; line-height: 1.6; }
+  .translation { font-size: 15px; line-height: 1.5; color: var(--muted-foreground); }
+  .poem[data-view='original'] .translation { display: none; }
+  .poem[data-view='english'] .orig { display: none; }
+  .poem[data-view='english'] .translation { font-size: 18px; color: var(--foreground); }
+
+  .about-poem { margin-top: 24px; }
+  .about-poem :global(p) { margin: 0; font-size: 15px; line-height: 1.7; color: var(--muted-foreground); }
+  .about-poem :global(p + p) { margin-top: 12px; }
 </style>

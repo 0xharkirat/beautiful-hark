@@ -38,15 +38,24 @@ const teas = (data?.teas ?? []).flatMap((t) =>
 );
 ---
 
-<section class="column pt-10">
-  {data?.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+<section class="column page">
+  <nav aria-label="Breadcrumb">
+    <ol class="crumbs">
+      <li><a href="/">Home</a></li>
+      <li><span aria-current="page">{data?.title ?? 'Tea'}</span></li>
+    </ol>
+  </nav>
+
+  <header class="page-head head">
+    <span class="badge open"><span class="dot" aria-hidden="true"></span>Open to strangers</span>
+    {data?.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title} with me</h1>}
+    <p class="lead">Tea or coffee, on me. Pick a slot below and it lands in both our calendars.</p>
+  </header>
 
   {data?.quote && (
-    <figure class="pull">
-      <blockquote class="serif" data-tina-field={tinaField(data, 'quote')}>
-        {data.quote}
-      </blockquote>
-      <figcaption class="meta mt-3">
+    <figure class="card pull">
+      <blockquote data-tina-field={tinaField(data, 'quote')}>"{data.quote}"</blockquote>
+      <figcaption class="muted">
         <span data-tina-field={tinaField(data, 'quoteSource')}>{data.quoteSource}</span>{
           data.quoteWork && (
             <>
@@ -66,29 +75,30 @@ const teas = (data?.teas ?? []).flatMap((t) =>
   )}
 
   {data?.intro && (
-    <div class="prose mt-8" data-tina-field={tinaField(data, 'intro')}>
+    <div class="prose intro" data-tina-field={tinaField(data, 'intro')}>
       <TinaMarkdown content={data.intro} components={richTextComponents} />
     </div>
   )}
 
-  <!-- Real links, not buttons. tea.astro's script intercepts the click and
-       swaps in the embed, but with the script blocked or still parsing these
-       still go somewhere useful: the same event on cal.com. -->
+  <h2 class="choose">Pick a tea</h2>
+  <!-- Real links. tea.astro's script swaps in the calendar; without it they
+       still open the same event on cal.com. -->
   <ul class="teas" data-tina-field={tinaField(data, 'teas')}>
     {
       teas.map((tea) => (
         <li>
           <a
-            class="tea"
+            class="card tea"
             href={`https://cal.com/${calUser}/${tea.slug}`}
             data-tea-open={tea.slug}
             data-tea-name={tea.name}
           >
             <span class="tea-head">
-              <span class="tea-name serif">{tea.name}</span>
-              {tea.length && <span class="meta tea-len">{tea.length}</span>}
+              <span class="tea-name">{tea.name}</span>
+              {tea.length && <span class="badge secondary">{tea.length}</span>}
             </span>
             {tea.where && <span class="tea-where">{tea.where}</span>}
+            <span class="tea-go">Pick a time <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </a>
         </li>
       ))
@@ -97,111 +107,23 @@ const teas = (data?.teas ?? []).flatMap((t) =>
 </section>
 
 <style>
-  /*
-    Spacing lives here rather than on an mt-* utility, for the reason the .tap
-    rule in global.css already warns about, one step worse.
-
-    A scoped style is compiled to `.pull[data-astro-cid-…]`, which outranks a
-    bare `.mt-7`. So a reset like `margin: 0` here does not merely compete with
-    the utility on the same element, it silently deletes it. Resetting the
-    figure's UA margin and setting the gap in one declaration means there is
-    only ever one rule deciding.
-  */
-  .pull {
-    margin: 28px 0 0;
-  }
-
-  .pull blockquote {
-    margin: 0;
-    font-size: 21px;
-    line-height: 1.45;
-    color: var(--ink);
-    text-wrap: pretty;
-  }
-
-  /* ── The three teas ──────────────────────────────────────────────── */
-
-  /*
-    Hairline rules, not boxes. Nothing else on this site sits in a card, and a
-    bordered panel here would read as a widget dropped in from another site.
-  */
-  .teas {
-    list-style: none;
-    /* Same reset-eats-the-utility trap as .pull above. */
-    margin: 36px 0 0;
-    padding: 0;
-    border-top: 1px solid var(--rule);
-  }
-
-  .teas li {
-    border-bottom: 1px solid var(--rule);
-  }
-
-  /*
-    The whole row is the link, and now it says so.
-
-    The anchor already filled the row and already had a pointer cursor, but the
-    only thing that moved on hover was the title's underline, so the row read as
-    "the title is a link with some grey text under it" rather than one target.
-    Tinting the whole box is what makes the real hit area visible.
-
-    The inline padding is cancelled by an equal negative margin, so the tint has
-    room to breathe around the text while the hairline rules above and below
-    stay exactly on the reading measure. Nothing moves; only the highlight is
-    wider than the words.
-  */
+  .head { margin-top: 20px; justify-items: start; }
+  .pull { margin: 28px 0 0; padding: 20px 22px; gap: 10px; }
+  .pull blockquote { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.45; letter-spacing: -0.015em; }
+  .pull figcaption { font-size: 14px; }
+  .intro { margin-top: 28px; }
+  .choose { margin-top: 40px; font-size: 18px; font-weight: 600; }
+  .teas { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
   .tea {
-    display: grid;
-    gap: 5px;
-    padding-block: 18px;
-    padding-inline: 12px;
-    margin-inline: -12px;
-    border-radius: 4px;
+    gap: 6px;
+    padding: 16px 18px;
     text-decoration: none;
-    transition: background-color 0.15s ease;
   }
-
-  /* aria-current is the open one, so it keeps the tint rather than only
-     showing it under the cursor. */
-  .tea:hover,
-  .tea:focus-visible,
-  .tea[aria-current] {
-    background: color-mix(in oklab, var(--ink) 4%, transparent);
-  }
-
-  .tea-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  /* Same underline-on-hover as the homepage entry list, so a tea and a post
-     announce themselves as the same kind of thing. The aria-current arm is the
-     open one, set by tea.astro when its calendar is showing. */
-  .tea-name {
-    font-size: 18px;
-    line-height: 1.35;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
-  }
-  .tea:hover .tea-name,
-  .tea:focus-visible .tea-name,
-  .tea[aria-current] .tea-name {
-    text-decoration-color: var(--accent);
-  }
-
-  .tea-len {
-    flex: none;
-  }
-
-  .tea-where {
-    font-size: 15px;
-    line-height: 1.55;
-    color: var(--ink-2);
-    text-wrap: pretty;
-  }
+  .tea[aria-current] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .tea-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .tea-name { font-weight: 600; }
+  .tea-where { font-size: 14px; line-height: 1.55; color: var(--muted-foreground); }
+  .tea-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 500; }
+  .tea:hover .tea-go svg { translate: 2px 0; }
+  .tea-go svg { transition: translate 200ms var(--ease-out); }
 </style>

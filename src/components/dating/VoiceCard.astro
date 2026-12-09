@@ -50,14 +50,14 @@ const BARS = Array.from({ length: 38 }, (_, i) =>
     border: 0;
     border-radius: var(--r-pill);
     background: var(--voice);
-    color: #fff;
+    color: var(--paper);
     cursor: pointer;
     transition:
       transform 150ms var(--ease-out),
       background-color 180ms var(--ease-out);
   }
 
-  .play:hover { background: color-mix(in oklch, var(--voice) 88%, black); }
+  .play:hover { background: color-mix(in oklch, var(--voice) 85%, var(--paper)); }
   .play:active { transform: scale(0.9); }
 
   .play svg { width: 22px; height: 22px; }

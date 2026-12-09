@@ -1,52 +1,104 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Photo from '../../components/Photo.astro';
+import Icon from '../../components/ui/Icon.astro';
 import { listPoems } from '../../lib/data';
 
 const poems = await listPoems();
-const shortDate = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long' }) : '';
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'long' }) : '');
+const split = (raw: string) => {
+  const m = raw.match(/^(.*?)\s*\((.+)\)\s*$/);
+  return m ? { title: m[1], gloss: m[2] } : { title: raw, gloss: '' };
+};
+const langs = [...new Set(poems.map((p) => p.language).filter((l): l is string => !!l))];
+const preview = (p: (typeof poems)[number]) =>
+  (p.lines ?? [])
+    .map((l) => l?.text?.trim() ?? '')
+    .filter(Boolean)
+    .slice(0, 2);
 ---
 
-<Base
-  title="Poems"
-  description="Small poems, mostly written in the morning. Some in English, some in Gurmukhi."
->
-  <div class="wide">
-    <header class="masthead">
-      <h1 class="display">Poems</h1>
-      <Photo name="hark-listen" sizes="260px" eager />
+<Base title="Poems | Tales of Hark" description="Poems by Hark Singh, in Punjabi and English, with translations.">
+  <div class="container page">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="/">Home</a></li>
+        <li><span aria-current="page">Poems</span></li>
+      </ol>
+    </nav>
+    <header class="page-head head">
+      <h1>Poems</h1>
+      <p class="lead">Poems in Punjabi and English. The Punjabi ones have an English line under each line, so everyone can read along.</p>
     </header>
 
-    <ul class="rows poems">
-      {poems.map((p) => {
-        const pa = (p.language ?? '').toLowerCase() === 'punjabi';
-        return (
-          <li>
-            <a href={`/poems/${p._sys.filename}`} class="row">
-              <span class:list={['title', pa ? 'gurmukhi' : 'serif']}>
-                {p.title}
-              </span>
-              <span class="meta">{shortDate(p.date)}</span>
-            </a>
-          </li>
-        );
-      })}
-    </ul>
+    <div data-tabs class="wrap">
+      <div class="tabs-list" role="tablist" aria-label="Language">
+        <button type="button" class="tab" role="tab" id="pt-all" data-panel="pp-all" aria-selected="true" tabindex="0">
+          All <span class="count">{poems.length}</span>
+        </button>
+        {langs.map((l) => (
+          <button type="button" class="tab" role="tab" id={`pt-${l.toLowerCase()}`} data-panel={`pp-${l.toLowerCase()}`} aria-selected="false" tabindex="-1">
+            {l} <span class="count">{poems.filter((p) => p.language === l).length}</span>
+          </button>
+        ))}
+      </div>
+
+      {[{ id: 'all', list: poems }, ...langs.map((l) => ({ id: l.toLowerCase(), list: poems.filter((p) => p.language === l) }))].map((group, gi) => (
+        <div class="grid" id={`pp-${group.id}`} role="tabpanel" aria-labelledby={`pt-${group.id}`} hidden={gi !== 0}>
+          {group.list.map((p) => {
+            const pa = (p.language ?? '').toLowerCase() === 'punjabi';
+            const t = split(p.title ?? '');
+            return (
+              <a class="card poem" href={`/poems/${p._sys.filename}`}>
+                <div class="card-header">
+                  <div class="top">
+                    <span class="badge">{p.language}</span>
+                    <span class="muted date">{fmt(p.date)}</span>
+                  </div>
+                  <h2 class:list={['title', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>{t.title}</h2>
+                  {t.gloss && <p class="card-description">{t.gloss}</p>}
+                </div>
+                <div class="card-content">
+                  <blockquote class:list={['lines', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>
+                    {preview(p).map((l) => <span>{l}</span>)}
+                  </blockquote>
+                </div>
+                <div class="card-footer">
+                  <span class="read">Read <Icon name="arrowRight" size={14} /></span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      ))}
+    </div>
   </div>
 </Base>
 
 <style>
-  .poems { margin-top: clamp(32px, 5vw, 64px); }
-  /* Two columns from 900px. The top rule moves to each row, or the second
-     column would start without one. */
-  @media (min-width: 900px) {
-    .poems {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 56px;
-      border-top: 0;
-    }
-    .poems :global(.row) { border-top: 1px solid var(--rule); border-bottom: 0; }
+  .head { margin-top: 20px; }
+  .wrap { margin-top: 32px; }
+  .grid {
+    display: grid;
+    gap: 16px;
+    margin-top: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
   }
+  .grid[hidden] { display: none; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .date { font-size: 13px; }
+  .title { margin-top: 10px; font-size: 24px; font-weight: 600; line-height: 1.35; }
+  .title.serif { font-weight: 400; letter-spacing: -0.02em; }
+  .lines {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding-left: 14px;
+    border-left: 2px solid var(--border);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  .read { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
+  .poem:hover .read :global(svg) { translate: 2px 0; }
+  .read :global(svg) { transition: translate 200ms var(--ease-out); }
 </style>

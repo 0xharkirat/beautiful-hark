@@ -11,7 +11,7 @@ Site: harksingh.com, "Tales of Hark". Astro 6 + TinaCMS, static, no React (see A
 - The "Error 404 - Developer Not Found" sign, 8 minutes before the tram, emailed every 3 months for a year, intern April 2025, full time 5 months later.
 - Plays tabla since Year 5; plays at Newcastle Gurdwara Sat and Sun. Tabla reels on Instagram (src/lib/reels.ts).
 - Uncle Iroh fan, tea all day, "tea with strangers" page at /tea.
-- Writes posts (engineering, AI, Azure, life) and poems (Punjabi, Hindi, English).
+- Writes posts (engineering, AI, Azure, life) and poems (Punjabi and English; no Hindi poems yet, so never claim Hindi).
 - Single, "open to applications" (/dating exists, linked lightly).
 
 Sources of truth: src/content/pages/about.mdx (rewritten, first person), src/lib/home.ts, src/content/**.

@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PoemTitle from '../../components/PoemTitle.astro';
 import { listPoems } from '../../lib/data';
 
 const poems = await listPoems();
@@ -34,7 +35,7 @@ const tally = langs.map((l) => `${poems.filter((p) => p.language === l).length} 
                 <span>{p.language}</span>
                 <span>{when(p.date)}</span>
               </span>
-              <span class:list={['t', { gurmukhi: pa }]} lang={pa ? 'pa' : undefined}>{p.title}</span>
+              <span class:list={['t', { pa }]}><PoemTitle title={p.title} pa={pa} /></span>
               <span class="arr" aria-hidden="true">→</span>
             </a>
           </li>
@@ -77,7 +78,8 @@ const tally = langs.map((l) => `${poems.filter((p) => p.language === l).length} 
     letter-spacing: -0.03em;
     text-wrap: balance;
   }
-  .t.gurmukhi { line-height: 1.5; }
+  .t.pa { line-height: 1.4; }
+  .t.pa :global(.gloss) { color: var(--ink-2); }
   .arr { color: var(--ink-3); }
   .poem:hover .arr { translate: 3px 0; color: var(--accent); }
 </style>

@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import PoemTitle from '../components/PoemTitle.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
 import { getPage, getTea, listPoems, listPosts } from '../lib/data';
@@ -248,7 +249,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
             return (
               <li data-reveal style={`--i:${i}`}>
                 <a href={`/poems/${p._sys.filename}`} class="row">
-                  <span class:list={['title', { gurmukhi: pa }]} lang={pa ? 'pa' : undefined}>{p.title}</span>
+                  <span class:list={['title', { pa }]}><PoemTitle title={p.title} pa={pa} /></span>
                   <span class="meta">{year(p.date)}</span>
                 </a>
               </li>
@@ -706,7 +707,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
   @media (min-width: 900px) {
     .shelf { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; }
   }
-  .shelf .gurmukhi { font-size: 1.08em; }
+  .shelf :global(.gurmukhi) { font-size: 1.08em; }
+  .shelf .title.pa :global(.gloss) { color: var(--ink-2); }
 
   /* ── Contact sheet ── */
 

@@ -820,7 +820,11 @@ body > div:has(> header.bar) {
   min-height: 44px;
   overflow-x: auto;
   scrollbar-width: none;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+}
+/* A long fade so the last shelf reads as more to scroll, not a cut. */
+.jump[data-more] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
 }
 .jump::-webkit-scrollbar { display: none; }
 .jump a {

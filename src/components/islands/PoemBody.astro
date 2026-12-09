@@ -3,6 +3,7 @@ import { tinaField } from '@tinacms/astro/tina-field';
 import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { richTextComponents } from '../../lib/richtext';
 import type { CmsPoem } from '../../lib/data';
+import PoemTitle from '../PoemTitle.astro';
 
 interface Props { data?: CmsPoem | null; }
 
@@ -31,10 +32,9 @@ const numbered = lines.map((line) => {
       <a class="back meta" href="/poems"><span aria-hidden="true">←</span> Poems</a>
       <h1
         data-tina-field={tinaField(data, 'title')}
-        class:list={[{ gurmukhi: isPa }]}
-        lang={isPa ? 'pa' : undefined}
+        class:list={[{ pa: isPa }]}
       >
-        {data.title}
+        <PoemTitle title={data.title} pa={isPa} />
       </h1>
       <p class="meta">
         {data.language}{date && <> / {date}</>} / {n} lines
@@ -101,7 +101,17 @@ const numbered = lines.map((line) => {
   }
   /* Gurmukhi sets larger and darker than Geist at the same size, so the
      title steps down a size and a weight to sit level with the Latin. */
-  .poem-head h1.gurmukhi { font-size: clamp(30px, 4.2vw, 50px); letter-spacing: 0; line-height: 1.4; font-weight: 500; }
+  .poem-head h1.pa { font-size: clamp(30px, 4.2vw, 50px); letter-spacing: 0; line-height: 1.4; font-weight: 500; }
+  /* The English gloss drops to a second line in Geist, quieter than the Gurmukhi. */
+  .poem-head h1.pa :global(.gloss) {
+    display: block;
+    margin-top: 4px;
+    font-size: clamp(18px, 2vw, 24px);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--ink-2);
+  }
   .poem-head p { margin: 0; }
 
   .poem { display: grid; max-width: 1000px; }

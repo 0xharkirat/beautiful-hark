@@ -102,6 +102,14 @@ if (!data) return new Response('Not Found', { status: 404 });
       jump?.append(a);
     });
 
+    // The fade sits on the right edge only while there is more row to scroll.
+    const edge = () => {
+      if (jump) jump.toggleAttribute('data-more', jump.scrollWidth - jump.scrollLeft - jump.clientWidth > 4);
+    };
+    jump?.addEventListener('scroll', edge, { passive: true });
+    window.addEventListener('resize', edge);
+    edge();
+
     const hide = bar.querySelector<HTMLInputElement>('[data-rec-hide]');
     const KEY = 'hark:recs:hide';
     try { if (hide) hide.checked = localStorage.getItem(KEY) === '1'; } catch {}

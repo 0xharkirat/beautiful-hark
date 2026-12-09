@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/noto-sans-gurmukhi';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -7,12 +9,9 @@
   Geist, the font pack from Vercel (SIL Open Font License). The `geist`
   package is made for Next.js, so the site loads its font files directly.
 
-  Geist Serif has 1 weight and no italic. Its weight range is declared as
-  100 to 900 so that a browser does not draw a false bold. An italic is the
-  upright letters slanted by the browser.
-
-  The shape of the dots in Geist Serif is the ELSH axis of its variable
-  font: 0 round, 25 square, 50 triangle, 100 heart. Set --serif-shape.
+  The serif is Newsreader, a variable face with an optical size axis and a
+  real italic. It is the voice of the stories: chapter titles, posts, poems.
+  Geist is the voice of the site itself: nav, labels, buttons, keys.
 */
 @font-face {
   font-family: 'Geist';
@@ -41,17 +40,6 @@
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
-}
-@font-face {
-  font-family: 'Geist Serif';
-  src: url('../../node_modules/geist/dist/fonts/geist-serif/GeistSerifVF.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-:root {
-  --serif-shape: 25;
 }
 
 /*
@@ -88,8 +76,8 @@
   --space-8: 64px;
   --space-9: 96px;
 
-  /* Corners: square. Round is only for a drawing of a round thing. */
-  --corner: 0;
+  /* Corners: soft, the way a sheet of paper is never quite square. */
+  --corner: 10px;
   --corner-round: 50%;
 
   /* Lines are the only depth cue. The site has no shadows. */
@@ -106,10 +94,10 @@
 
 @theme inline {
   /* Serif is what Hark wrote. Sans is what the site says. */
-  --font-serif: 'Geist Serif', 'Iowan Old Style', Charter, Georgia, serif;
+  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Charter, serif;
   --font-sans: 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-gurmukhi: 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', sans-serif;
+  --font-gurmukhi: 'Newsreader Variable', 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', serif;
 
   --color-paper: var(--paper);
   --color-ink: var(--ink);
@@ -120,92 +108,70 @@
 }
 
 /*
-  Six greys, one accent. Every link, focus ring and rule reads --accent, so this
-  is the only place the site's colour is decided.
+  Paper and ink, taken from the footer painting.
 
-  The accent is the phoenix's ember, the one colour the site already owned: the
-  sprite's fire is rgb(214,106,42) and nothing else on the page is not grey.
-  Borrowing it means the hover state and the bird agree instead of introducing a
-  second colour that has to be justified on its own.
-
-  It is a different shade per theme because no single one clears AA on both. The
-  ember at #d66a2a is 5.27:1 on the dark paper but only 3.35:1 on the light,
-  which fails normal text; darkening it far enough for light (4.69:1) drops it to
-  3.77:1 on dark. Same hue, tuned to its background, exactly as the greys are.
+  Day is cold-pressed paper with indigo ink. Night is the harbour after dark
+  with moonlit paper for text. The accent is kesri, the saffron of the temple
+  and of a turban, darkened in the day until it reads as text. Gold and sea are
+  the two washes of the painting: fills, strokes and blooms only, never text.
 */
 :root {
-  /* Pins the browser's own chrome - scrollbars, the overscroll strip, any form
-     control - to the theme this site is in, not the one the OS is in. Left
-     undeclared it defaults to `normal`, so a reader on a dark OS gets a dark
-     scrollbar against light paper. It moves with .dark below, not with the OS. */
   color-scheme: light;
 
-  --paper: #faf9f7;
-  --raised: #ffffff;
-  --ink: #161614;      /* 17.2:1 on paper */
-  --ink-2: #5c5b57;    /*  6.5:1 */
-  --ink-3: #6f6e6a;    /*  4.9:1 - the quietest grey that still clears AA */
-  --rule: #e6e5e1;
-  --accent: #b4551e;   /*  4.7:1 - ember, darkened for the light paper */
-  --focus: #161614;    /* see the --focus note below */
+  --paper: #f4f2ec;
+  --raised: #fbfaf6;
+  --ink: #1c2231;      /* 14.2:1 on paper */
+  --ink-2: #474e5e;    /*  7.4:1 */
+  --ink-3: #5b6170;    /*  5.5:1 */
+  --rule: #d9d5ca;
+  --accent: #9c4612;   /*  5.7:1, kesri */
+  --focus: #1c2231;
 
-  /*
-    Two colours taken from the footer painting. Gold is the temple, sea is the
-    harbour. Gold fails AA as text on paper, so it is for fills and strokes only.
-  */
   --gold: #d99a1c;
-  --sea: #0f6e84;      /*  5.6:1 on paper */
-  --night: #0c2330;    /* the harbour after dark, for full-bleed bands */
+  --sea: #0f6a80;      /*  5.5:1 */
+  --rose: #c4553f;
+  --leaf: #5f7d3a;
+  --night: #0c2330;
   --on-night: #f3ead8;
 
-  /*
-    One frame for every page. The header, the content and the footer all start
-    at the same left edge and end at the same right edge.
+  /* How a wash sits on the page: multiplied on paper, screened on night. */
+  --wash-blend: multiply;
+  --wash-strength: 0.55;
+  --grain-opacity: 0.5;
 
-    --frame is the frame with its gutters. --measure is how wide a line of
-    reading text may be. A reading page starts its text at the frame's left
-    edge, under the wordmark, and --rest is the space that is left on the right.
-  */
   --wide: 1320px;
   --measure: 640px;
-  --gutter: clamp(24px, 4.5vw, 72px);
+  --gutter: clamp(20px, 4.5vw, 72px);
   --frame: min(100vw, calc(var(--wide) + var(--gutter) * 2));
   --rest: max(var(--gutter), calc(var(--frame) - var(--measure) - var(--gutter)));
 
-  /*
-    Two curves, and the reason they are not the CSS defaults.
-
-    The built-in easings are weak: `ease-out` reaches half its distance around
-    40% of the way through, where this curve is past 70%. That early movement is
-    what makes a press or a transition feel like it answered instantly, and the
-    moment the user is watching most closely is the first frame.
-
-    --ease-out for anything entering, exiting, or responding to a press.
-    --ease-in-out for something moving across the screen, where the eye wants
-    acceleration at both ends.
-
-    Colour and hover transitions deliberately stay on plain `ease` and are not
-    ported to these. A colour has no direction to accelerate in, and a punchy
-    curve on a hover tint reads as a twitch.
-  */
+  /* --ease-out for anything that answers a hand. --ease-in-out for travel. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Paint settling: slow at the end, like water finding its edge. */
+  --ease-bleed: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark {
   color-scheme: dark;
 
-  --paper: #131312;
-  --raised: #1a1a18;
-  --ink: #eceae5;      /* 15.5:1 on paper */
-  --ink-2: #9d9b95;    /*  6.7:1 */
-  --ink-3: #8b8a84;    /*  5.4:1 */
-  --rule: #333330;
-  --accent: #d66a2a;   /*  5.3:1 - the ember as the sprite draws it */
+  --paper: #0d1820;
+  --raised: #132330;
+  --ink: #efe8da;      /* 14.7:1 on paper */
+  --ink-2: #c0baad;    /*  9.3:1 */
+  --ink-3: #a29d92;    /*  6.6:1 */
+  --rule: #263845;
+  --accent: #f0a24e;   /*  8.5:1 */
   --gold: #e9b344;
-  --sea: #62bfd3;
-  --night: #0a1c27;
-  --focus: #eceae5;
+  --sea: #6cc3d6;
+  --rose: #e48a72;
+  --leaf: #a5c27a;
+  --night: #081219;
+  --focus: #efe8da;
+
+  --wash-blend: screen;
+  --wash-strength: 0.32;
+  --grain-opacity: 0.35;
 }
 
 ::selection {
@@ -215,8 +181,6 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    /* Only Geist Serif has this axis. The other fonts ignore it. */
-    font-variation-settings: 'ELSH' var(--serif-shape);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
@@ -237,14 +201,15 @@
      a title should introduce the writing, not replace it. */
   h1, h2, h3, h4 {
     font-family: var(--font-serif);
-    font-weight: 600;
+    font-weight: 500;
+    font-optical-sizing: auto;
     letter-spacing: -0.015em;
     line-height: 1.2;
     margin: 0;
     text-wrap: balance;
   }
-  h1 { font-size: 32px; }
-  h2 { font-size: 22px; }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; letter-spacing: -0.025em; }
+  h2 { font-size: 24px; }
   h3 { font-size: 18px; }
   h4 { font-size: 16px; }
 
@@ -478,14 +443,23 @@
 
 .prose {
   font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 1.7;
+  font-size: clamp(18px, 1.35vw, 20px);
+  line-height: 1.72;
   color: var(--ink);
+  font-optical-sizing: auto;
+  hanging-punctuation: first;
+  text-wrap: pretty;
 }
-.prose > * + * { margin-top: 1.25em; }
+.prose > * + * { margin-top: 1.2em; }
 
-.prose h2 { font-size: 22px; margin-top: 2em; }
-.prose h3 { font-size: 18px; margin-top: 1.75em; }
+.prose h2 {
+  font-size: 1.6em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin-top: 2.2em;
+}
+.prose h3 { font-size: 1.15em; margin-top: 1.8em; }
 
 /* Body links read as ink with a grey underline, and turn accent on hover. See
    the .link rule above for why the text colour moves and the thickness does
@@ -509,7 +483,7 @@
 .prose li + li { margin-top: 0.4em; }
 
 .prose blockquote {
-  border-left: 2px solid var(--rule);
+  border-left: 3px solid color-mix(in oklab, var(--gold) 70%, transparent);
   padding-left: 1em;
   color: var(--ink-2);
   font-style: italic;
@@ -519,7 +493,7 @@
 .prose video {
   max-width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .prose hr {
@@ -765,7 +739,8 @@
 /* The page title on a list page and on about. */
 .display {
   font-size: clamp(56px, 11vw, 140px);
-  font-weight: 500;
+  font-weight: 400;
+  font-style: italic;
   line-height: 0.9;
   letter-spacing: -0.04em;
 }
@@ -800,9 +775,10 @@
   aspect-ratio: 1;
   object-fit: cover;
   object-position: 50% 15%;
-  border-radius: 16px;
+  border-radius: var(--corner);
   rotate: 3deg;
-  box-shadow: 8px 8px 0 var(--gold);
+  mask-image: var(--deckle);
+  mask-size: 100% 100%;
 }
 
 /* ── Parts of the design system ─────────────────────────────────────── */
@@ -831,15 +807,16 @@
 /* A small word about a thing: a topic, a year, a kind. It is mono text with
    no box, so it does not look like a control. */
 .tag {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--type-1);
   color: var(--ink-2);
 }
 
 /* The small mono voice: a date, a count, a label above a title. */
 .kicker {
-  font-family: var(--font-mono);
-  font-size: var(--type-1);
+  font-family: var(--font-sans);
+  font-size: var(--type-2);
+  font-variant-numeric: tabular-nums;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -997,3 +974,240 @@
   color: var(--accent);
 }
 .field:has(.error) input { border-color: var(--accent); }
+
+/* ── Tales: paper, paint and keys ───────────────────────────────────── */
+
+/*
+  The paper. Two layers of SVG noise drawn once as an image: a fine tooth, and
+  a slow mottle like cold-pressed paper that has taken water. It is fixed and
+  above everything, pointer-events none, so it lies over the photos too and
+  pulls the whole page onto one sheet.
+*/
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.12 0 0 0 0 0.2 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.45 0 0 0 0 0.3 0 0 0 0.22 -0.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  /* A deckled edge for photos: a rectangle whose sides wander. */
+  --deckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='none'%3E%3Cfilter id='d' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='3' seed='9'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='12' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3Crect x='7' y='7' width='386' height='386' filter='url(%23d)'/%3E%3C/svg%3E");
+}
+.dark {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.88 0 0 0 0 0.8 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25 0 0 0 0 0.45 0 0 0 0 0.55 0 0 0 0.2 -0.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  background-image: var(--grain), var(--mottle);
+  opacity: var(--grain-opacity);
+}
+@media print {
+  body::after { display: none; }
+}
+
+/*
+  A wash: a bloom of paint behind something. Wash.astro draws the shapes and
+  the #wc filter in Base.astro gives them wet edges. With scroll-driven
+  animation the paint blooms as it comes into view and settles. Without it,
+  the paint is simply there.
+*/
+.wash {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--wash-strength);
+  overflow: visible;
+}
+.wash * { fill: var(--tone, var(--gold)); }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .bloom {
+      animation: hark-bloom linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    /* Photos arrive like paint drying: pale and soft, then true. */
+    .dry {
+      animation: hark-dry linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 35%;
+    }
+    .rise {
+      animation: hark-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+}
+@keyframes hark-bloom {
+  from { scale: 0.55; opacity: 0; }
+  to { scale: 1; opacity: var(--wash-strength); }
+}
+@keyframes hark-dry {
+  from { opacity: 0.25; filter: saturate(0.1) brightness(1.15); translate: 0 24px; }
+  to { opacity: 1; filter: none; translate: 0 0; }
+}
+@keyframes hark-rise {
+  from { opacity: 0; translate: 0 28px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* A photo with a deckled edge, like a print torn from a pad. */
+.deckle {
+  mask-image: var(--deckle);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  border-radius: 0;
+}
+
+/* A key on a keyboard. Sans, tabular, raised a little like a real cap. */
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.4em;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* Keys only mean something where there is a keyboard. */
+@media (hover: none) {
+  .keys-only { display: none !important; }
+}
+
+/* The keys sheet: a native dialog, opened with ? */
+.keysheet {
+  width: min(92vw, 440px);
+  margin: auto;
+  padding: 28px 28px 22px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.45);
+}
+.keysheet::backdrop {
+  background: color-mix(in oklab, var(--paper) 55%, transparent);
+  backdrop-filter: blur(3px);
+}
+.keysheet[open] { animation: hark-sheet 220ms var(--ease-out); }
+@keyframes hark-sheet {
+  from { opacity: 0; translate: 0 8px; scale: 0.98; }
+}
+.keysheet h2 { font-size: 26px; font-style: italic; }
+.keysheet dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 18px;
+  align-items: center;
+  margin: 18px 0 0;
+  font-size: 15px;
+}
+.keysheet dt { display: flex; gap: 4px; }
+.keysheet dd { margin: 0; color: var(--ink-2); }
+.keysheet form { margin-top: 22px; }
+.keysheet .close {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 14px var(--font-sans);
+  cursor: pointer;
+}
+.keysheet .close:hover { border-color: var(--ink); }
+
+/* The item a J or K landed on. A brushed mark on its left, nothing else. */
+[data-k] { scroll-margin-block: 96px; }
+[data-k].k-here { position: relative; }
+
+/* A list page title stands in a wash. */
+.masthead {
+  position: relative;
+  isolation: isolate;
+  padding-top: clamp(16px, 3vw, 40px);
+}
+.mast-wash {
+  left: -4%;
+  top: -10%;
+  width: min(640px, 80%);
+  height: 120%;
+}
+/* A lede under a list page title: one or two lines, in the story voice. */
+.lede {
+  max-width: 34em;
+  margin: 18px 0 0;
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 1.7vw, 22px);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/*
+  The recommendations: a long shelf to browse. The page leaves the reading
+  measure so the lists can run in columns, each shelf opens with a large
+  italic name on a rule, and a ticked item recedes.
+*/
+.column:has([data-checklist]) { padding-right: var(--gutter); }
+.column:has([data-checklist]) > h1 {
+  font-size: clamp(40px, 10.5vw, 128px);
+  overflow-wrap: anywhere;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.prose:has([data-checklist]) > p { max-width: var(--measure); }
+.prose:has([data-checklist]) > h2 {
+  margin-top: 2.4em;
+  padding-top: 0.5em;
+  border-top: 2px solid var(--ink);
+  font-size: clamp(32px, 4vw, 48px);
+}
+.prose:has([data-checklist]) > h3 {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.3em;
+  color: var(--ink-2);
+}
+.prose:has([data-checklist]) > :is(ul, ol) {
+  columns: 2 320px;
+  column-gap: 56px;
+}
+.prose:has([data-checklist]) li {
+  break-inside: avoid;
+  padding-block: 6px;
+  border-bottom: 1px solid color-mix(in oklab, var(--rule) 70%, transparent);
+}
+.prose:has([data-checklist]) li + li { margin-top: 0; }
+.prose[hidden], .prose [hidden] { display: none !important; }
+
+/* A poem sits in the middle of the sheet, the way it would on paper. */
+.column.poem-page {
+  max-width: calc(var(--measure) + var(--gutter) * 2);
+  padding-inline: var(--gutter);
+}
+main:has(.poem-page) .column[aria-label='Comments'] {
+  max-width: calc(var(--measure) + var(--gutter) * 2);
+  padding-inline: var(--gutter);
+}
+
+/* The title of a plain page (Hawky and friends): the same italic display. */
+article.column > h1 {
+  font-size: clamp(48px, 8vw, 96px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}

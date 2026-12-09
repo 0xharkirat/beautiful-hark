@@ -37,9 +37,53 @@ const colophon = footer?.colophon ?? null;
 const ext = (u?: string | null) => isExternal(u, Astro.site);
 ---
 
-<footer class="mt-24">
-<div class="wide">
-  <hr class="rule" />
+<footer class="foot">
+  <div class="wide foot-head">
+    <p class="one">One water, two homes.</p>
+    <p class="sub">The Golden Temple in Amritsar, where I was born, and Nobbys Lighthouse in Newcastle, where I live. Same water, if you follow it far enough.</p>
+  </div>
+
+  <!--
+    The painting. Two files, one per theme, and only the visible one loads:
+    a display:none image with loading=lazy is never requested.
+
+    Each was painted on a flat ground, white for day and black for night, so a
+    blend mode drops the ground and leaves the paint on the page colour.
+  -->
+  <figure class="art" data-art data-loop>
+    <div class="canvas">
+      <img
+        class="day"
+        src="/art/amritsar-newcastle-day-1920.webp"
+        srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+        sizes="(min-width: 900px) 100vw, 180vw"
+        width="1920"
+        height="440"
+        alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        class="night"
+        src="/art/amritsar-newcastle-night-1920.webp"
+        srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+        sizes="(min-width: 900px) 100vw, 180vw"
+        width="1920"
+        height="440"
+        alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
+        loading="lazy"
+        decoding="async"
+      />
+      <span class="lamp" aria-hidden="true"></span>
+      <span class="shimmer" aria-hidden="true"></span>
+    </div>
+    <figcaption class="wide">
+      <span class="place"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
+            <span class="place end">Newcastle, where I live</span>
+    </figcaption>
+  </figure>
+
+  <div class="wide foot-links">
 
   <!-- gap-y clears the .tap negative margins so wrapped rows can't overlap -->
   <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-6">
@@ -99,48 +143,9 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
       )}
     </div>
   )}
-</div>
 
-  <!--
-    The painting. Two files, one per theme, and only the visible one loads:
-    a display:none image with loading=lazy is never requested.
-
-    Each was painted on a flat ground, white for day and black for night, so a
-    blend mode drops the ground and leaves the paint on the page colour.
-  -->
-  <figure class="art" data-art data-loop>
-    <div class="canvas">
-      <img
-        class="day"
-        src="/art/amritsar-newcastle-day-1920.webp"
-        srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 180vw"
-        width="1920"
-        height="440"
-        alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
-        loading="lazy"
-        decoding="async"
-      />
-      <img
-        class="night"
-        src="/art/amritsar-newcastle-night-1920.webp"
-        srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 180vw"
-        width="1920"
-        height="440"
-        alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
-        loading="lazy"
-        decoding="async"
-      />
-      <span class="lamp" aria-hidden="true"></span>
-      <span class="shimmer" aria-hidden="true"></span>
-    </div>
-    <figcaption class="wide">
-      <span class="place"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
-      <span class="what">One water, two homes. The Golden Temple in Amritsar, and Nobbys Lighthouse in Newcastle.</span>
-      <span class="place end">Newcastle, where I live</span>
-    </figcaption>
-  </figure>
+    <p class="keys-note keys-only">Press <kbd>?</kbd> for keys.</p>
+  </div>
 </footer>
 
 <script>
@@ -181,13 +186,44 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     device without a notch, and max() means the existing pb-16 still wins there,
     so this only ever adds space where space is actually taken.
   */
-  figcaption {
-    padding-bottom: max(1.5rem, calc(1rem + env(safe-area-inset-bottom)));
+  .foot {
+    margin-top: clamp(96px, 12vw, 160px);
+    border-top: 1px solid var(--rule);
+  }
+  .foot-head {
+    padding-top: clamp(48px, 6vw, 80px);
+    text-align: center;
+  }
+  .one {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(40px, 6.4vw, 96px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  .sub {
+    max-width: 34em;
+    margin: 18px auto 0;
+    font-family: var(--font-serif);
+    font-size: clamp(17px, 1.5vw, 20px);
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .foot-links {
+    padding-top: 10px;
+    padding-bottom: max(2rem, calc(1.25rem + env(safe-area-inset-bottom)));
+  }
+  .keys-note {
+    margin: 18px 0 0;
+    font-size: 13px;
+    color: var(--ink-3);
   }
 
   .art {
     --p: 1;
-    margin: 56px 0 0;
+    margin: clamp(20px, 3vw, 40px) 0 0;
     overflow: hidden;
   }
 
@@ -264,12 +300,12 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
 
   figcaption {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr 1fr;
     align-items: baseline;
     gap: 6px 24px;
-    padding-top: 14px;
+    padding-top: 28px;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-3);
   }
   .what {
@@ -282,14 +318,10 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
   /* Accent, not gold. Gold is 2.3:1 on the paper and fails as text. */
   .place .gurmukhi { color: var(--accent); margin-right: 6px; }
   .place.end { text-align: right; }
-  @media (max-width: 759px) {
-    figcaption { grid-template-columns: 1fr 1fr; }
-    .what { grid-column: 1 / -1; grid-row: 1; text-align: left; }
-  }
 
   .quiet {
     display: inline-block;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--ink-3);
     text-decoration: none;
     transition: color 0.15s ease, translate 220ms var(--ease-out);

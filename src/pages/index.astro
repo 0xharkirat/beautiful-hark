@@ -3,9 +3,11 @@ import Base from '../layouts/Base.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
 import { getPage, getTea, listPoems, listPosts } from '../lib/data';
-import { journey, wall } from '../lib/home';
+import { chapters, wall } from '../lib/home';
+import { reels, featuredReel } from '../lib/reels';
 import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
+import Wash from '../components/Wash.astro';
 import { islands } from '../lib/islands';
 
 const home = await getPage('home');
@@ -13,273 +15,468 @@ const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();
 const posts = allPosts.slice(0, 4);
-const poems = allPoems.slice(0, 3);
+const poems = allPoems.slice(0, 4);
 const tea = (await getTea()).data?.tea;
+const otherReels = reels.filter((r) => r !== featuredReel);
 
 const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '');
+
+/*
+  The river on the contents map. Seven stops on a gentle wave, and one smooth
+  path through them (Catmull-Rom turned into cubic Beziers), so the stops sit
+  exactly on the water. Drawn here, so the map is in the first paint.
+*/
+const W = 1000;
+const pts = chapters.map((_, i) => ({
+  x: 70 + (i * (W - 140)) / (chapters.length - 1),
+  y: 104 + 42 * Math.sin(i * 1.15 + 0.4),
+}));
+const line = [{ x: -20, y: pts[0].y + 30 }, ...pts, { x: W + 20, y: pts[pts.length - 1].y - 20 }];
+let river = `M${line[0].x} ${line[0].y.toFixed(1)}`;
+for (let i = 0; i < line.length - 1; i++) {
+  const p0 = line[Math.max(0, i - 1)];
+  const p1 = line[i];
+  const p2 = line[i + 1];
+  const p3 = line[Math.min(line.length - 1, i + 2)];
+  const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+  const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+  river += ` C${c1.x.toFixed(1)} ${c1.y.toFixed(1)}, ${c2.x.toFixed(1)} ${c2.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+}
 ---
 
 <Base
   title={data?.title ?? 'Tales of Hark'}
-  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Code, words, and quiet poems."
+  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Seven short chapters: Amritsar, Sydney, Newcastle, a tram, SSW, tabla and tea."
   wide
 >
-  <TinaIsland
-    name="page"
-    wrapper={islands.page.wrapper}
-    params={{ slug: 'home' }}
-    primary
-  >
+  <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug: 'home' }} primary>
     <PageBody data={data} />
   </TinaIsland>
 
-  <!-- Who this is, in 1 look: a face, 1 line, 2 ways on. -->
-  <section class="wide hello">
-    <figure class="face" data-reveal>
-      <Photo name="hark-laugh" sizes="(min-width: 900px) 30vw, 70vw" eager />
-    </figure>
-    <div class="hi" data-reveal>
-      <h2>Hi, I'm Hark.</h2>
-      <p>Software engineer at SSW in Newcastle. I play tabla, write poems, and make videos.</p>
-      <ul class="strip" aria-label="A few photos of Hark">
-        <li><Photo name="slashnew-wall" sizes="220px" /></li>
-        <li><Photo name="ssw-tv-talk" sizes="220px" /></li>
-        <li><Photo name="hark-backend-door" sizes="220px" /></li>
-      </ul>
+  <!-- The contents, drawn as the water between two homes. -->
+  <section class="map wide" aria-labelledby="map-title">
+    <div class="map-head">
+      <h2 id="map-title">Seven chapters, one river</h2>
+      <p>
+        From Amritsar to Newcastle. Scroll, or press <kbd>J</kbd> to turn the page and <kbd>K</kbd> to turn it back.
+        <button type="button" class="keys-link keys-only" data-open-keys>All keys</button>
+      </p>
     </div>
-  </section>
 
-  <!-- The harbour after dark, edge to edge. The years are the markers because
-       this is a real sequence. -->
-  <section class="journey" data-journey>
-    <div class="wide">
-      <h2 data-reveal>
-        Amritsar to Newcastle,
-        <span class="h-sub">by way of a pizza shop and an Amazon truck.</span>
-      </h2>
-
-      <div class="trail">
-      <span class="thread" aria-hidden="true"></span>
+    <div class="river-map">
+      <svg class="water" viewBox={`0 0 ${W} 200`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="wet" d={river} filter="url(#wc)" />
+        <path class="ink-line" d={river} />
+      </svg>
       <ol>
-        {journey.map((stop, i) => (
-          <li data-reveal>
-            <span class="year serif">{stop.year}</span>
-            <div class="stop">
-              {(i === 0 || journey[i - 1].place !== stop.place) && (
-                <span class="place">{stop.place}</span>
-              )}
-              <h3>{stop.title}</h3>
-              <p>{stop.body}</p>
-            </div>
-            {stop.image && (
-              <img
-                class="snap"
-                src={stop.image.src}
-                alt={stop.image.alt}
-                width="220"
-                height="165"
-                loading="lazy"
-                decoding="async"
-              />
-            )}
-            {stop.photo && <Photo class="snap" name={stop.photo} sizes="220px" />}
+        {chapters.map((c, i) => (
+          <li style={`--x:${(pts[i].x / W) * 100}%;--y:${(pts[i].y / 200) * 100}%;--tone:var(--${c.tone})`}>
+            <a href={`#${c.id}`}>
+              <span class="dot" aria-hidden="true">{i + 1}</span>
+              <span class="where">{c.name}</span>
+              <span class="when">{c.mark}</span>
+            </a>
           </li>
         ))}
       </ol>
-      </div>
-
-      <div class="after" data-reveal>
-        <a class="btn" href="/about">The long version</a>
-      </div>
     </div>
   </section>
 
-  <section class="wide craft">
-    <h2 data-reveal>Things I make</h2>
+  <div class="chapters" data-chapters>
+    {chapters.map((c, i) => (
+      <section
+        id={c.id}
+        class:list={['chapter', `ch-${c.id}`]}
+        data-chapter
+        data-k
+        data-name={c.name}
+        aria-labelledby={`${c.id}-title`}
+        style={`--tone:var(--${c.tone})`}
+      >
+        <div class="wide grid">
+          <div class="words">
+            <Wash class="bloom head-wash" tone={c.tone} shape={(i % 4) as 0 | 1 | 2 | 3} />
+            <h2 id={`${c.id}-title`}>
+              <span class="n">{i + 1}</span>
+              <span class="t">{c.title}</span>
+            </h2>
+            <p class="mark">{c.mark}</p>
+            {c.body.map((para) => <p class="para rise">{para}</p>)}
 
-    <div class="bench">
-      <article class="tile code" data-reveal style="--i:0">
-        <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 720px) 60vw, 92vw" />
-        <h3>Software</h3>
-        <p>
-          At SSW I work on
-          <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>.
-        </p>
-        <ul class="stack" aria-label="What I work with">
-          {['C#', '.NET', 'Azure', 'Playwright', 'Flutter'].map((t) => <li>{t}</li>)}
-        </ul>
-        <a class="more" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">See the projects on GitHub</a>
-      </article>
+            {c.id === 'ssw' && (
+              <p class="outs rise">
+                <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>
+                <a class="link" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">My videos</a>
+                <a class="link" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">GitHub</a>
+              </p>
+            )}
 
-      <article class="tile video" data-reveal style="--i:1">
-        <Photo class="shot" name="slashnew-camera" sizes="(min-width: 720px) 32vw, 92vw" />
-        <h3>Videos</h3>
-        <p>
-          I make videos with the SSW TV team, and I do developer relations for
-          TinaCMS.
-        </p>
-        <a class="more" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
-      </article>
+            {c.id === 'tabla' && (
+              <div class="drums rise" data-drums>
+                <button type="button" class="drum bayan" data-drum="ge" aria-label="Play Ge on the bayan, the low drum">
+                  <span class="skin"><span class="syahi"></span></span>
+                  <span class="cap"><kbd class="keys-only">G</kbd> Ge</span>
+                </button>
+                <button type="button" class="drum dayan" data-drum="na" aria-label="Play Na on the dayan, the high drum">
+                  <span class="skin"><span class="syahi"></span></span>
+                  <span class="cap"><kbd class="keys-only">N</kbd> Na</span>
+                </button>
+                <p class="drum-note">Tap the drums. Both at once is Dha<span class="keys-only">, or press <kbd>D</kbd></span>.</p>
+              </div>
+            )}
 
-      <article class="tile words" data-reveal style="--i:2">
-        <Photo class="shot" name="hark-listen" sizes="(min-width: 720px) 32vw, 92vw" />
-        <h3>Words</h3>
-        <p>Posts on engineering, and poems in Punjabi and English.</p>
-        <p class="verse gurmukhi" lang="pa" aria-hidden="true">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
-        <a class="more" href="/poems">Read the poems</a>
-      </article>
+            {c.id === 'tea' && tea?.quote && (
+              <blockquote class="iroh rise">
+                <p>{tea.quote}</p>
+                {tea.quoteSource && <cite>{tea.quoteSource}</cite>}
+              </blockquote>
+            )}
+            {c.id === 'tea' && (
+              <a class="btn rise" href="/tea">Book a tea with me</a>
+            )}
+          </div>
 
-      <article class="tile tabla" data-reveal style="--i:3">
-        <div class="shot reel">
-          <Clip name="tabla" />
-          <button type="button" class="sound" data-sound aria-pressed="false">Sound on</button>
+          <div class="art">
+            {c.id === 'amritsar' && (
+              <figure class="print dry">
+                <img
+                  class="deckle"
+                  src="/uploads/about/hark-year1-play-cinderella.webp"
+                  alt="Hark in the school play Cinderella, Class 1 Annual Function, 2009"
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>Class 1, the Cinderella play. My first stage.</figcaption>
+              </figure>
+            )}
+
+            {c.id === 'sydney' && (
+              <svg class="paint dry" viewBox="0 0 420 340" role="img" aria-label="A painting of a slice of pizza and four playing cards that read 2, 0, 2, 2">
+                <g filter="url(#wc)">
+                  <path class="p-gold" d="M70 70 L300 96 L150 300 Z" />
+                  <path class="p-rose" d="M60 62 C 140 52, 240 64, 312 86 L300 110 C 230 92, 140 82, 66 86 Z" />
+                  <circle class="p-rose" cx="150" cy="130" r="20" />
+                  <circle class="p-rose" cx="205" cy="160" r="16" />
+                  <circle class="p-rose" cx="160" cy="205" r="15" />
+                  <circle class="p-leaf" cx="120" cy="170" r="7" />
+                  <circle class="p-leaf" cx="225" cy="120" r="6" />
+                </g>
+                <path class="line" d="M64 64 C 140 54, 240 66, 310 88 L150 302 Z" />
+                <g class="cards">
+                  {['2', '0', '2', '2'].map((d, k) => (
+                    <g transform={`translate(${250 + k * 34} ${170 + k * 6}) rotate(${-12 + k * 9})`}>
+                      <g filter="url(#wc)"><rect class={['p-rose', 'p-sea', 'p-gold', 'p-leaf'][k]} x="0" y="0" width="70" height="104" rx="10" /></g>
+                      <rect class="line" x="0" y="0" width="70" height="104" rx="10" />
+                      <text x="35" y="66" text-anchor="middle">{d}</text>
+                    </g>
+                  ))}
+                </g>
+              </svg>
+            )}
+
+            {c.id === 'newcastle' && (
+              <svg class="paint dry" viewBox="0 0 440 300" role="img" aria-label="A painting of a truck on a road by the sea, with a lighthouse on the hill behind">
+                <g filter="url(#wc)">
+                  <path class="p-sea" d="M0 170 C 80 150, 160 175, 240 160 S 380 150, 440 165 L440 220 L0 220 Z" />
+                  <path class="p-leaf" d="M300 160 C 320 110, 380 100, 440 120 L440 165 Z" />
+                  <rect class="p-sea" x="60" y="120" width="190" height="86" rx="6" />
+                  <path class="p-gold" d="M250 140 L300 140 L326 172 L326 206 L250 206 Z" />
+                  <path class="p-ink" d="M0 214 L440 214 L440 240 L0 240 Z" />
+                </g>
+                <path class="line" d="M60 120 h190 v86 h-190 Z M250 140 h50 l26 32 v34 h-76 Z M268 146 h28 l18 24 h-46 Z" />
+                <rect class="line" x="384" y="86" width="10" height="34" />
+                <path class="line" d="M380 86 h18 l-9 -10 Z" />
+                <circle class="wheel" cx="100" cy="212" r="16" />
+                <circle class="wheel" cx="210" cy="212" r="16" />
+                <circle class="wheel" cx="296" cy="212" r="16" />
+                <text class="hand" x="155" y="170" text-anchor="middle">Newcastle</text>
+              </svg>
+            )}
+
+            {c.id === 'tram' && (
+              <div class="tram" data-tram>
+                <div class="sign">
+                  <p class="err">Error 404</p>
+                  <p class="dnf">Developer Not Found</p>
+                  <p class="hiring">We are hiring</p>
+                </div>
+                <div class="board" aria-live="off">
+                  <span class="route">Tram</span>
+                  <span class="due" data-due>8 min</span>
+                  <span class="status" data-status>Plenty of time. Read on.</span>
+                </div>
+                <figure class="print dry">
+                  <Photo class="deckle" name="ssw-team-desks" sizes="(min-width: 900px) 46vw, 92vw" />
+                  <figcaption>The team, 3 of them in 404 shirts.</figcaption>
+                </figure>
+              </div>
+            )}
+
+            {c.id === 'ssw' && (
+              <figure class="print dry">
+                <Photo class="deckle" name="ssw-tv-code" sizes="(min-width: 900px) 46vw, 92vw" />
+                <figcaption>Giving a talk at the SSW TV desk.</figcaption>
+              </figure>
+            )}
+
+            {c.id === 'tabla' && featuredReel.src && (
+              <figure class="reel dry">
+                <div class="frame">
+                  <video
+                    data-clip
+                    data-reel
+                    poster={`${featuredReel.src}-poster.webp`}
+                    width={featuredReel.w}
+                    height={featuredReel.h}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    aria-label={`Hark playing tabla along with ${featuredReel.title}`}
+                  >
+                    <source src={`${featuredReel.src}.webm`} type="video/webm" />
+                    <source src={`${featuredReel.src}.mp4`} type="video/mp4" />
+                  </video>
+                  <button type="button" class="sound" data-reel-sound aria-pressed="false">
+                    <svg viewBox="0 0 20 16" width="16" height="13" aria-hidden="true">
+                      <path class="cone" d="M1 5.5h3.5L9 1.5v13l-4.5-4H1z" />
+                      <path class="wave" d="M12.5 5a4.2 4.2 0 0 1 0 6M15 2.5a8 8 0 0 1 0 11" />
+                      <path class="mute" d="M12.5 5.5l5 5m0-5l-5 5" />
+                    </svg>
+                    <span data-label>Sound on</span>
+                  </button>
+                </div>
+                <figcaption>
+                  <a class="link" href={featuredReel.url} target="_blank" rel="noopener noreferrer">{featuredReel.title}</a>.
+                  {featuredReel.note}
+                </figcaption>
+              </figure>
+            )}
+
+            {c.id === 'tea' && (
+              <div class="cup-wrap">
+                <svg class="cup" viewBox="0 0 220 220" aria-hidden="true" focusable="false">
+                  <defs>
+                    <clipPath id="cup-inside"><path d="M42 92 H178 V122 A68 68 0 0 1 42 122 Z" /></clipPath>
+                  </defs>
+                  <g class="steam">
+                    <path d="M82 80 C 70 64, 94 54, 82 34" />
+                    <path d="M110 76 C 98 58, 122 48, 110 22" />
+                    <path d="M138 80 C 126 64, 150 54, 138 34" />
+                  </g>
+                  <g clip-path="url(#cup-inside)">
+                    <g filter="url(#wc)"><rect class="tea-fill" x="30" y="92" width="160" height="110" /></g>
+                  </g>
+                  <path class="line" d="M42 92 H178 V122 A68 68 0 0 1 42 122 Z" />
+                  <path class="line" d="M178 104 C 210 104, 210 150, 172 150" />
+                  <path class="line" d="M24 206 H196" />
+                </svg>
+                <Photo class="deckle you dry" name="hark-point" sizes="(min-width: 900px) 260px, 50vw" />
+              </div>
+            )}
+          </div>
         </div>
-        <h3>Tabla</h3>
-        <p>
-          I play at the Newcastle Gurdwara on Saturdays and Sundays. Tap the
-          drums.
-        </p>
-        <div class="drums">
-          <button type="button" class="drum bayan" data-drum="bayan" aria-label="Play the bayan, the low drum">
-            <span class="skin"><span class="syahi"></span></span>
-          </button>
-          <button type="button" class="drum dayan" data-drum="dayan" aria-label="Play the dayan, the high drum">
-            <span class="skin"><span class="syahi"></span></span>
-          </button>
-        </div>
-      </article>
+
+        {c.id === 'ssw' && (
+          <div class="strip-wrap">
+            <h3 class="wide strip-title">Life at SSW</h3>
+            <ul class="strip" tabindex="0" aria-label="Photos and clips from life at SSW. Scroll sideways.">
+              {wall.map((item) => (
+                <li>
+                  <figure>
+                    {item.clip ? <Clip name={item.clip} /> : <Photo name={item.photo!} sizes="300px" />}
+                    <figcaption>{item.caption}</figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {c.id === 'tabla' && otherReels.length > 0 && (
+          <div class="wide more-reels">
+            <h3>More reels on Instagram</h3>
+            <ul>
+              {otherReels.map((r) => (
+                <li>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer">
+                    <span class="r-title">{r.title}</span>
+                    <span class="r-note">{r.note}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    ))}
+
+    <p class="wide coda">
+      That is the short version. <a class="link" href="/about">The long one is on the about page.</a>
+    </p>
+  </div>
+
+  <!--
+    The river, docked. It appears while the chapters are on screen. The boat
+    sails with the scroll, the dots jump, the arrows turn a page, and J and K
+    do the same from the keyboard.
+  -->
+  <nav class="dock" aria-label="Chapters" data-dock>
+    <button type="button" class="turn" data-turn="-1" aria-label="Previous chapter">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+    </button>
+    <div class="track">
+      <span class="stream" aria-hidden="true"></span>
+      <span class="boat" aria-hidden="true">
+        <svg viewBox="0 0 28 16" width="26" height="15"><path d="M2 9 H26 L21 15 H7 Z" /><path d="M13 9 V1 L21 8 Z" /></svg>
+      </span>
+      <ol>
+        {chapters.map((c, i) => (
+          <li><a href={`#${c.id}`} data-dot style={`--tone:var(--${c.tone})`}><span class="sr-only">{i + 1}. {c.name}</span></a></li>
+        ))}
+      </ol>
     </div>
-  </section>
+    <p class="here" data-here aria-live="polite">1 · Amritsar</p>
+    <button type="button" class="turn" data-turn="1" aria-label="Next chapter">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+    </button>
+    <span class="hint keys-only" aria-hidden="true"><kbd>J</kbd><kbd>K</kbd></span>
+  </nav>
 
-  <!-- Photos and short loops, no order to them, so no numbers. -->
-  <section class="wide life">
-    <h2 data-reveal>Life at SSW</h2>
-    <ul class="wall">
-      {wall.map((item, i) => (
-        <li data-reveal style={`--i:${i % 4}`}>
-          <figure>
-            {item.clip ? <Clip name={item.clip} /> : <Photo name={item.photo!} sizes="(min-width: 1100px) 24vw, (min-width: 700px) 32vw, 46vw" />}
-            <figcaption>{item.caption}</figcaption>
-          </figure>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="wide shelf">
-    {posts.length > 0 && (
-      <div class="writing">
-        <div class="section-head" data-reveal>
-          <h2>Writing <span class="kicker">{allPosts.length}</span></h2>
-          <a href="/posts">All writing</a>
-        </div>
-        <ul class="index">
-          {posts.map((p, i) => (
-            <li data-reveal style={`--i:${i}`}>
-              <a href={`/posts/${p._sys.filename}`}>
-                <span class="title">{p.title}</span>
-                <span class="kicker">{year(p.date)}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
-
-    {poems.length > 0 && (
-      <div class="poems">
-        <div class="section-head" data-reveal>
-          <h2>Poems <span class="kicker">{allPoems.length}</span></h2>
-          <a href="/poems">All poems</a>
-        </div>
-        <ul class="index">
-          {poems.map((p, i) => {
-            const pa = (p.language ?? '').toLowerCase() === 'punjabi';
-            return (
-              <li data-reveal style={`--i:${i}`}>
-                <a href={`/poems/${p._sys.filename}`}>
-                  <span class:list={['title', { gurmukhi: pa }]}>
-                    {p.title}
-                  </span>
-                  <span class="kicker">{year(p.date)}</span>
+  <section class="wide words-shelf" aria-labelledby="shelf-title">
+    <h2 id="shelf-title">Things I write down</h2>
+    <div class="shelves">
+      {posts.length > 0 && (
+        <div>
+          <h3>Posts <span class="count">{allPosts.length}</span></h3>
+          <ul class="rows">
+            {posts.map((p) => (
+              <li data-k>
+                <a href={`/posts/${p._sys.filename}`} class="row">
+                  <span class="serif title">{p.title}</span>
+                  <span class="meta">{year(p.date)}</span>
                 </a>
               </li>
-            );
-          })}
-        </ul>
-      </div>
-    )}
-  </section>
-
-  <section class="wide">
-    <div class="tea" data-reveal data-loop>
-      <svg class="cup" viewBox="0 0 120 130" aria-hidden="true">
-        <path class="steam s1" d="M42 46 C 34 36, 50 30, 42 18" />
-        <path class="steam s2" d="M60 44 C 52 32, 68 26, 60 12" />
-        <path class="steam s3" d="M78 46 C 70 36, 86 30, 78 18" />
-        <path class="body" d="M22 58 H98 V84 A38 38 0 0 1 22 84 Z" />
-        <path class="handle" d="M98 66 C 118 66, 118 92, 96 92" />
-        <path class="saucer" d="M12 124 H108" />
-      </svg>
-      <div>
-        {tea?.quote && (
-          <blockquote>
-            <p>{tea.quote}</p>
-            {tea.quoteSource && <cite>{tea.quoteSource}</cite>}
-          </blockquote>
-        )}
-        <p class="offer">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
-        <a class="btn" href="/tea">Book a tea</a>
-      </div>
-      <Photo class="you" name="hark-point" sizes="(min-width: 720px) 240px, 50vw" />
+            ))}
+          </ul>
+          <a class="cta all" href="/posts">All posts</a>
+        </div>
+      )}
+      {poems.length > 0 && (
+        <div>
+          <h3>Poems <span class="count">{allPoems.length}</span></h3>
+          <ul class="rows">
+            {poems.map((p) => {
+              const pa = (p.language ?? '').toLowerCase() === 'punjabi';
+              return (
+                <li data-k>
+                  <a href={`/poems/${p._sys.filename}`} class="row">
+                    <span class:list={['title', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>{p.title}</span>
+                    <span class="meta">{p.language ?? year(p.date)}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <a class="cta all" href="/poems">All poems</a>
+        </div>
+      )}
     </div>
   </section>
 </Base>
 
 <script>
+  const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   /*
-    The gold thread in the journey fills as the reader scrolls through it.
-    One rAF-throttled scroll listener, attached only while the section is on
-    screen.
+    The dock. One rAF-throttled scroll listener, live only while the chapters
+    are on screen. It works out which chapter the reader is in and how far
+    through it, and from that places the boat, lights a dot and names the
+    chapter. The tram board reads the same numbers.
   */
-  function wireJourney() {
-    const el = document.querySelector<HTMLElement>('[data-journey] .trail');
-    if (!el) return;
+  function wireDock() {
+    const wrap = document.querySelector<HTMLElement>('[data-chapters]');
+    const dock = document.querySelector<HTMLElement>('[data-dock]');
+    if (!wrap || !dock || dock.dataset.bound) return;
+    dock.dataset.bound = '1';
+    const list = [...wrap.querySelectorAll<HTMLElement>('[data-chapter]')];
+    const dots = [...dock.querySelectorAll<HTMLAnchorElement>('[data-dot]')];
+    const label = dock.querySelector<HTMLElement>('[data-here]');
+    const tram = document.querySelector<HTMLElement>('[data-tram]');
+    const due = tram?.querySelector<HTMLElement>('[data-due]');
+    const status = tram?.querySelector<HTMLElement>('[data-status]');
+    let current = -1;
     let raf = 0;
+
     const tick = () => {
       raf = 0;
-      const r = el.getBoundingClientRect();
-      const p = (window.innerHeight * 0.62 - r.top) / r.height;
-      el.style.setProperty('--p', Math.min(1, Math.max(0, p)).toFixed(3));
+      const line = window.innerHeight * 0.4;
+      let i = 0;
+      list.forEach((el, k) => { if (el.getBoundingClientRect().top <= line) i = k; });
+      const r = list[i].getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (line - r.top) / r.height));
+      const p = Math.min(1, (i + frac) / (list.length - 1));
+      dock.style.setProperty('--p', p.toFixed(4));
+      if (i !== current) {
+        current = i;
+        dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current')));
+        if (label) label.textContent = `${i + 1} · ${list[i].dataset.name ?? ''}`;
+      }
+
+      // The tram: 8 minutes, spent by reading the chapter.
+      if (tram && due && status) {
+        // Measured over the whole chapter, so the minutes go at reading pace.
+        const t = (tram.closest('[data-chapter]') ?? tram).getBoundingClientRect();
+        const q = Math.min(1, Math.max(0, (window.innerHeight * 0.7 - t.top) / (t.height + window.innerHeight * 0.1)));
+        const left = Math.max(0, Math.round(8 - q * 8));
+        due.textContent = left === 0 ? 'Gone' : `${left} min`;
+        status.textContent =
+          left === 8 ? 'Plenty of time. Read on.' : left > 3 ? 'Still time to walk in.' : left > 0 ? 'Cutting it fine.' : 'Missed it. I was inside.';
+        tram.classList.toggle('is-gone', left === 0);
+      }
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) { window.addEventListener('scroll', on, { passive: true }); on(); }
-        else window.removeEventListener('scroll', on);
-      }
-    }).observe(el);
+
+    new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          dock.classList.toggle('is-on', e.isIntersecting);
+          if (e.isIntersecting) { window.addEventListener('scroll', on, { passive: true }); on(); }
+          else window.removeEventListener('scroll', on);
+        }
+      },
+      { rootMargin: '-30% 0px -40% 0px' },
+    ).observe(wrap);
+
+    dock.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const next = list[Math.min(list.length - 1, Math.max(0, current + Number(b.dataset.turn)))];
+        next.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' });
+      }),
+    );
     tick();
   }
 
   /*
-    The tabla is two synthesised strokes, so there is no audio file to load.
-    The bayan is a low sine that falls in pitch. The dayan is a tuned sine with
-    one overtone and a short ring. The context is made on the first tap,
-    because a browser refuses to start audio without a gesture.
+    The tabla: two synthesised strokes, so there is no audio file to load. Ge
+    is the bayan, a low sine that falls in pitch. Na is the dayan, a tuned
+    sine with overtones and a short ring. Dha is both. The context is made on
+    the first tap, because a browser will not start audio without a gesture.
   */
   let ctx: AudioContext | null = null;
 
   function strike(kind: string) {
     ctx ??= new AudioContext();
     void ctx.resume();
-    const t = ctx.currentTime;
-    const out = ctx.createGain();
-    out.connect(ctx.destination);
-
+    const audio = ctx;
+    const t = audio.currentTime;
+    const out = audio.createGain();
+    out.connect(audio.destination);
     const voice = (from: number, to: number, level: number, ring: number) => {
-      const osc = ctx!.createOscillator();
-      const gain = ctx!.createGain();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
       osc.frequency.setValueAtTime(from, t);
       osc.frequency.exponentialRampToValueAtTime(to, t + ring * 0.6);
       gain.gain.setValueAtTime(0.0001, t);
@@ -289,8 +486,7 @@ const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '')
       osc.start(t);
       osc.stop(t + ring + 0.05);
     };
-
-    if (kind === 'bayan') {
+    if (kind === 'ge') {
       voice(150, 68, 0.9, 0.7);
       voice(300, 120, 0.2, 0.2);
     } else {
@@ -300,547 +496,852 @@ const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '')
     }
   }
 
-  function wireTabla() {
-    document.querySelectorAll<HTMLButtonElement>('[data-drum]').forEach((drum) => {
-      if (drum.dataset.bound) return;
-      drum.dataset.bound = '1';
-      // pointerdown, not click: a drum that sounds on release feels late.
-      // Keyboard still arrives as click, with detail 0.
-      drum.addEventListener('pointerdown', () => hit(drum));
-      drum.addEventListener('click', (e) => { if (e.detail === 0) hit(drum); });
-    });
-  }
-
-  function hit(drum: HTMLButtonElement) {
-    strike(drum.dataset.drum ?? 'dayan');
+  // The bol floats up off the skin, so the sound has a word.
+  function hit(drum: HTMLElement, bol: string) {
     drum.classList.remove('hit');
-    // Reading a layout value restarts the ripple when taps come fast.
     void drum.offsetWidth;
     drum.classList.add('hit');
+    if (still() || !bol) return;
+    const word = document.createElement('span');
+    word.className = 'bol';
+    word.textContent = bol;
+    word.setAttribute('aria-hidden', 'true');
+    word.style.setProperty('--dx', `${Math.round(Math.random() * 40 - 20)}px`);
+    drum.appendChild(word);
+    word.addEventListener('animationend', () => word.remove());
   }
 
-  /* The tabla clip starts silent. The button turns its sound on and off. */
-  function wireSound() {
-    document.querySelectorAll<HTMLButtonElement>('[data-sound]').forEach((btn) => {
-      if (btn.dataset.bound) return;
-      btn.dataset.bound = '1';
-      const video = btn.parentElement?.querySelector('video');
-      if (!video) return;
-      btn.addEventListener('click', () => {
-        video.muted = !video.muted;
-        if (!video.muted) void video.play().catch(() => {});
-        btn.setAttribute('aria-pressed', String(!video.muted));
-        btn.textContent = video.muted ? 'Sound on' : 'Sound off';
-      });
+  function play(kind: 'ge' | 'na' | 'dha') {
+    const ge = document.querySelector<HTMLElement>('[data-drum="ge"]');
+    const na = document.querySelector<HTMLElement>('[data-drum="na"]');
+    if (kind !== 'na') { strike('ge'); if (ge) hit(ge, kind === 'dha' ? 'Dha' : 'Ge'); }
+    if (kind !== 'ge') { strike('na'); if (na) hit(na, kind === 'dha' ? '' : 'Na'); }
+  }
+
+  let tablaOnScreen = false;
+
+  function wireTabla() {
+    const drums = document.querySelector<HTMLElement>('[data-drums]');
+    if (!drums || drums.dataset.bound) return;
+    drums.dataset.bound = '1';
+    drums.querySelectorAll<HTMLButtonElement>('[data-drum]').forEach((drum) => {
+      const kind = drum.dataset.drum === 'ge' ? 'ge' : 'na';
+      // pointerdown, not click: a drum that sounds on release feels late.
+      // Keyboard still arrives as click, with detail 0.
+      drum.addEventListener('pointerdown', () => play(kind));
+      drum.addEventListener('click', (e) => { if (e.detail === 0) play(kind); });
     });
+    const chapter = drums.closest('[data-chapter]');
+    if (chapter) new IntersectionObserver(([e]) => { tablaOnScreen = e.isIntersecting; }).observe(chapter);
+  }
+
+  // G, N and D play the drums, but only while the tabla chapter is on screen.
+  document.addEventListener('keydown', (e) => {
+    if (!tablaOnScreen || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const map: Record<string, 'ge' | 'na' | 'dha'> = { g: 'ge', n: 'na', d: 'dha' };
+    const kind = map[e.key.toLowerCase()];
+    if (!kind) return;
+    e.preventDefault();
+    play(kind);
+  });
+
+  /*
+    The reel starts silent when it comes on screen (Base.astro plays any
+    video[data-clip] in view). This button gives it sound, and says so.
+  */
+  function wireReel() {
+    const btn = document.querySelector<HTMLButtonElement>('[data-reel-sound]');
+    const video = document.querySelector<HTMLVideoElement>('[data-reel]');
+    if (!btn || !video || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    const label = btn.querySelector('[data-label]');
+    const show = () => {
+      btn.setAttribute('aria-pressed', String(!video.muted));
+      if (label) label.textContent = video.muted ? 'Sound on' : 'Sound off';
+    };
+    btn.addEventListener('click', () => {
+      video.muted = !video.muted;
+      if (!video.muted) void video.play().catch(() => {});
+      show();
+    });
+    // Leaving the screen pauses it (Base.astro). It comes back silent.
+    video.addEventListener('pause', () => { video.muted = true; show(); });
   }
 
   document.addEventListener('astro:page-load', () => {
-    wireJourney();
+    wireDock();
     wireTabla();
-    wireSound();
+    wireReel();
   });
 </script>
 
 <style>
-  h2 {
-    font-size: clamp(34px, 5vw, 60px);
-    font-weight: 500;
+  /* ── The map ── */
+
+  .map { margin-top: clamp(64px, 9vw, 120px); }
+  .map-head {
+    display: grid;
+    gap: 14px;
+    max-width: 44rem;
+  }
+  .map h2 {
+    font-size: clamp(36px, 5.4vw, 72px);
+    font-style: italic;
+    font-weight: 400;
     letter-spacing: -0.03em;
-    line-height: 1.02;
+    line-height: 1;
+  }
+  .map-head p {
+    margin: 0;
+    font-size: 18px;
+    color: var(--ink-2);
+  }
+  .keys-link {
+    margin-left: 6px;
+    padding: 4px 2px;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--ink-3);
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .keys-link:hover { color: var(--accent); }
+
+  .river-map {
+    position: relative;
+    margin-top: clamp(28px, 4vw, 48px);
+  }
+  .water { display: none; }
+  .river-map ol {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 0 4px;
+    list-style: none;
+    border-left: 3px solid color-mix(in oklab, var(--sea) 45%, transparent);
+  }
+  .river-map a {
+    display: grid;
+    grid-template-columns: 2px 1fr auto;
+    align-items: center;
+    gap: 22px;
+    min-height: 48px;
+    padding-left: 10px;
+    text-decoration: none;
+  }
+  .dot {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-left: -30px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--tone);
+    font: 600 14px var(--font-sans);
+    color: var(--ink);
+    transition: background-color 0.2s ease, scale 240ms var(--ease-out);
+  }
+  .where {
+    font-family: var(--font-serif);
+    font-size: 22px;
+  }
+  .when {
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .river-map a:hover .dot,
+  .river-map a:focus-visible .dot { background: var(--tone); scale: 1.12; }
+  .river-map a:hover .where { color: var(--accent); }
+
+  @media (min-width: 760px) {
+    .water {
+      display: block;
+      width: 100%;
+      height: clamp(200px, 22vw, 300px);
+      overflow: visible;
+    }
+    .water .wet {
+      fill: none;
+      stroke: var(--sea);
+      stroke-width: 30;
+      stroke-linecap: round;
+      opacity: var(--wash-strength);
+    }
+    .water .ink-line {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 1.4;
+      stroke-dasharray: 2 7;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+      opacity: 0.6;
+    }
+    .river-map ol {
+      position: absolute;
+      inset: 0;
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+    .river-map li {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      translate: -50% -18px;
+    }
+    .river-map a {
+      display: grid;
+      grid-template-columns: auto;
+      justify-items: center;
+      gap: 6px;
+      padding: 0;
+      text-align: center;
+    }
+    .dot {
+      margin: 0;
+      width: 36px;
+      height: 36px;
+    }
+    .where { font-size: clamp(16px, 1.6vw, 22px); line-height: 1.1; white-space: nowrap; }
+    .when { font-size: 13px; }
+    /* Alternate labels above and below the water so neighbours never touch. */
+    .river-map li:nth-child(even) a { grid-template-areas: 'where' 'when' 'dot'; translate: 0 calc(-100% + 36px); }
+    .river-map li:nth-child(even) .dot { grid-area: dot; }
+    .river-map li:nth-child(even) .where { grid-area: where; }
+    .river-map li:nth-child(even) .when { grid-area: when; }
   }
 
-  section { margin-top: clamp(72px, 10vw, 136px); }
+  /* ── Chapters ── */
 
-  /* ── Hello ── */
+  .chapters { margin-top: clamp(40px, 6vw, 80px); }
 
-  .hello {
+  .chapter {
+    position: relative;
+    padding-block: clamp(72px, 11vw, 150px);
+    scroll-margin-top: 0;
+    outline: none;
+  }
+  .chapter + .chapter { border-top: 1px solid var(--rule); }
+
+  .grid {
     display: grid;
-    gap: clamp(28px, 5vw, 72px);
+    gap: clamp(36px, 5vw, 80px);
     align-items: center;
   }
-  .face {
-    margin: 0;
-    width: min(70%, 380px);
-    rotate: -2deg;
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+    .chapter:nth-child(even) .art { order: -1; }
   }
-  .face :global(img) {
+
+  .words {
+    position: relative;
+    isolation: isolate;
+    max-width: 36rem;
+  }
+  .head-wash {
+    left: -12%;
+    top: -18%;
+    width: min(560px, 120%);
+    height: 300px;
+  }
+
+  .chapter h2 {
+    display: grid;
+    gap: 6px;
+    font-size: clamp(38px, 5.2vw, 72px);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .n {
+    font-family: var(--font-serif);
+    font-size: 0.5em;
+    font-style: italic;
+    color: var(--ink-3);
+    font-variant-numeric: oldstyle-nums;
+  }
+  .t { font-style: italic; }
+  .mark {
+    margin: 14px 0 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .mark::before {
+    content: '';
+    display: inline-block;
+    width: 28px;
+    height: 3px;
+    margin-right: 10px;
+    vertical-align: middle;
+    border-radius: 2px;
+    background: var(--tone);
+  }
+  .para {
+    margin: 18px 0 0;
+    max-width: 32em;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.6vw, 22px);
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .outs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 22px 0 0;
+    font-size: 16px;
+  }
+  .outs a { padding-block: 6px; }
+
+  /* A print: the photo with a deckled edge, and a pencilled caption. */
+  .print { margin: 0; }
+  .print :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .print figcaption,
+  .reel figcaption {
+    margin-top: 10px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+  .ch-amritsar .print { rotate: -1.5deg; }
+
+  /* The paintings: wash shapes under a fine ink line. */
+  .paint {
+    display: block;
+    width: min(100%, 520px);
+    height: auto;
+    margin-inline: auto;
+    overflow: visible;
+  }
+  .paint :global(.p-gold) { fill: var(--gold); opacity: 0.7; }
+  .paint :global(.p-rose) { fill: var(--rose); opacity: 0.65; }
+  .paint :global(.p-sea) { fill: var(--sea); opacity: 0.55; }
+  .paint :global(.p-leaf) { fill: var(--leaf); opacity: 0.6; }
+  .paint :global(.p-ink) { fill: var(--ink); opacity: 0.35; }
+  .paint .line,
+  .cup .line {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .paint text {
+    font-family: var(--font-serif);
+    font-size: 44px;
+    font-style: italic;
+    fill: var(--ink);
+  }
+  .paint .hand { font-size: 26px; }
+  .wheel {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+
+  /* ── The tram ── */
+
+  .tram {
+    display: grid;
+    gap: 22px;
+  }
+  .sign {
+    justify-self: start;
+    padding: 18px 26px 20px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--paper);
+    rotate: -2deg;
+    box-shadow: 0 18px 30px -22px rgb(0 0 0 / 0.6);
+  }
+  .sign p { margin: 0; }
+  .err { font: italic 400 clamp(34px, 4vw, 52px)/1 var(--font-serif); }
+  .dnf { margin-top: 4px !important; font-size: 18px; }
+  .hiring { margin-top: 10px !important; font-size: 14px; color: var(--gold); }
+  .board {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 4px 18px;
+    max-width: 380px;
+    padding: 14px 18px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--raised);
+    font-variant-numeric: tabular-nums;
+  }
+  .route { font-weight: 600; }
+  .due {
+    justify-self: end;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--accent);
+    transition: color 0.3s ease;
+  }
+  .status {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .tram.is-gone .due { color: var(--ink-3); }
+
+  /* ── Life at SSW: a strip that scrolls sideways ── */
+
+  .strip-wrap { margin-top: clamp(56px, 7vw, 96px); }
+  .strip-title {
+    font-size: 22px;
+    font-style: italic;
+    font-weight: 400;
+  }
+  .strip {
+    display: flex;
+    gap: 18px;
+    margin: 18px 0 0;
+    padding: 6px max(var(--gutter), calc((100vw - var(--wide)) / 2)) 18px;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: max(var(--gutter), calc((100vw - var(--wide)) / 2));
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .strip li {
+    flex: none;
+    width: clamp(220px, 26vw, 300px);
+    scroll-snap-align: start;
+  }
+  .strip li:nth-child(odd) { rotate: -1deg; }
+  .strip li:nth-child(even) { rotate: 1deg; translate: 0 10px; }
+  .strip figure { margin: 0; }
+  .strip :global(:is(img, video)) {
+    display: block;
     width: 100%;
     height: auto;
     aspect-ratio: 4 / 5;
     object-fit: cover;
-    object-position: 50% 12%;
-    border-radius: var(--corner);
+    mask-image: var(--deckle);
+    mask-size: 100% 100%;
   }
-  .hi p {
-    margin: 18px 0 0;
-    max-width: 24em;
+  .strip figcaption {
+    margin-top: 8px;
     font-family: var(--font-serif);
-    font-size: clamp(20px, 2.2vw, 26px);
-    line-height: 1.4;
+    font-style: italic;
+    font-size: 15px;
     color: var(--ink-2);
   }
-  .strip {
-    display: flex;
-    gap: 12px;
-    margin: 28px 0 0;
-    padding: 0;
-    list-style: none;
+  .strip:focus-visible { outline-offset: -3px; }
+
+  /* ── Tabla ── */
+
+  .reel {
+    margin: 0 auto;
+    width: min(100%, 360px);
   }
-  .strip li { flex: 1 1 0; max-width: 200px; }
-  .strip :global(img) {
+  .frame {
+    position: relative;
+    rotate: 1.5deg;
+  }
+  .frame video {
+    display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 1;
+    aspect-ratio: 9 / 16;
     object-fit: cover;
-    border-radius: var(--corner);
-  }
-  .strip li:nth-child(2) { translate: 0 10px; }
-  @media (min-width: 900px) {
-    .hello { grid-template-columns: 5fr 7fr; }
-    .face { width: min(100%, 420px); justify-self: center; }
-  }
-
-  /* ── Journey ── */
-
-  .journey {
-    padding-block: clamp(64px, 9vw, 120px);
     background: var(--night);
-    color: var(--on-night);
+    mask-image: var(--deckle);
+    mask-size: 100% 100%;
   }
-  .h-sub {
-    display: block;
-    margin-top: 10px;
-    font-size: 0.5em;
-    font-style: italic;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
-    color: color-mix(in oklab, var(--on-night) 62%, transparent);
-  }
-
-  .trail {
-    --p: 0;
-    position: relative;
-    margin-top: clamp(40px, 6vw, 72px);
-  }
-  .journey ol {
-    display: grid;
-    gap: clamp(36px, 5vw, 60px);
-    margin: 0;
-    padding: 0 0 0 28px;
-    list-style: none;
-  }
-  /* The thread: a faint rail, and a gold fill on top that grows with --p. */
-  .thread {
-    position: absolute;
-    left: 5px;
-    top: 14px;
-    bottom: 14px;
-    width: 2px;
-    background: color-mix(in oklab, var(--on-night) 16%, transparent);
-  }
-  .thread::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(var(--gold), #58b7cb);
-    transform-origin: 50% 0;
-    scale: 1 var(--p);
-  }
-
-  .journey li {
-    position: relative;
-    display: grid;
-    gap: 6px 40px;
-    align-items: start;
-  }
-  /* The knot on the thread for each stop. */
-  .journey li::before {
-    content: '';
-    position: absolute;
-    left: -28px;
-    top: 14px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--night);
-    box-shadow: inset 0 0 0 2px var(--gold);
-    transition: background-color 400ms ease 200ms, scale 500ms var(--ease-out) 200ms;
-  }
-  .journey li.in::before {
-    background: var(--gold);
-    scale: 1.15;
-  }
-
-  .year {
-    font-size: clamp(40px, 6vw, 76px);
-    font-weight: 500;
-    line-height: 0.95;
-    letter-spacing: -0.04em;
-    color: var(--gold);
-    font-variant-numeric: lining-nums;
-  }
-  .place {
-    display: inline-block;
-    margin-bottom: 8px;
-    font-family: var(--font-mono);
-    font-size: var(--type-1);
-    color: color-mix(in oklab, var(--on-night) 70%, transparent);
-  }
-  .stop h3 {
-    font-size: clamp(22px, 2.6vw, 30px);
-    font-weight: 500;
-  }
-  .stop p {
-    margin: 8px 0 0;
-    max-width: 34em;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.6;
-    color: color-mix(in oklab, var(--on-night) 78%, transparent);
-  }
-
-  /* A print with a white border, tipped. Odd and even tip opposite ways. */
-  .snap {
-    width: 200px;
-    height: auto;
-    margin-top: 10px;
-    padding: 6px 6px 22px;
-    background: #fbf8f1;
-    border-radius: var(--corner);
-    rotate: -3deg;
-    transition: rotate 500ms var(--ease-out), scale 500ms var(--ease-out);
-  }
-  li:nth-child(odd) .snap { rotate: 3deg; }
-  .snap:hover { rotate: 0deg; scale: 1.05; }
-
-  .after { margin-top: clamp(40px, 6vw, 64px); padding-left: 28px; }
-  .journey .btn { background: var(--gold); color: #1b1405; }
-  .journey .btn:hover { background: var(--on-night); }
-
-  @media (min-width: 800px) {
-    .journey ol { padding-left: 0; }
-    .thread { left: 205px; }
-    .journey li { grid-template-columns: 160px 1fr auto; }
-    .journey li::before { left: 200px; top: 22px; }
-    .year { text-align: right; }
-    .stop { padding-left: 80px; }
-    .snap { margin-top: 0; }
-    .after { padding-left: 280px; }
-  }
-
-  /* ── Craft ── */
-
-  .bench {
-    display: grid;
-    gap: 16px;
-    margin-top: clamp(28px, 4vw, 48px);
-  }
-  .tile {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: clamp(22px, 3vw, 34px);
-    border-radius: var(--corner);
-    overflow: hidden;
-    background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--rule);
-  }
-  .tile h3 { font-size: 26px; font-weight: 500; }
-  /* The photo runs to the edges of the tile, above the words. */
-  .tile :global(.shot) {
-    display: block;
-    width: calc(100% + 2 * clamp(22px, 3vw, 34px));
-    max-width: none;
-    height: auto;
-    margin: calc(-1 * clamp(22px, 3vw, 34px)) calc(-1 * clamp(22px, 3vw, 34px)) 8px;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-  }
-  .code :global(.shot) { aspect-ratio: 2 / 1; object-position: 50% 35%; }
-  .words :global(.shot) { object-position: 50% 18%; }
-  .reel { position: relative; overflow: hidden; }
-  .reel :global(video) { display: block; width: 100%; height: 100%; object-fit: cover; }
   .sound {
     position: absolute;
-    right: 12px;
-    bottom: 12px;
-    padding: 6px 14px;
+    left: 16px;
+    bottom: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
     border: 0;
-    border-radius: var(--corner);
-    font: inherit;
-    font-size: 13px;
-    color: #fff;
-    background: rgba(8, 14, 20, 0.62);
-    backdrop-filter: blur(6px);
+    border-radius: 999px;
+    background: rgb(12 18 26 / 0.72);
+    backdrop-filter: blur(8px);
+    color: #fffaf0;
+    font: 500 15px var(--font-sans);
     cursor: pointer;
+    transition: background-color 0.15s ease, scale 140ms var(--ease-out);
   }
-  .sound[aria-pressed='true'] { background: var(--accent); }
-  .tile p {
-    margin: 0;
-    max-width: 30em;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.55;
-  }
-  .more {
-    margin-top: auto;
-    padding-top: 10px;
-    align-self: start;
-    font-size: 15px;
-    font-weight: 500;
-    text-decoration: none;
-    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 1.5px;
-    transition: background-size 320ms var(--ease-out);
-  }
-  /* The line pulls back to the left and the eye follows it to the word. */
-  .more:hover { background-size: 28px 1.5px; }
+  .sound:hover { background: rgb(12 18 26 / 0.9); }
+  .sound:active { scale: 0.96; }
+  .sound:focus-visible { outline: 2px solid #fffaf0; outline-offset: 2px; }
+  .sound svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .sound .cone { fill: currentColor; stroke: none; }
+  .sound .wave { display: none; }
+  .sound[aria-pressed='true'] { background: var(--accent); color: #fff; }
+  :global(.dark) .sound[aria-pressed='true'] { color: #1a1206; }
+  .sound[aria-pressed='true'] .wave { display: inline; }
+  .sound[aria-pressed='true'] .mute { display: none; }
 
-  .code { background: var(--night); color: var(--on-night); box-shadow: none; }
-  .stack {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin: 4px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .stack li {
-    font-family: var(--font-mono);
-    font-size: var(--type-1);
-    color: color-mix(in oklab, var(--on-night) 70%, transparent);
-  }
-  .code :global(.link) { text-decoration-color: currentColor; }
-  .code :global(.link:hover) { color: var(--gold); }
-
-  .video { background: var(--accent); color: #fff8f0; box-shadow: none; }
-  :global(.dark) .video { color: #1c0d03; }
-  .play {
-    position: absolute;
-    right: -26px;
-    bottom: -26px;
-    width: 132px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.16);
-    transition: scale 500ms var(--ease-out);
-  }
-  .play::after {
-    content: '';
-    position: absolute;
-    left: 40%;
-    top: 31%;
-    border-block: 22px solid transparent;
-    border-left: 36px solid currentColor;
-    opacity: 0.85;
-  }
-  .video:hover .play { scale: 1.12; }
-
-  .verse {
-    margin-top: 4px !important;
-    font-family: var(--font-gurmukhi) !important;
-    font-size: 26px !important;
-    color: var(--sea);
-  }
-
-  .tabla { background: color-mix(in oklab, var(--gold) 20%, var(--raised)); box-shadow: none; }
   .drums {
     display: flex;
-    align-items: flex-end;
-    gap: 18px;
-    margin-top: auto;
-    padding-top: 8px;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 18px 26px;
+    margin-top: 30px;
   }
   .drum {
     position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
     background: none;
+    color: var(--ink);
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
-  .bayan { width: 124px; }
-  .dayan { width: 96px; }
   .skin {
+    position: relative;
     display: grid;
     place-items: center;
-    aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(circle, #f6ead2 0 58%, #e2cfa9 59% 66%, #6b4a2b 67% 100%);
-    box-shadow: 0 8px 0 -2px #4a321c, 0 16px 22px -10px rgba(0, 0, 0, 0.45);
-    transition: translate 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
+    background: radial-gradient(circle at 40% 35%, #f6e7c8, #dcc39a 70%, #b89566);
+    box-shadow:
+      0 0 0 6px color-mix(in oklab, var(--tone, var(--gold)) 60%, #6b3d1d),
+      0 14px 24px -12px rgb(0 0 0 / 0.5);
+    transition: scale 120ms var(--ease-out);
   }
+  .bayan .skin { width: 112px; height: 112px; --tone: var(--sea); }
+  .dayan .skin { width: 86px; height: 86px; --tone: var(--gold); }
   .syahi {
     width: 40%;
-    aspect-ratio: 1;
+    height: 40%;
     border-radius: 50%;
-    background: #1d1a17;
+    background: radial-gradient(circle at 40% 35%, #3a3a3a, #111);
   }
-  /* On a real pair the black spot is off centre on the low drum and large and
-     centred on the high one. Drawn the same, the two read as a pair of eyes. */
-  .bayan .syahi { width: 34%; translate: 34% -22%; }
-  .dayan .syahi { width: 50%; }
-  .drum:active .skin {
-    translate: 0 5px;
-    box-shadow: 0 3px 0 -2px #4a321c, 0 8px 14px -10px rgba(0, 0, 0, 0.45);
-  }
-  /* The ring that leaves the drum on each stroke. */
-  .drum::after {
+  .bayan .syahi { translate: 14px 4px; }
+  .skin::after {
     content: '';
     position: absolute;
-    inset: 0;
+    inset: -6px;
     border-radius: 50%;
     box-shadow: 0 0 0 2px var(--accent);
     opacity: 0;
     pointer-events: none;
   }
-  .drum.hit::after { animation: ring 520ms var(--ease-out); }
-  @keyframes ring {
-    from { opacity: 0.8; scale: 0.7; }
-    to { opacity: 0; scale: 1.5; }
+  .drum:active .skin { scale: 0.96; }
+  .drum:global(.hit) .skin::after { animation: ripple 520ms var(--ease-out); }
+  @keyframes ripple {
+    from { opacity: 0.9; scale: 1; }
+    to { opacity: 0; scale: 1.35; }
   }
-
-  @media (min-width: 720px) {
-    .bench { grid-template-columns: repeat(6, 1fr); }
-    .code { grid-column: span 4; }
-    .video { grid-column: span 2; }
-    .words { grid-column: span 2; }
-    .tabla { grid-column: span 4; }
-    .tabla :global(.shot) { aspect-ratio: 16 / 8; }
+  .cap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 18px;
   }
-
-  @media (hover: hover) {
-    .tile { transition: translate 400ms var(--ease-out); }
-    .tile:hover { translate: 0 -4px; }
-  }
-
-  /* ── Life wall ── */
-
-  .wall {
-    columns: 2;
-    column-gap: 12px;
-    margin: clamp(28px, 4vw, 48px) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .wall li { break-inside: avoid; margin-bottom: 12px; }
-  .wall figure {
-    position: relative;
+  .drum-note {
+    flex-basis: 100%;
     margin: 0;
-    overflow: hidden;
-    border-radius: var(--corner);
-    background: var(--raised);
-  }
-  .wall :global(img),
-  .wall :global(video) {
-    display: block;
-    width: 100%;
-    height: auto;
-    transition: scale 600ms var(--ease-out);
-  }
-  .wall figcaption {
-    padding: 10px 12px 12px;
-    font-size: 14px;
-    line-height: 1.35;
+    font-size: 15px;
     color: var(--ink-2);
   }
-  @media (hover: hover) {
-    .wall figure:hover :global(img),
-    .wall figure:hover :global(video) { scale: 1.04; }
+  .drum :global(.bol) {
+    position: absolute;
+    left: 50%;
+    top: 10px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 30px;
+    color: var(--accent);
+    pointer-events: none;
+    animation: bol 700ms var(--ease-out) forwards;
   }
-  @media (min-width: 700px) { .wall { columns: 3; column-gap: 16px; } .wall li { margin-bottom: 16px; } }
-  @media (min-width: 1100px) { .wall { columns: 4; } }
-
-  /* ── Writing and poems ── */
-
-  /* The large h2 rule of this page must not reach a section head. */
-  .section-head h2 {
-    font-size: var(--type-3);
-    font-weight: 600;
-    letter-spacing: 0;
-    line-height: 1.4;
+  @keyframes bol {
+    from { opacity: 1; translate: -50% 0; }
+    to { opacity: 0; translate: calc(-50% + var(--dx, 0px)) -56px; }
   }
 
-  .shelf {
+  .more-reels { margin-top: clamp(48px, 6vw, 80px); }
+  .more-reels h3 {
+    font-size: 22px;
+    font-style: italic;
+    font-weight: 400;
+  }
+  .more-reels ul {
     display: grid;
-    gap: clamp(56px, 8vw, 96px);
+    gap: 0 40px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rule);
   }
-  @media (min-width: 900px) {
-    .shelf { grid-template-columns: 7fr 4fr; }
+  @media (min-width: 760px) { .more-reels ul { grid-template-columns: 1fr 1fr; } }
+  .more-reels a {
+    display: grid;
+    gap: 2px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
   }
-  /* A row here has a title and a year, with no note between them. */
-  .shelf :global(.index a) { grid-template-columns: minmax(0, 1fr) 5ch; }
-  .shelf :global(.index .title) { grid-column: auto; }
+  .r-title {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    transition: color 0.15s ease;
+  }
+  .r-title::after { content: ' ↗'; font-family: var(--font-sans); font-size: 0.7em; color: var(--ink-3); }
+  .r-note { font-size: 15px; color: var(--ink-2); }
+  .more-reels a:hover .r-title { color: var(--accent); }
 
   /* ── Tea ── */
 
-  .tea {
-    display: grid;
-    gap: 28px;
-    align-items: center;
-    padding: clamp(28px, 5vw, 64px);
-    border-radius: var(--corner);
-    background: color-mix(in oklab, var(--sea) 13%, var(--raised));
+  .iroh {
+    margin: 30px 0 0;
+    padding-left: 18px;
+    border-left: 3px solid var(--leaf);
   }
-  .tea :global(.you) {
-    width: min(50%, 220px);
-    height: auto;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    object-position: 50% 10%;
-    border-radius: var(--corner);
-    rotate: 3deg;
-  }
-  @media (min-width: 720px) {
-    .tea { grid-template-columns: 150px 1fr 220px; gap: 48px; }
-    .tea :global(.you) { width: 100%; }
-  }
-  .cup { width: min(150px, 40%); overflow: visible; }
-  .cup path {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .cup .body { fill: var(--raised); }
-  .cup .steam {
-    stroke: var(--sea);
-    stroke-width: 3;
-    animation: steam 3.6s ease-in-out infinite;
-  }
-  .cup .s2 { animation-delay: 0.9s; }
-  .cup .s3 { animation-delay: 1.8s; }
-  @keyframes steam {
-    0% { opacity: 0; translate: 0 8px; }
-    40% { opacity: 0.9; }
-    100% { opacity: 0; translate: 0 -12px; }
-  }
-  blockquote { margin: 0; }
-  blockquote p {
+  .iroh p {
     margin: 0;
     font-family: var(--font-serif);
-    font-size: clamp(24px, 3.4vw, 40px);
     font-style: italic;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
+    font-size: clamp(22px, 2.2vw, 28px);
+    line-height: 1.3;
   }
-  cite {
+  .iroh cite {
     display: block;
-    margin-top: 12px;
+    margin-top: 8px;
     font-style: normal;
     font-size: 15px;
     color: var(--ink-2);
   }
-  .offer {
-    margin: 20px 0 22px;
+  .ch-tea .btn { margin-top: 28px; }
+
+  .cup-wrap {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: 20px;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  .cup {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .cup .steam path {
+    fill: none;
+    stroke: var(--ink-3);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 40 60;
+    animation: steam 3.6s ease-in-out infinite;
+  }
+  .cup .steam path:nth-child(2) { animation-delay: -1.2s; }
+  .cup .steam path:nth-child(3) { animation-delay: -2.4s; }
+  @keyframes steam {
+    from { stroke-dashoffset: 100; opacity: 0; }
+    40% { opacity: 0.9; }
+    to { stroke-dashoffset: 0; opacity: 0; }
+  }
+  .tea-fill {
+    fill: #b0682a;
+    opacity: 0.8;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  :global(.dark) .tea-fill { fill: #d18a45; }
+  /* The cup fills as the chapter comes into view. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .tea-fill {
+        animation: pour linear both;
+        animation-timeline: view();
+        animation-range: entry 20% cover 55%;
+      }
+    }
+  }
+  @keyframes pour {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .cup-wrap :global(.you) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: 50% 15%;
+    rotate: 2deg;
+  }
+
+  .coda {
+    padding-block: 24px 0;
     font-family: var(--font-serif);
-    font-size: 18px;
+    font-size: 20px;
     color: var(--ink-2);
+  }
+
+  /* ── The dock ── */
+
+  .dock {
+    --p: 0;
+    position: fixed;
+    left: 50%;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: min(calc(100vw - 24px), 560px);
+    padding: 6px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--raised) 88%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: 0 16px 40px -24px rgb(0 0 0 / 0.5);
+    translate: -50% 140%;
+    opacity: 0;
+    visibility: hidden;
+    transition: translate 420ms var(--ease-out), opacity 240ms ease, visibility 0s linear 420ms;
+  }
+  .dock:global(.is-on) {
+    translate: -50% 0;
+    opacity: 1;
+    visibility: visible;
+    transition: translate 420ms var(--ease-out), opacity 240ms ease;
+  }
+  .turn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 0.15s ease, scale 140ms var(--ease-out);
+  }
+  .turn:hover { background: color-mix(in oklab, var(--ink) 8%, transparent); }
+  .turn:active { scale: 0.92; }
+  .turn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .track {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 40px;
+  }
+  .stream {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 50%;
+    height: 4px;
+    translate: 0 -50%;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--sea) 35%, transparent);
+  }
+  .track ol {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .track a {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 40px;
+  }
+  .track a::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--tone);
+    transition: background-color 0.2s ease, scale 240ms var(--ease-out);
+  }
+  .track a[aria-current]::before { background: var(--tone); scale: 1.3; }
+  .track a:hover::before { scale: 1.3; }
+  .boat {
+    position: absolute;
+    top: 0;
+    left: calc(12px + var(--p) * (100% - 24px));
+    translate: -50% 0;
+    color: var(--ink);
+    pointer-events: none;
+  }
+  .boat svg { display: block; fill: currentColor; }
+  .boat svg path:last-child { fill: var(--accent); }
+  .here {
+    flex: none;
+    width: 7.5em;
+    margin: 0;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .hint { display: flex; gap: 3px; padding-right: 6px; }
+  @media (max-width: 560px) {
+    .here { width: 6.5em; font-size: 13px; }
+    .hint { display: none; }
+  }
+
+  /* ── Words ── */
+
+  .words-shelf {
+    margin-top: clamp(80px, 10vw, 140px);
+  }
+  .words-shelf h2 {
+    font-size: clamp(36px, 5vw, 64px);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  .shelves {
+    display: grid;
+    gap: 48px 64px;
+    margin-top: 32px;
+  }
+  @media (min-width: 900px) { .shelves { grid-template-columns: 1fr 1fr; } }
+  .shelves h3 {
+    margin-bottom: 12px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .count { margin-left: 6px; font-weight: 400; color: var(--ink-3); }
+  .all { display: inline-block; margin-top: 18px; padding-block: 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cup .steam path { animation: none; opacity: 0.6; stroke-dasharray: none; }
+    .dock { transition: opacity 240ms ease, visibility 0s linear 240ms; }
   }
 </style>

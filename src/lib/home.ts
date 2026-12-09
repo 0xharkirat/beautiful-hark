@@ -16,56 +16,97 @@ export const roles = [
 
 import type { ClipName, PhotoName } from './photos';
 
-export interface Stop {
-  year: string;
-  place: 'Amritsar' | 'Sydney' | 'Newcastle';
+/** The chapters of the home page, in order. A real sequence, so they are numbered. */
+export interface Chapter {
+  id: string;
+  /** Short name, for the river and the keys. */
+  name: string;
+  /** The heading. */
   title: string;
-  body: string;
-  image?: { src: string; alt: string };
-  /** A photo from src/lib/photos.ts, in place of image. */
-  photo?: PhotoName;
+  /** A year, or a word, beside the number. */
+  mark: string;
+  /** The colour of the wash behind it. */
+  tone: 'gold' | 'sea' | 'rose' | 'leaf' | 'accent';
+  /** Short paragraphs, in order. */
+  body: string[];
 }
 
-/** A real sequence, oldest first, so the years are the markers. */
-export const journey: Stop[] = [
+export const chapters: Chapter[] = [
   {
-    year: '2009',
-    place: 'Amritsar',
-    title: 'First time on stage',
-    body: 'A school play based on Cinderella. I found Cinderella for the Prince. I started tabla a few years later, in year 5.',
-    image: {
-      src: '/uploads/about/hark-year1-play-cinderella.webp',
-      alt: 'Hark in the school play Cinderella, Class 1 Annual Function, 2009',
-    },
+    id: 'amritsar',
+    name: 'Amritsar',
+    title: 'Amritsar, where the stage came first',
+    mark: '2009',
+    tone: 'gold',
+    body: [
+      'I was born in Amritsar. Both my parents are teachers.',
+      'My first time on a stage was a school play based on Cinderella, in 2009. My job was to find Cinderella for the Prince. I found her.',
+      'I wanted to join the Indian Navy. My glasses said no. Then CS50 turned me towards computers, and that was that.',
+    ],
   },
   {
-    year: '2022',
-    place: 'Sydney',
-    title: 'Landed in Australia',
-    body: "January. I lived with my uncle Herry and his family, worked in his pizza shop, and we played UNO most nights.",
+    id: 'sydney',
+    name: 'Sydney',
+    title: 'Sydney, pizza and UNO',
+    mark: '2022',
+    tone: 'rose',
+    body: [
+      'In January 2022 I landed in Sydney and moved in with my uncle Herry and his family.',
+      'I worked in his pizza shop. Most nights ended with a game of UNO.',
+    ],
   },
   {
-    year: '2023',
-    place: 'Newcastle',
-    title: 'Arrived on an Amazon truck',
-    body: 'I worked in an Amazon warehouse then. My 1st trip to Newcastle was on one of the trucks, as a passenger.',
+    id: 'newcastle',
+    name: 'Newcastle',
+    title: 'Newcastle, by Amazon truck',
+    mark: '2023',
+    tone: 'sea',
+    body: [
+      'In 2023 I was working in an Amazon warehouse. My first trip to Newcastle was on one of the trucks, as a passenger.',
+      'I came in with the parcels, and I stayed.',
+    ],
   },
   {
-    year: '2024',
-    place: 'Newcastle',
-    title: 'Error 404 - Developer Not Found',
-    body: 'A sign on the SSW office wall, "we are hiring". I had 8 minutes before my tram, and I went in.',
-    photo: 'ssw-team-desks',
+    id: 'tram',
+    name: 'The tram',
+    title: 'The 8 minute tram',
+    mark: '2024',
+    tone: 'accent',
+    body: [
+      'A sign on the SSW office wall said "Error 404 - Developer Not Found. We are hiring."',
+      'I had 8 minutes before my tram. I went in.',
+      'Then I emailed them about every 3 months, for a year.',
+    ],
   },
   {
-    year: '2025',
-    place: 'Newcastle',
-    title: 'Software engineer at SSW',
-    body: 'I emailed about every 3 months for a year. Intern in April, full time 5 months later.',
-    image: {
-      src: '/uploads/about/hark-firebootcamp-graduation.webp',
-      alt: 'Hark at his FireBootCamp graduation',
-    },
+    id: 'ssw',
+    name: 'SSW',
+    title: 'SSW, for real',
+    mark: '2025',
+    tone: 'sea',
+    body: [
+      'Intern in April 2025. Full time 5 months later.',
+      'Now I work on EagleEye with C#, .NET, Azure, Playwright and Flutter. I do developer relations for TinaCMS, and I make videos with SSW TV.',
+    ],
+  },
+  {
+    id: 'tabla',
+    name: 'Tabla',
+    title: 'Tabla, every weekend',
+    mark: 'Since Year 5',
+    tone: 'gold',
+    body: [
+      'I have played tabla since Year 5. Every Saturday and Sunday I play at the Newcastle Gurdwara.',
+      'Sometimes I put a song on and play along with it.',
+    ],
+  },
+  {
+    id: 'tea',
+    name: 'Tea',
+    title: 'Tea, all day',
+    mark: 'Always',
+    tone: 'leaf',
+    body: ['I drink tea all day, like Uncle Iroh. If you are in Newcastle, or online, the next cup is on me.'],
   },
 ];
 

@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
+import Wash from '../../components/Wash.astro';
 import { listPosts } from '../../lib/data';
 
 const posts = await listPosts();
@@ -23,7 +24,11 @@ const shortDate = (d?: string | null) =>
 <Base title="Writing" description="Essays, engineering notes, and small dispatches.">
   <div class="wide">
     <header class="masthead">
-      <h1 class="display">Writing</h1>
+      <Wash class="bloom mast-wash" tone="sea" shape={2} />
+      <div>
+        <h1 class="display">Writing</h1>
+        <p class="lede">Notes on engineering, AI, Azure and life.<span class="keys-only"> Press <kbd>J</kbd> to walk the list.</span></p>
+      </div>
       <Photo name="ssw-tv-talk" sizes="260px" eager />
     </header>
 
@@ -33,7 +38,7 @@ const shortDate = (d?: string | null) =>
           <h2 class="year">{year}</h2>
           <ul class="rows">
             {group.map((p) => (
-              <li>
+              <li data-k>
                 <a href={`/posts/${p._sys.filename}`} class="row">
                   <span class="serif title">{p.title}</span>
                   <span class="meta">{shortDate(p.date)}</span>

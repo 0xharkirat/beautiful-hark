@@ -67,8 +67,8 @@ let n = 0;
     </p>
 
     <div class="actions">
-      <a class="btn" href="/about">Read my story</a>
-      <a class="btn ghost" href="/tea">Have a tea with me</a>
+      <a class="btn" href="#amritsar">Read the chapters</a>
+      <span class="hint keys-only">or press <kbd>J</kbd></span>
     </div>
   </div>
   </div>
@@ -76,7 +76,6 @@ let n = 0;
   {videoSrc && (
     <figure
       class:list={['hero-media', { film: tallSrc }]}
-      style={tallSrc && `--poster-wide:url(${posterOf(videoSrc)});--poster-tall:url(${posterOf(tallSrc)})`}
       data-film-sound={tallSrc && videoSrc.replace(/-wide\.webm$/, '-sound.flac')}
       data-tina-field={tinaField(data, 'image')}
     >
@@ -85,20 +84,32 @@ let n = 0;
         has no poster attribute: the figure shows the correct poster as its
         background until the first frame is drawn.
       -->
+      {tallSrc ? (
+        <picture class="poster">
+          <source srcset={posterOf(tallSrc)} media={tallScreen} />
+          <img src={posterOf(videoSrc)} alt="" width="1600" height="900" fetchpriority="high" decoding="async" />
+        </picture>
+      ) : (
+        <img class="poster" src={posterOf(videoSrc)} alt="" width="1600" height="900" fetchpriority="high" decoding="async" />
+      )}
+      <!--
+        The film never competes with first paint. No autoplay attribute and
+        preload="none": the painted poster above is what the reader sees
+        first, and the script starts the film once the page has loaded and
+        the browser is idle. Then it fades in over the poster.
+      -->
       <video
-        src={tallSrc ? undefined : videoSrc}
-        poster={tallSrc ? undefined : posterOf(videoSrc)}
-        autoplay
+        data-src={tallSrc ? undefined : videoSrc}
         muted
         loop
         playsinline
-        preload="metadata"
-        aria-label={data.image?.alt ?? 'Hark, sitting still'}
+        preload="none"
+        aria-label={data.image?.alt ?? 'Hark, sitting still on a stone in golden water, as leaves fall'}
       >
         {tallSrc && (
           <>
-            <source src={tallSrc} type="video/webm" media={tallScreen} />
-            <source src={videoSrc} type="video/webm" />
+            <source data-src={tallSrc} type="video/webm" media={tallScreen} />
+            <source data-src={videoSrc} type="video/webm" />
           </>
         )}
       </video>
@@ -189,12 +200,17 @@ let n = 0;
     object-position: center top;
   }
   /* The film: the poster of the size that plays, under the video. */
-  .hero .hero-media.film {
-    background: var(--night) var(--poster-wide) center top / cover no-repeat;
+  /* The poster is the first paint. The film lies on it, invisible until it
+     is really playing, then fades in, so there is never a black frame. */
+  .hero .hero-media video {
+    position: absolute;
+    inset: 0;
+    height: 100% !important;
+    opacity: 0;
+    transition: opacity 900ms ease;
   }
-  @media (orientation: portrait) and (max-width: 699px) {
-    .hero .hero-media.film { background-image: var(--poster-tall); }
-  }
+  .hero .hero-media.is-playing video { opacity: 1; }
+  .poster { display: block; }
   /* A scrim under the words. On top of the video, under the sound button. */
   .hero .hero-media::after {
     content: '';
@@ -306,9 +322,12 @@ let n = 0;
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    align-items: center;
+    gap: 12px 16px;
     margin-top: 10px;
   }
+  .hint { font-size: 15px; color: var(--ink-2); }
+  h1 :global(.word:last-child) { font-style: italic; }
 
   /* Two lines at every width. On one line the name ran across the figure in
      the video. Stacked, it stays in the left third and he stays clear. */
@@ -352,6 +371,8 @@ let n = 0;
     .track { color: #8fd6e6; }
     .actions :global(.btn) { background: #fffaf0; color: #14110c; }
     .actions :global(.btn:hover) { background: var(--gold); }
+    .hint { color: rgba(255, 250, 240, 0.86); }
+    .hint :global(kbd) { background: rgba(255, 250, 240, 0.12); border-color: rgba(255, 250, 240, 0.3); color: #fffaf0; }
     .actions :global(.btn.ghost) {
       background: transparent;
       color: #fffaf0;
@@ -610,13 +631,31 @@ let n = 0;
         if (pauseLabel) pauseLabel.textContent = paused ? 'Play' : 'Pause';
       };
 
-      if (still) {
-        video.autoplay = false;
-        video.pause();
-        showPaused(true);
-      } else if (video.autoplay && video.readyState === 0) {
+      /*
+        Give the film its sources only now. Until this runs the video has
+        none, so it costs nothing while the page paints.
+      */
+      const arm = () => {
+        if (video.dataset.armed) return;
+        video.dataset.armed = '1';
+        if (video.dataset.src) video.src = video.dataset.src;
+        video.querySelectorAll<HTMLSourceElement>('source[data-src]').forEach((s) => { s.src = s.dataset.src ?? ''; });
         video.load();
-        void video.play().catch(() => {});
+      };
+      video.addEventListener('playing', () => media.classList.add('is-playing'));
+      const start = () => {
+        arm();
+        void video.play().catch(() => showPaused(true));
+        showPaused(false);
+      };
+      (video as HTMLVideoElement & { start?: () => void }).start = start;
+
+      if (still) {
+        showPaused(true);
+      } else {
+        const later = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 2500 }) : setTimeout(start, 400));
+        if (document.readyState === 'complete') later();
+        else window.addEventListener('load', later, { once: true });
       }
 
       if (media.dataset.soundBound) return;
@@ -826,8 +865,7 @@ let n = 0;
       button.addEventListener('click', () => {
         // Sound with a still picture is confusing, so the film starts with it.
         if (!playing && video.paused) {
-          void video.play().catch(() => {});
-          showPaused(false);
+          (video as HTMLVideoElement & { start?: () => void }).start?.();
         }
         setSound(!playing);
       });
@@ -835,8 +873,7 @@ let n = 0;
       // A paused film is silent.
       pause?.addEventListener('click', () => {
         if (video.paused) {
-          void video.play().catch(() => {});
-          showPaused(false);
+          (video as HTMLVideoElement & { start?: () => void }).start?.();
         } else {
           video.pause();
           if (playing) setSound(false);

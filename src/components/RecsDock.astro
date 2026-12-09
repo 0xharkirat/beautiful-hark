@@ -1,0 +1,172 @@
+---
+/**
+ * The finder for /recommendations: a bar docked at the foot of the screen,
+ * like the river on the home page. Type to narrow the lists as you type, or
+ * jump to a shelf. Press / to search from anywhere on the page.
+ *
+ * Nothing is removed from the page: items that do not match are hidden, and a
+ * shelf with nothing left in it hides its heading too.
+ */
+interface Props {
+  shelves: { id: string; label: string }[];
+}
+const { shelves } = Astro.props;
+---
+
+<div class="finder" data-finder role="search">
+  <label class="find">
+    <span class="sr-only">Search the recommendations</span>
+    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
+    <input type="search" placeholder="Find a film, a book, a talk" autocomplete="off" spellcheck="false" data-find />
+    <kbd class="keys-only" aria-hidden="true">/</kbd>
+  </label>
+  <label class="shelf">
+    <span class="sr-only">Jump to a shelf</span>
+    <select data-shelf>
+      <option value="">Shelves</option>
+      {shelves.map((s) => <option value={s.id}>{s.label}</option>)}
+    </select>
+  </label>
+  <p class="found" data-found aria-live="polite"></p>
+</div>
+
+<script>
+  const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+  function wireFinder() {
+    const finder = document.querySelector<HTMLElement>('[data-finder]');
+    const prose = document.querySelector<HTMLElement>('.prose');
+    if (!finder || !prose || finder.dataset.bound) return;
+    finder.dataset.bound = '1';
+    const input = finder.querySelector<HTMLInputElement>('[data-find]');
+    const shelf = finder.querySelector<HTMLSelectElement>('[data-shelf]');
+    const found = finder.querySelector<HTMLElement>('[data-found]');
+    if (!input || !shelf || !found) return;
+
+    // The server wrote the shelf ids from the same headings, the same way.
+    prose.querySelectorAll<HTMLElement>('h2, h3').forEach((h) => { h.id ||= slug(h.textContent ?? ''); });
+
+    const items = [...prose.querySelectorAll<HTMLLIElement>('li')];
+    const heads = [...prose.querySelectorAll<HTMLElement>('h2, h3')];
+
+    const run = () => {
+      const q = input.value.trim().toLowerCase();
+      let n = 0;
+      for (const li of items) {
+        const hit = !q || (li.textContent ?? '').toLowerCase().includes(q);
+        li.hidden = !hit;
+        if (hit) n++;
+      }
+      // A heading stays only if some list after it, before the next heading, has a match.
+      for (const h of heads) {
+        let el = h.nextElementSibling;
+        let any = false;
+        while (el && !/^H[23]$/.test(el.tagName)) {
+          if (el.matches('ul, ol') && el.querySelector('li:not([hidden])')) any = true;
+          if (el.matches('ul, ol')) el.toggleAttribute('hidden', !el.querySelector('li:not([hidden])'));
+          el = el.nextElementSibling;
+        }
+        // An h2 with only h3 shelves under it keeps itself if any of them do.
+        if (h.tagName === 'H2' && !any) {
+          let next = h.nextElementSibling;
+          while (next && next.tagName !== 'H2') {
+            if (next.matches('ul, ol') && next.querySelector('li:not([hidden])')) any = true;
+            next = next.nextElementSibling;
+          }
+        }
+        h.hidden = Boolean(q) && !any;
+      }
+      prose.classList.toggle('is-finding', Boolean(q));
+      found.textContent = q ? (n === 1 ? '1 match' : `${n} matches`) : '';
+    };
+    input.addEventListener('input', run);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { input.value = ''; run(); input.blur(); }
+    });
+
+    shelf.addEventListener('change', () => {
+      const target = shelf.value && document.getElementById(shelf.value);
+      if (!target) return;
+      if (input.value) { input.value = ''; run(); }
+      target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      shelf.value = '';
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (!document.contains(input)) return;
+      e.preventDefault();
+      input.focus();
+    });
+  }
+  document.addEventListener('astro:page-load', wireFinder);
+</script>
+
+<style>
+  .finder {
+    position: sticky;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: min(calc(100vw - 24px), 620px);
+    margin: 48px auto 0;
+    padding: 6px;
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    background: color-mix(in oklab, var(--raised) 90%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: 0 16px 40px -24px rgb(0 0 0 / 0.5);
+  }
+  .find {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px 0 12px;
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink-3);
+  }
+  .find:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .find svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .find input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 16px var(--font-sans);
+    outline: none;
+  }
+  .find input::placeholder { color: var(--ink-3); }
+  .shelf { flex: none; }
+  .shelf select {
+    max-width: 8.5em;
+    min-height: 44px;
+    padding: 0 30px 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 500 15px var(--font-sans);
+    cursor: pointer;
+  }
+  .found {
+    margin: 0;
+    padding-inline: 8px;
+    font-size: 14px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .found:empty { display: none; }
+  @media (max-width: 560px) {
+    .found { position: absolute; bottom: calc(100% + 6px); left: 12px; padding: 2px 8px; border-radius: 6px; background: var(--raised); }
+  }
+</style>

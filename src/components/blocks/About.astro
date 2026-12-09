@@ -4,6 +4,7 @@ import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { richTextComponents } from '../../lib/richtext';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { AboutBlock } from '../../lib/data';
+import Wash from '../Wash.astro';
 
 interface Props { data: AboutBlock }
 
@@ -13,7 +14,10 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
 ---
 
 <section class="wide about">
-  {data.title && <h1 class="display" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+  <div class="title-wrap">
+    <Wash class="bloom about-wash" tone="gold" shape={0} />
+    {data.title && <h1 class="display" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+  </div>
 
   {data.subtitle && (
     <div data-tina-field={tinaField(data, 'subtitle')} class="subtitle mt-3">
@@ -81,6 +85,8 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
 </section>
 
 <style>
+  .title-wrap { position: relative; isolation: isolate; padding-top: clamp(8px, 2vw, 24px); }
+  .about-wash { left: -4%; top: -8%; width: min(680px, 90%); height: 120%; }
   .subtitle {
     font-family: var(--font-serif);
     font-size: 18px;
@@ -95,6 +101,8 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     that stays in view while its text scrolls past.
   */
   .about > :global(.prose),
+  .title-wrap { position: relative; isolation: isolate; padding-top: clamp(8px, 2vw, 24px); }
+  .about-wash { left: -4%; top: -8%; width: min(680px, 90%); height: 120%; }
   .subtitle { max-width: var(--measure); }
 
   .part { margin-top: 56px; }
@@ -110,7 +118,7 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     height: 4px;
     margin-bottom: 14px;
     border-radius: 2px;
-    background: var(--gold);
+    background: var(--accent);
     transform-origin: 0 50%;
     scale: 0 1;
     transition: scale 700ms var(--ease-out) 250ms;

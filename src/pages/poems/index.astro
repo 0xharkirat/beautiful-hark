@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
+import Wash from '../../components/Wash.astro';
 import { listPoems } from '../../lib/data';
 
 const poems = await listPoems();
@@ -14,7 +15,11 @@ const shortDate = (d?: string | null) =>
 >
   <div class="wide">
     <header class="masthead">
-      <h1 class="display">Poems</h1>
+      <Wash class="bloom mast-wash" tone="gold" shape={0} />
+      <div>
+        <h1 class="display">Poems</h1>
+        <p class="lede">Small poems in Punjabi, Hindi and English.<span class="keys-only"> Press <kbd>J</kbd> to walk the list.</span></p>
+      </div>
       <Photo name="hark-listen" sizes="260px" eager />
     </header>
 
@@ -22,9 +27,9 @@ const shortDate = (d?: string | null) =>
       {poems.map((p) => {
         const pa = (p.language ?? '').toLowerCase() === 'punjabi';
         return (
-          <li>
+          <li data-k>
             <a href={`/poems/${p._sys.filename}`} class="row">
-              <span class:list={['title', pa ? 'gurmukhi' : 'serif']}>
+              <span class:list={['title', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>
                 {p.title}
               </span>
               <span class="meta">{shortDate(p.date)}</span>

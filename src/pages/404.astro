@@ -1,14 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
 import Photo from '../components/Photo.astro';
+import Wash from '../components/Wash.astro';
 ---
 
 <Base title="Not found" description="This page drifted away.">
   <div class="column">
     <Photo class="shrug" name="hark-shrug" sizes="(min-width: 700px) 420px, 80vw" eager />
-    <h1>Not found</h1>
+    <div class="head">
+      <Wash class="bloom w" tone="sea" shape={3} />
+      <h1>Error 404, page not found</h1>
+    </div>
     <p class="serif body mt-3">
-      This page drifted away, or never existed. The parts that do:
+      This page drifted downstream, or never existed. I once walked past a sign like this one and it changed my life, so maybe it is a good sign. The pages that do exist:
     </p>
     <ul class="mt-6 flex flex-wrap gap-x-4 gap-y-1">
       <li><a href="/" class="link">home</a></li>
@@ -24,10 +28,14 @@ import Photo from '../components/Photo.astro';
     width: min(80%, 420px);
     height: auto;
     margin-bottom: 28px;
-    border-radius: 18px;
     rotate: -2deg;
-    box-shadow: 10px 10px 0 var(--gold);
+    mask-image: var(--deckle);
+    mask-size: 100% 100%;
   }
+  .head { position: relative; isolation: isolate; }
+  .head h1 { font-style: italic; font-weight: 400; }
+  .w { left: -5%; bottom: -14px; width: 90%; height: 80px; }
+  li a { display: inline-block; padding-block: 6px; font-size: 18px; }
   .body {
     font-size: 18px;
     line-height: 1.6;

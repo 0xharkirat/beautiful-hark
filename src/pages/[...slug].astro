@@ -4,6 +4,7 @@ import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
 import { getPage, listPages } from '../lib/data';
 import { islands } from '../lib/islands';
+import RecsDock from '../components/RecsDock.astro';
 
 export async function getStaticPaths() {
   const pages = await listPages();
@@ -17,6 +18,18 @@ const slug = (Astro.params.slug ?? '').toString();
 const page = await getPage(slug);
 const data = page.data?.page;
 if (!data) return new Response('Not Found', { status: 404 });
+
+// The shelves of the recommendations page, read from its h2 headings.
+const textOf = (node: any): string => node?.text ?? (node?.children ?? []).map(textOf).join('');
+const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const shelves =
+  slug === 'recommendations'
+    ? (((data as any).body?.children ?? []) as any[])
+        .filter((n) => n?.type === 'h2' || n?.type === 'h3')
+        .map((n) => textOf(n).trim())
+        .filter(Boolean)
+        .map((label) => ({ id: slugOf(label), label }))
+    : [];
 ---
 
 <Base
@@ -27,4 +40,5 @@ if (!data) return new Response('Not Found', { status: 404 });
   <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug }} primary>
     <PageBody data={data} />
   </TinaIsland>
+  {shelves.length > 0 && <RecsDock shelves={shelves} />}
 </Base>

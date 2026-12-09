@@ -1,0 +1,53 @@
+---
+/**
+ * A bloom of watercolour behind something.
+ *
+ * A few soft shapes in one colour, run through the #wc filter in Base.astro,
+ * which wobbles their edges, pools pigment at the rim and adds grain. Each
+ * `shape` is a different hand-placed cluster so two washes on one page do not
+ * look stamped.
+ */
+interface Props {
+  tone?: 'gold' | 'sea' | 'rose' | 'leaf' | 'ink' | 'accent';
+  shape?: 0 | 1 | 2 | 3;
+  class?: string;
+  style?: string;
+}
+
+const { tone = 'gold', shape = 0, class: cls, style } = Astro.props;
+
+const shapes = [
+  // A wide pool with a smaller drop off its edge.
+  [
+    'M60 120 C 40 60, 140 20, 230 40 C 330 60, 380 110, 350 170 C 320 230, 180 250, 110 220 C 60 200, 70 160, 60 120 Z',
+    'M330 60 C 350 40, 390 45, 392 70 C 394 92, 360 100, 344 90 C 330 82, 322 70, 330 60 Z',
+  ],
+  // A tall stroke, as if the brush was pulled down.
+  [
+    'M150 20 C 230 10, 290 70, 280 150 C 270 230, 230 280, 160 270 C 90 260, 70 190, 90 120 C 100 70, 110 26, 150 20 Z',
+    'M260 230 C 300 220, 330 250, 316 274 C 302 296, 262 290, 254 268 C 248 252, 248 236, 260 230 Z',
+  ],
+  // Two pools that met and bled.
+  [
+    'M40 150 C 30 90, 110 60, 170 80 C 220 96, 230 160, 190 200 C 150 240, 50 220, 40 150 Z',
+    'M180 110 C 220 50, 330 50, 360 110 C 390 170, 330 230, 260 220 C 200 210, 160 160, 180 110 Z',
+  ],
+  // A long low band, for under a line of type.
+  [
+    'M20 150 C 60 110, 160 100, 260 110 C 340 118, 390 130, 380 160 C 370 190, 280 200, 180 196 C 90 192, 0 186, 20 150 Z',
+  ],
+];
+---
+
+<svg
+  class:list={['wash', cls]}
+  style={`--tone: var(--${tone});${style ?? ''}`}
+  viewBox="0 0 400 300"
+  preserveAspectRatio="none"
+  aria-hidden="true"
+  focusable="false"
+>
+  <g filter="url(#wc)">
+    {shapes[shape].map((d, i) => <path d={d} opacity={i === 0 ? 1 : 0.8} />)}
+  </g>
+</svg>

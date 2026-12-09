@@ -104,15 +104,19 @@ const config = (await getGlobal()).data?.global ?? null;
       function playVisible() {
         reels?.disconnect();
         if (still.matches || !('IntersectionObserver' in window)) return;
+        // A clip starts only once it has been half on screen for a moment,
+        // so scrolling past a row of them does not download every one.
+        const waits = new WeakMap<Element, number>();
         reels = new IntersectionObserver(
           (entries) => {
             for (const e of entries) {
               const v = e.target as HTMLVideoElement;
-              if (e.isIntersecting) void v.play().catch(() => {});
+              clearTimeout(waits.get(v));
+              if (e.isIntersecting) waits.set(v, window.setTimeout(() => void v.play().catch(() => {}), 900));
               else v.pause();
             }
           },
-          { rootMargin: '10% 0px' },
+          { threshold: 0.5 },
         );
         document.querySelectorAll('video[data-clip]').forEach((v) => reels?.observe(v));
       }

@@ -10,7 +10,7 @@ interface Props {
 
 const { data } = Astro.props;
 const date = data?.date
-  ? new Date(data.date).toLocaleDateString('en-US', {
+  ? new Date(data.date).toLocaleDateString('en-AU', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

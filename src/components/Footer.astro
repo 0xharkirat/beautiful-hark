@@ -103,48 +103,79 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
   </div>
 
   <!--
-    The painting. Two files, one per theme, and only the visible one loads: a
-    display:none image with loading=lazy is never requested.
+    The painting, in full colour. Two files, one per theme, and only the
+    visible one loads: a display:none image with loading=lazy is never
+    requested.
 
-    It prints in grey, like every photo here, and comes up in colour as you
-    reach the end of the page. Hover or tap it to see it all at once.
+    Wide screens show it whole. A phone is too narrow for a 4:1 panorama, so
+    there it folds into two rows, like a strip of film cut in half: Amritsar
+    on top, Newcastle below, the same water running through both. Both rows
+    point at the same file, so it is still one download.
   -->
-  <figure class="art" data-art>
-    <div class="canvas" tabindex="0" aria-describedby="art-what">
-      <img
-        class="day"
-        src="/art/amritsar-newcastle-day-1920.webp"
-        srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 180vw"
-        width="1920"
-        height="440"
-        alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
-        loading="lazy"
-        decoding="async"
-      />
-      <img
-        class="night"
-        src="/art/amritsar-newcastle-night-1920.webp"
-        srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
-        sizes="(min-width: 900px) 100vw, 180vw"
-        width="1920"
-        height="440"
-        alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
-        loading="lazy"
-        decoding="async"
-      />
-      <span class="lamp" aria-hidden="true"></span>
+  <figure class="art">
+    <div class="canvas">
+      <div class="pane whole">
+        <img
+          class="day"
+          src="/art/amritsar-newcastle-day-1920.webp"
+          srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+          sizes="100vw"
+          width="1920"
+          height="440"
+          alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="night"
+          src="/art/amritsar-newcastle-night-1920.webp"
+          srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+          sizes="100vw"
+          width="1920"
+          height="440"
+          alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="lamp" aria-hidden="true"></span>
+      </div>
+      {['a', 'b'].map((half) => (
+        <div class:list={['pane half', half]} aria-hidden={half === 'b' ? 'true' : undefined}>
+          <img
+            class="day"
+            src="/art/amritsar-newcastle-day-1920.webp"
+            srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+            sizes="200vw"
+            width="1920"
+            height="440"
+            alt={half === 'a' ? 'Watercolour. On top, the Golden Temple of Amritsar in its pool. Below, the same water becomes the sea at Nobbys Lighthouse in Newcastle.' : ''}
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            class="night"
+            src="/art/amritsar-newcastle-night-1920.webp"
+            srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+            sizes="200vw"
+            width="1920"
+            height="440"
+            alt={half === 'a' ? 'The same painting at night. The Golden Temple is lit gold, and below it Nobbys Lighthouse throws a beam over the harbour.' : ''}
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="tag mono" aria-hidden="true">{half === 'a' ? 'Amritsar' : 'Newcastle'}</span>
+          {half === 'b' && <span class="lamp" aria-hidden="true"></span>}
+        </div>
+      ))}
     </div>
     <figcaption class="wide legend">
       <span class="pin">
         <span class="where"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar</span>
-        <span class="geo"><span>31.6200° N</span> <span>74.8765° E</span></span>
         <span class="why">Where I was born</span>
       </span>
-      <span class="what" id="art-what">One water, two homes.</span>
+      <span class="what">One water, two homes.</span>
       <span class="pin end">
         <span class="where">Newcastle</span>
-        <span class="geo"><span>32.9183° S</span> <span>151.7975° E</span></span>
         <span class="why">Where I live</span>
       </span>
     </figcaption>
@@ -164,39 +195,9 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
         >{colophon.label}{ext(colophon.url) && <ExternalMark />}</a>, Astro and Geist.
       </p>
     )}
-    <p class="colophon">Painted in Amritsar and Newcastle colours. Printed here in grey.</p>
   </div>
 </footer>
 
-<script>
-  /*
-    --p runs 0 to 1 as the painting comes fully into view. The CSS turns it
-    into colour, and on a phone into a slide from Amritsar to Newcastle.
-    Colour is not motion, so this runs with reduced motion too; the slide is
-    switched off in CSS there.
-  */
-  function wireArt() {
-    const art = document.querySelector<HTMLElement>('[data-art]');
-    if (!art || art.dataset.bound) return;
-    art.dataset.bound = '1';
-    let raf = 0;
-    const tick = () => {
-      raf = 0;
-      const r = art.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (window.innerHeight - r.top) / r.height - 0.15));
-      art.style.setProperty('--p', p.toFixed(3));
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) { window.addEventListener('scroll', on, { passive: true }); on(); }
-        else window.removeEventListener('scroll', on);
-      }
-    }).observe(art);
-    tick();
-  }
-  document.addEventListener('astro:page-load', wireArt);
-</script>
 
 <style>
   .foot { margin-top: clamp(32px, 5vw, 64px); }
@@ -236,6 +237,8 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     align-items: center;
     gap: 6px;
     min-height: 32px;
+    min-width: 24px;
+    padding-right: 4px;
     font-size: 14px;
     color: var(--ink-2);
     text-decoration: none;
@@ -247,41 +250,40 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
   /* ── The painting ── */
 
   .art {
-    --p: 0;
     margin: 0;
-    overflow: hidden;
     border-top: 1px solid var(--rule);
   }
-  .canvas {
-    position: relative;
-    width: max(100%, 900px);
-    background: var(--paper);
-    translate: calc(var(--p) * (100vw - 100%) * var(--slide, 0)) 0;
-    cursor: crosshair;
-    outline-offset: -2px;
-  }
-  @media (max-width: 899px) {
-    .canvas { --slide: 1; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .canvas { --slide: 0; }
-  }
-  .canvas img {
-    display: block;
-    width: 100%;
-    height: auto;
-    filter: grayscale(calc(1 - var(--p))) contrast(calc(1.1 - var(--p) * 0.1));
-    transition: filter var(--time-3) ease;
-  }
-  .canvas:hover img,
-  .canvas:focus-visible img { filter: none; }
+  .canvas { position: relative; background: var(--paper); }
   :global(.dark) .canvas { background: #000; }
-  .canvas .day { mix-blend-mode: multiply; }
-  .canvas .night { display: none; mix-blend-mode: lighten; }
-  :global(.dark) .canvas .day { display: none; }
-  :global(.dark) .canvas .night { display: block; }
+  .pane { position: relative; overflow: hidden; }
+  .pane img { display: block; width: 100%; height: auto; }
+  .pane .night { display: none; }
+  :global(.dark) .pane .day { display: none; }
+  :global(.dark) .pane .night { display: block; }
+  .half { display: none; }
 
-  /* The lighthouse lamp, only at night, only once the colour is in. */
+  .tag {
+    position: absolute;
+    top: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 2px 6px;
+    background: var(--paper);
+    color: var(--ink-2);
+    border: 1px solid var(--rule);
+  }
+  .a .tag { left: var(--pad); }
+  .b .tag { right: var(--pad); }
+
+  @media (max-width: 699px) {
+    .whole { display: none; }
+    .half { display: block; }
+    .half img { width: 200%; max-width: none; }
+    .b img { margin-left: -100%; }
+    .b { border-top: 1px dashed var(--rule-2); }
+  }
+
+  /* The lighthouse lamp, only at night. */
   .lamp { display: none; }
   :global(.dark) .lamp {
     display: block;
@@ -294,12 +296,15 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     border-radius: 50%;
     background: #fff6cf;
     box-shadow: 0 0 22px 10px rgba(255, 232, 160, 0.8);
-    opacity: var(--p);
     animation: lamp 4.2s ease-in-out infinite;
   }
+  :global(.dark) .b .lamp { left: 64.8%; width: 2.2%; }
   @keyframes lamp {
     0%, 62%, 100% { scale: 0.4; filter: brightness(0.4); }
     74% { scale: 1; filter: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.dark) .lamp { animation: none; }
   }
 
   .legend {
@@ -313,13 +318,12 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
   .pin.end { text-align: right; }
   .where { font-size: 14px; font-weight: 500; }
   .where .gurmukhi { margin-right: 6px; color: var(--ink-2); font-weight: 400; }
-  .geo, .why {
+  .why {
     font-family: var(--font-mono);
     font-size: 13px;
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
   }
-  .geo span { display: inline-block; white-space: nowrap; }
   .what {
     align-self: center;
     font-size: clamp(16px, 1.6vw, 20px);

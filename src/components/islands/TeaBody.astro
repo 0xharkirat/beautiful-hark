@@ -38,9 +38,10 @@ const teas = (data?.teas ?? []).flatMap((t) =>
 );
 ---
 
-<section class="column tea-page">
+<section class="wide tea-page">
   {data?.title && <h1 class="page-title" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
 
+  <div class="story">
   {data?.quote && (
     <figure class="pull">
       <blockquote data-tina-field={tinaField(data, 'quote')}><p>&ldquo;{data.quote}&rdquo;</p></blockquote>
@@ -69,6 +70,10 @@ const teas = (data?.teas ?? []).flatMap((t) =>
     </div>
   )}
 
+  </div>
+
+  <div class="pick">
+  <p class="meta pick-head">Pick a time</p>
   <!-- Real links, not buttons. tea.astro's script intercepts the click and
        swaps in the embed, but with the script blocked or still parsing these
        still go somewhere useful: the same event on cal.com. -->
@@ -92,10 +97,35 @@ const teas = (data?.teas ?? []).flatMap((t) =>
       ))
     }
   </ul>
+  </div>
 </section>
 
 <style>
   .tea-page { padding-top: clamp(40px, 7vw, 96px); }
+  .story { max-width: var(--measure); }
+  .pick-head { margin: 40px 0 0; }
+  .pick-head + .teas { margin-top: 10px; }
+  /*
+    Wide screens: the story on the left, the three teas on the right, held in
+    view while you read, so the page is a spread and not a column with a void.
+  */
+  @media (min-width: 1100px) {
+    .tea-page {
+      display: grid;
+      grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr);
+      column-gap: 64px;
+    }
+    .tea-page > :global(.page-title) { grid-column: 1 / -1; }
+    .pick {
+      position: sticky;
+      top: 96px;
+      align-self: start;
+      max-width: 400px;
+      width: 100%;
+      justify-self: end;
+    }
+    .pick-head { margin-top: 0; }
+  }
   .pull { margin: 0; }
   .pull blockquote {
     margin: 0;

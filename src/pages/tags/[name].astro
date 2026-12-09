@@ -27,7 +27,7 @@ const pretty =
     .find((t) => t?.tag?.name && slugify(t.tag.name) === name)?.tag?.name ?? name;
 
 const shortDate = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '';
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 ---
 
 <Base title={pretty} description={`Writing by Hark Singh tagged ${pretty}.`}>

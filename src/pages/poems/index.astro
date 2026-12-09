@@ -5,19 +5,20 @@ import { listPoems } from '../../lib/data';
 const poems = await listPoems();
 const when = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short' }) : '';
-const langs = [...new Set(poems.map((p) => p.language).filter(Boolean))];
+const langs = [...new Set(poems.map((p) => p.language).filter(Boolean))] as string[];
+const tally = langs.map((l) => `${poems.filter((p) => p.language === l).length} in ${l}`).join(', ');
 ---
 
 <Base
   title="Poems"
-  description="Poems by Hark Singh, in Punjabi, Hindi and English."
+  description="Poems by Hark Singh, in Punjabi and English."
 >
   <div class="wide">
     <header class="masthead">
       <h1 class="display">Poems</h1>
       <div>
-        <p class="lede">Short ones, mostly. Some in Gurmukhi, with the English beside it.</p>
-        <p class="count">{poems.length} poems. {langs.join(', ')}.</p>
+        <p class="lede">Poems in Punjabi and English. The Punjabi ones have the English next to each line.</p>
+        <p class="count">{poems.length} poems. {tally}.</p>
       </div>
     </header>
   </div>

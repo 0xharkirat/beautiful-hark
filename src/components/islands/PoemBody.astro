@@ -99,7 +99,9 @@ const numbered = lines.map((line) => {
     letter-spacing: -0.05em;
     line-height: 1.05;
   }
-  .poem-head h1.gurmukhi { letter-spacing: 0; line-height: 1.35; font-weight: 600; }
+  /* Gurmukhi sets larger and darker than Geist at the same size, so the
+     title steps down a size and a weight to sit level with the Latin. */
+  .poem-head h1.gurmukhi { font-size: clamp(30px, 4.2vw, 50px); letter-spacing: 0; line-height: 1.4; font-weight: 500; }
   .poem-head p { margin: 0; }
 
   .poem { display: grid; max-width: 1000px; }
@@ -128,8 +130,8 @@ const numbered = lines.map((line) => {
     letter-spacing: -0.015em;
     white-space: pre-wrap;
   }
-  .src.gurmukhi { font-weight: 400; line-height: 1.8; letter-spacing: 0; }
-  .tr { font-size: 15px; line-height: 1.5; color: var(--ink-3); }
+  .src.gurmukhi { font-size: clamp(21px, 2.1vw, 24px); font-weight: 400; line-height: 1.8; letter-spacing: 0; }
+  .tr { font-size: 17px; line-height: 1.55; color: var(--ink-2); }
 
   @media (min-width: 860px) {
     .two .cols {
@@ -142,7 +144,7 @@ const numbered = lines.map((line) => {
     }
     .two .line { grid-template-columns: 3ch minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: baseline; }
     .two .no { grid-row: auto; padding-top: 0; }
-    .two .tr { font-size: 16px; }
+    .two .tr { font-size: 18px; }
     .two .line:hover { background: var(--raised); }
   }
 

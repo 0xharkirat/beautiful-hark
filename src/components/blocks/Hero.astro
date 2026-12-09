@@ -22,7 +22,8 @@ const tallScreen = '(orientation: portrait) and (max-width: 699px)';
   The spec sheet. Every line is from src/content/pages/about.mdx. If the two
   ever disagree, the about page is right.
 */
-const spec: [string, string][] = [
+const spec: [string, string, string?][] = [
+  ['Name', 'ਹਰਕੀਰਤ ਸਿੰਘ', 'pa'],
   ['Role', 'Software engineer, SSW'],
   ['Works on', 'EagleEye'],
   ['Stack', 'C#, .NET, Azure, Playwright, Flutter'],
@@ -42,26 +43,26 @@ const spec: [string, string][] = [
 
   <div class="sheet">
     <div class="copy">
-      <p class="native gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</p>
       {data.tagline && (
         <p data-tina-field={tinaField(data, 'tagline')} class="tagline whitespace-pre-line">
           {data.tagline}
         </p>
       )}
 
+      <div class="actions">
+        <a class="btn" href="/about">Read my story <span class="arr" aria-hidden="true">→</span></a>
+        <a class="tea" href="/tea">Book a tea <span class="arr" aria-hidden="true">→</span></a>
+        <a class="tea" href="#tabla">Watch me play <span class="arr" aria-hidden="true">↓</span></a>
+      </div>
+
       <dl class="spec">
-        {spec.map(([k, v]) => (
+        {spec.map(([k, v, lang]) => (
           <div>
             <dt>{k}</dt>
-            <dd>{v}</dd>
+            <dd lang={lang} class:list={{ gurmukhi: lang === 'pa' }}>{v}</dd>
           </div>
         ))}
       </dl>
-
-      <div class="actions">
-        <a class="btn" href="/about">Read my story <span class="arr" aria-hidden="true">→</span></a>
-        <a class="tea" href="/tea">Tea's on me <span class="arr" aria-hidden="true">→</span></a>
-      </div>
     </div>
 
     {videoSrc && (
@@ -80,7 +81,7 @@ const spec: [string, string][] = [
             loop
             playsinline
             preload="metadata"
-            aria-label={data.image?.alt ?? 'Hark, sitting still'}
+            aria-label={data.image?.alt ?? 'A painting of Hark, sitting still on a stone in golden water'}
           >
             {tallSrc && (
               <>
@@ -96,7 +97,7 @@ const spec: [string, string][] = [
           </button>
         </div>
         <figcaption>
-          <span>Fig. 1 Hark, sitting still</span>
+          <span>Me, sitting still</span>
           <span class="hint">Hover for colour</span>
         </figcaption>
       </figure>
@@ -151,7 +152,7 @@ const spec: [string, string][] = [
 </script>
 
 <style>
-  .hero { padding-block: clamp(28px, 5vw, 64px) clamp(48px, 7vw, 96px); }
+  .hero { padding-block: clamp(28px, 5vw, 56px) clamp(32px, 4vw, 56px); }
 
   /* The name runs rail to rail, on one line, at every width. */
   .name {
@@ -179,11 +180,10 @@ const spec: [string, string][] = [
   }
 
   .copy { display: grid; align-content: start; gap: 20px; }
-  .native { margin: 0; font-size: 18px; color: var(--ink-2); }
   .tagline {
     margin: 0;
-    max-width: 34ch;
-    font-size: clamp(19px, 1.9vw, 24px);
+    max-width: 40ch;
+    font-size: clamp(18px, 1.7vw, 22px);
     line-height: 1.35;
     font-weight: 500;
     letter-spacing: -0.025em;
@@ -201,8 +201,15 @@ const spec: [string, string][] = [
   }
   .spec dt { font-family: var(--font-mono); font-size: 13px; color: var(--ink-3); }
   .spec dd { margin: 0; color: var(--ink); }
+  .spec dd.gurmukhi { font-size: 16px; line-height: 1.3; }
+  /* Phones: the sheet runs in two columns, key over value, so it is half as tall. */
+  @media (max-width: 699px) {
+    .spec { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+    .spec div { grid-template-columns: 1fr; gap: 2px; padding: 8px 0; }
+    .spec dt { font-size: 12px; }
+  }
 
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 8px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
   .tea {
     display: inline-flex;
     align-items: center;
@@ -235,8 +242,9 @@ const spec: [string, string][] = [
     object-position: center 20%;
     border: 0;
   }
+  /* Phones get the tall cut, cropped square, so the reel below is not pushed a screen away. */
   @media (orientation: portrait) and (max-width: 699px) {
-    .film .frame video { aspect-ratio: 4 / 5; }
+    .film .frame video { aspect-ratio: 4 / 3; object-position: center 28%; }
   }
   .film .frame { filter: none; }
 

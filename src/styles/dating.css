@@ -10,8 +10,8 @@
 
   /*
     Monochrome, like the rest of harksingh.com now, but still its own page:
-    its own bar, its own cards, no site header. One colour, signal red,
-    for the reply button and focus.
+    its own cards, but framed by the same hairline bar and home link as the
+    rest of the site. One colour, signal red, for the reply button.
   */
   --paper: #fafafa;
   --surface: #ffffff;
@@ -33,6 +33,7 @@
   --r-pill: 0px;
 
   --col: 540px;
+  --wide: 1240px;
   --pad: 18px;
 
   --sans: 'Geist', system-ui, sans-serif;

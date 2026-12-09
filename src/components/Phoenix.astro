@@ -171,7 +171,7 @@
       // span.serif specifically: the wordmark also contains HarkLogo, which
       // renders its own span, and a bare `span` selector matches the logo
       // first and measures a 32px empty box.
-      const span = document.querySelector('header .wordmark span.serif');
+      const span = document.querySelector('header .wordmark span.serif, header .brand .name');
       const text = span && [...span.childNodes].find(
         (n) => n.nodeType === 3 && n.textContent.trim()
       );
@@ -183,6 +183,13 @@
         r.setEnd(text, lead + 1);
         const box = r.getBoundingClientRect();
         if (!box.width) return null;
+        // This header is one 60px bar, with no room above the letters for a
+        // bird to stand on them. So it stands at the end of the name instead,
+        // feet on the same line as the text, like one more word.
+        if (span.matches('.brand .name')) {
+          const all = span.getBoundingClientRect();
+          return { x: all.right + CELL / 2 + 4, y: all.bottom - CELL / 2 + 2 };
+        }
         return { x: box.left + box.width / 2, y: box.top - CELL / 2 + 4 };
       } catch {
         return null;
@@ -200,6 +207,9 @@
       el.style.left = `${Math.round(x - CELL / 2)}px`;
       el.style.top = `${Math.round(y - CELL / 2)}px`;
       el.style.transform = facing < 0 ? 'scaleX(-1)' : '';
+      // In the header band the bird sits on the bar, not under its frosted
+      // glass, where it would read as a smudge rather than a bird.
+      el.toggleAttribute('data-high', y < 64);
 
       // Ground shadow. Height is faked, since a page has no ground plane and
       // the bird has no third axis: what actually reads as altitude is the
@@ -727,6 +737,7 @@
   #phoenix[data-burning] {
     z-index: 20;
   }
+  #phoenix[data-high] { z-index: 60; }
 
   /*
     Sits with the bird, behind the content, for the same reason.

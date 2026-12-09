@@ -14,7 +14,7 @@ for (const p of posts) {
 }
 
 const day = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-AU', { day: '2-digit', month: 'short' }) : '';
+  d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
 const tagsOf = (p: (typeof posts)[number]) =>
   (p.tags ?? []).map((t) => t?.tag?.name).filter((n): n is string => !!n);
 ---

@@ -18,23 +18,104 @@ const { data } = Astro.props;
 const blocks = (data as any)?.blocks ?? null;
 const hasBlocks = Array.isArray(blocks) && blocks.length > 0;
 const body = (data as any)?.body ?? null;
+
+/*
+  A long prose page gets a rail on the right: the page's own h2s as an index.
+  Read from the rich-text tree at build time, so it is in the HTML and never
+  moves the text. Recommendations has its own sticky bar instead.
+*/
+const textOf = (n: any): string => (n?.text ?? '') + (n?.children ?? []).map(textOf).join('');
+const slugOf = (t: string) => 'h-' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const heads: string[] = (body?.children ?? []).filter((n: any) => n?.type === 'h2').map(textOf).filter(Boolean);
+// Home has an empty body next to its blocks. An empty article would still
+// bring its top padding, a 96px hole under the hero.
+const hasBody = !!body && (textOf(body).trim() !== '' || JSON.stringify(body).includes('"mdxJsxFlowElement"') || (body.children ?? []).some((n: any) => n?.type && !['p'].includes(n.type)));
+const rail = !hasBlocks && heads.length >= 2 && !Astro.url.pathname.startsWith('/recommendations');
 ---
 {data && (
 	<>
 		{hasBlocks && <Blocks data={data} />}
 
 		{body && (
-			<article class="column page-prose">
+			<article class:list={['page-prose', rail ? 'wide with-rail' : 'column', { 'is-empty': !hasBody }]}>
 				{!hasBlocks && data.title && (
 					<h1 class="page-title" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>
 				)}
-				<div data-tina-field={tinaField(data, 'body')} class="prose">
+				<div data-tina-field={tinaField(data, 'body')} class="prose" data-heads={rail ? '' : undefined}>
 					<TinaMarkdown content={body} components={richTextComponents} />
 				</div>
+				{rail && (
+					<nav class="rail" aria-label="On this page">
+						<p class="meta">On this page</p>
+						<ol>
+							{heads.map((h) => <li><a href={`#${slugOf(h)}`}>{h}</a></li>)}
+						</ol>
+					</nav>
+				)}
 			</article>
 		)}
 	</>
 )}
+
+<script>
+	// The rail's links need targets. The headings come out of rich text without
+	// ids, so they are given the same slugs the rail was built with.
+	function idHeads() {
+		document.querySelectorAll<HTMLElement>('[data-heads] > h2').forEach((h) => {
+			if (!h.id) h.id = 'h-' + (h.textContent ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+		});
+	}
+	document.addEventListener('astro:page-load', idHeads);
+</script>
+
+<style>
+	@media (min-width: 1100px) {
+		.with-rail {
+			display: grid;
+			grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr);
+			column-gap: 64px;
+		}
+		.with-rail > :global(.page-title) { grid-column: 1 / -1; }
+		.with-rail > .prose { grid-column: 1; grid-row: 2; }
+		.rail {
+			grid-column: 2;
+			grid-row: 2;
+			position: sticky;
+			top: 96px;
+			align-self: start;
+			max-width: 300px;
+			justify-self: end;
+			width: 100%;
+			padding-left: 24px;
+			border-left: 1px solid var(--rule);
+		}
+	}
+	/* Still rendered, so Tina can still edit it, but it takes no room. */
+	.is-empty { padding: 0; }
+	.rail { display: none; }
+	@media (min-width: 1100px) { .rail { display: block; } }
+	.rail p { margin: 0 0 8px; }
+	.rail ol { margin: 0; padding: 0; list-style: none; counter-reset: r; }
+	.rail li { counter-increment: r; }
+	.rail a {
+		display: flex;
+		gap: 12px;
+		align-items: center;
+		min-height: 36px;
+		font-size: 14px;
+		color: var(--ink-2);
+		text-decoration: none;
+		border-bottom: 1px solid var(--rule);
+	}
+	.rail a::before {
+		content: counter(r, decimal-leading-zero);
+		font-family: var(--font-mono);
+		font-size: 12px;
+		color: var(--ink-3);
+	}
+	.rail a:hover { color: var(--ink); }
+	:global([data-heads] > h2) { scroll-margin-top: 80px; }
+</style>
 
 <!--
   No image styling here any more. It lived in this file as a `:global` selector

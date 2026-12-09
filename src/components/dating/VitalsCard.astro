@@ -92,6 +92,11 @@ const glyph = (key?: string | null) => EMOJI[key ?? ''] ?? '•';
 
   .chip + .chip { border-left: 1px solid var(--line); }
 
+  @media (min-width: 1000px) {
+    .chips { flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none; }
+    .chip { padding: 12px 14px; }
+  }
+
   .details { margin: 0; padding: 0 var(--pad); list-style: none; }
 
   .detail {

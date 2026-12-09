@@ -12,7 +12,7 @@ import Wash from '../components/Wash.astro';
       <h1>Error 404, page not found</h1>
     </div>
     <p class="serif body mt-3">
-      This page drifted downstream, or never existed. I once walked past a sign like this one and it changed my life, so maybe it is a good sign. The pages that do exist:
+      This page drifted downstream, or never existed. The last 404 sign I saw got me a job, so maybe this one is lucky too. The pages that do exist:
     </p>
     <ul class="mt-6 flex flex-wrap gap-x-4 gap-y-1">
       <li><a href="/" class="link">home</a></li>
@@ -34,7 +34,7 @@ import Wash from '../components/Wash.astro';
   }
   .head { position: relative; isolation: isolate; }
   .head h1 { font-style: italic; font-weight: 400; }
-  .w { left: -5%; bottom: -14px; width: 90%; height: 80px; }
+  .head :global(.w) { left: -5%; bottom: -14px; width: 90%; height: 80px; }
   li a { display: inline-block; padding-block: 6px; font-size: 18px; }
   .body {
     font-size: 18px;

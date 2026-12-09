@@ -112,7 +112,7 @@ const teas = (data?.teas ?? []).flatMap((t) =>
     only ever one rule deciding.
   */
   .tea-head { position: relative; isolation: isolate; }
-  .tea-wash { left: -8%; top: -10%; width: min(420px, 90%); height: 130%; }
+  .tea-head :global(.tea-wash) { left: -8%; top: -10%; width: min(420px, 90%); height: 130%; }
 
   .pull {
     margin: 28px 0 0;

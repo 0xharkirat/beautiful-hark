@@ -86,7 +86,7 @@ const hasTranslation = lines.some((l) => (l?.translation ?? '').trim());
     letter-spacing: -0.02em;
   }
   .poem-head h1.gurmukhi { font-style: normal; letter-spacing: 0; line-height: 1.35; }
-  .title-wash {
+  header :global(.title-wash) {
     left: -6%;
     top: 4%;
     width: min(560px, 95%);

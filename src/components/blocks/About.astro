@@ -86,7 +86,7 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
 
 <style>
   .title-wrap { position: relative; isolation: isolate; padding-top: clamp(8px, 2vw, 24px); }
-  .about-wash { left: -4%; top: -8%; width: min(680px, 90%); height: 120%; }
+  .title-wrap :global(.about-wash) { left: -4%; top: -8%; width: min(680px, 90%); height: 120%; }
   .subtitle {
     font-family: var(--font-serif);
     font-size: 18px;
@@ -101,8 +101,6 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     that stays in view while its text scrolls past.
   */
   .about > :global(.prose),
-  .title-wrap { position: relative; isolation: isolate; padding-top: clamp(8px, 2vw, 24px); }
-  .about-wash { left: -4%; top: -8%; width: min(680px, 90%); height: 120%; }
   .subtitle { max-width: var(--measure); }
 
   .part { margin-top: 56px; }

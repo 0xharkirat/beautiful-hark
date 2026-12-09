@@ -19,7 +19,7 @@ const tea = (await getTea()).data?.tea;
 const shortDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }) : '';
 
-const strip = wall.filter((w) => w.photo).slice(0, 7);
+const strip = wall.filter((w) => w.photo).slice(0, 4);
 const arrow =
   '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
 const out =
@@ -55,7 +55,7 @@ const out =
         {strip.map((w) => (
           <li>
             <figure>
-              <Photo name={w.photo!} sizes="200px" />
+              <Photo name={w.photo!} sizes="(min-width: 600px) 160px, 45vw" />
               <figcaption>{w.caption}</figcaption>
             </figure>
           </li>
@@ -164,37 +164,28 @@ const out =
   }
 
   /*
-    A strip of photos that scrolls sideways under a thumb and snaps. Each
-    photo lifts 2px on hover; the caption is always there, small, because a
-    photo of people should say who and where.
+    Four photos that fit the column: four across on a wide screen, two by two
+    on a phone. Nothing is cut at an edge. Each photo lifts 2px on hover; the
+    caption is always there, small, because a photo of people should say who
+    and where.
   */
   .strip {
-    display: flex;
-    gap: 10px;
-    margin: 20px calc(var(--gutter) * -1) 14px;
-    padding: 4px var(--gutter) 8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px 10px;
+    margin: 20px 0 14px;
+    padding: 4px 0 0;
     list-style: none;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
   }
-  .strip::-webkit-scrollbar { display: none; }
-  .strip li { flex: none; width: 168px; scroll-snap-align: start; }
   @media (max-width: 599px) {
-    .strip li { width: 148px; }
-    .strip :global(img) { height: 186px; }
-  }
-  /* The strip fades at the column's right edge rather than being cut. */
-  @media (min-width: 600px) {
-    .strip { mask-image: linear-gradient(90deg, #000 calc(100% - var(--gutter) - 24px), transparent); }
+    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .strip figure { margin: 0; }
   .strip :global(img) {
     display: block;
     width: 100%;
-    height: 210px;
+    height: auto;
+    aspect-ratio: 4 / 5;
     object-fit: cover;
     border-radius: var(--radius);
     box-shadow: var(--ring);

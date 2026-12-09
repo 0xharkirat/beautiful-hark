@@ -30,9 +30,6 @@ const isActive = (href: string) => {
   return h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
 };
 
-// The wordmark is the way home on a wide screen, so Home is left out of the
-// desktop row. It stays in the menu sheet on a phone, where it is expected.
-const isHome = (href: string) => href === '/' || href === '';
 ---
 
 <header class="site-header" transition:persist>
@@ -43,7 +40,7 @@ const isHome = (href: string) => href === '/' || href === '';
     </a>
 
     <nav aria-label="Primary" class="desk">
-      {nav.filter((n) => !isHome(n.href ?? '')).map((item) => {
+      {nav.map((item) => {
         const href = item.href ?? '#';
         const off = external(href);
         const on = !off && isActive(href);

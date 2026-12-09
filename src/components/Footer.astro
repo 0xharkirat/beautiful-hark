@@ -9,19 +9,20 @@ interface Props {
 }
 
 const LABELS: Record<string, string> = {
-  FaGithub: 'github',
-  FaXTwitter: 'x',
-  FaLinkedin: 'linkedin',
-  FaYoutube: 'youtube',
-  FaFacebookF: 'facebook',
-  AiFillInstagram: 'instagram',
-  'ssw-icon': 'ssw',
+  FaGithub: 'GitHub',
+  FaXTwitter: 'X',
+  FaLinkedin: 'LinkedIn',
+  FaYoutube: 'YouTube',
+  FaFacebookF: 'Facebook',
+  AiFillInstagram: 'Instagram',
+  'ssw-icon': 'SSW',
 };
 
 function label(raw?: string | null) {
   if (!raw) return '';
   if (LABELS[raw]) return LABELS[raw];
-  return raw.replace(/^(Fa6?|Ai(Fill|Outline)?|Bi)/i, '').toLowerCase() || raw;
+  const name = raw.replace(/^(Fa6?|Ai(Fill|Outline)?|Bi)/i, '');
+  return name ? name.charAt(0).toUpperCase() + name.slice(1).toLowerCase() : raw;
 }
 
 const { config } = Astro.props;
@@ -42,10 +43,10 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     <div class="links">
       <!-- Hardcoded beside the socials: hawky is an easter egg and tea is an
            invitation, and neither wants a place in the main nav. -->
-      <a href="/tea" class="quiet">tea</a>
-      <a href="/hawky" class="quiet">hawky</a>
-      <a href="/tags" class="quiet">tags</a>
-      <a href="/feed.xml" class="quiet">rss</a>
+      <a href="/tea" class="quiet">Tea</a>
+      <a href="/hawky" class="quiet">Hawky</a>
+      <a href="/tags" class="quiet">Tags</a>
+      <a href="/feed.xml" class="quiet">RSS</a>
       <span class="sep" aria-hidden="true"></span>
       {social.map((s) => (
         <a
@@ -99,7 +100,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     the paint sits on the page itself.
   -->
   <figure class="art" data-loop>
-    <div class="canvas">
+    <div class="canvas full">
       <img
         class="day"
         src="/art/amritsar-newcastle-day-1920.webp"
@@ -124,10 +125,66 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
       />
       <span class="lamp" aria-hidden="true"></span>
     </div>
+    <!--
+      On a phone the whole painting is a thin strip, so it is shown as two
+      taller panes instead: the temple, then the lighthouse. Same files, so
+      nothing extra is downloaded.
+    -->
+    <div class="panes">
+      <div class="canvas pane temple">
+        <img
+          class="day"
+          src="/art/amritsar-newcastle-day-1920.webp"
+          srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+          sizes="250vw"
+          width="1920"
+          height="440"
+          alt="Watercolour of the Golden Temple of Amritsar standing in its pool."
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="night"
+          src="/art/amritsar-newcastle-night-1920.webp"
+          srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+          sizes="250vw"
+          width="1920"
+          height="440"
+          alt="The Golden Temple at night, lit gold over its pool."
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div class="canvas pane harbour">
+        <img
+          class="day"
+          src="/art/amritsar-newcastle-day-1920.webp"
+          srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+          sizes="250vw"
+          width="1920"
+          height="440"
+          alt="The same water becomes the sea at Nobbys Lighthouse in Newcastle."
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="night"
+          src="/art/amritsar-newcastle-night-1920.webp"
+          srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+          sizes="250vw"
+          width="1920"
+          height="440"
+          alt="Nobbys Lighthouse at night, its beam over the harbour."
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="lamp" aria-hidden="true"></span>
+      </div>
+    </div>
     <figcaption class="column">
-      <span class="place"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
+      <span class="place"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar<span class="long">, where I was born</span></span>
       <span class="what">One water, two homes.</span>
-      <span class="place end">Newcastle, where I live</span>
+      <span class="place end">Newcastle<span class="long">, where I live</span></span>
     </figcaption>
   </figure>
 </footer>
@@ -216,10 +273,36 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     and Nobbys Lighthouse are both always in frame. One water, two homes.
   */
   @media (max-width: 899px) {
-    .canvas {
+    .full {
       width: 118vw;
       translate: -8.5% 0;
     }
+  }
+
+  /*
+    Below 600px: two panes, each showing 40% of the painting at full height.
+    The image is 250% of the pane; the harbour pane slides it left by 150% of
+    the pane so its right 40% shows. The lamp moves with it:
+    82.4% x 2.5 - 150% = 56%.
+  */
+  .panes { display: none; }
+  @media (max-width: 599px) {
+    .full { display: none; }
+    .panes { display: grid; gap: 0; }
+    .pane {
+      width: 100%;
+      aspect-ratio: 768 / 440;
+      overflow: hidden;
+    }
+    .pane img { width: 250%; max-width: none; }
+    .pane.harbour img { margin-left: -150%; }
+    /* The night reflection runs to the pane's foot; fade it out so the two
+       panes meet in water, not at a hard edge. */
+    .pane.temple { mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 82%, transparent); }
+    .pane.harbour { mask-image: none; }
+    :global(.dark) .pane.harbour { background: #000; }
+    :global(.dark) .pane.harbour .lamp { left: 56%; width: 2.75%; }
+    .long { display: none; }
   }
 
   /* The lighthouse lamp turns at night only. Paused off screen (data-loop). */

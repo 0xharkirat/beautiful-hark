@@ -11,23 +11,39 @@ interface Props {
   title: string;
   description: string;
   image?: string;
+  /** Home and about leave the reading column. Widens the phoenix backdrop to match. */
+  wide?: boolean;
+  type?: 'website' | 'article';
+  published?: string | null;
+  jsonLd?: Record<string, unknown>[];
+  /** Keep the page out of search engines. */
+  noindex?: boolean;
 }
 
-const { title, description, image } = Astro.props;
+const { title, description, image, wide = false, type, published, jsonLd, noindex } = Astro.props;
 const config = (await getGlobal()).data?.global ?? null;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
-    <BaseHead title={title} description={description} image={image} />
+    <BaseHead
+      title={title}
+      description={description}
+      image={image}
+      type={type}
+      published={published}
+      jsonLd={jsonLd}
+      noindex={noindex}
+    />
   </head>
   <body class="min-h-dvh flex flex-col">
     <a href="#main" class="skip-link">Skip to content</a>
+    <div class="progress" aria-hidden="true"></div>
     <TinaIsland name="global" wrapper={islands.global.wrapper}>
       <Header config={config} />
     </TinaIsland>
-    <main id="main" class="flex-1">
+    <main id="main" class:list={['flex-1', { 'is-wide': wide }]}>
       <div class="backdrop" aria-hidden="true"></div>
       <slot />
     </main>
@@ -36,5 +52,93 @@ const config = (await getGlobal()).data?.global ?? null;
     </TinaIsland>
 
     <Phoenix />
+
+    <script>
+      /*
+        Small behaviours every page shares.
+
+        Reveal: anything with data-reveal gets .in the first time it is on
+        screen. One observer per page load, dropped on the next navigation.
+
+      */
+      let io: IntersectionObserver | null = null;
+
+      function reveal() {
+        io?.disconnect();
+        const items = document.querySelectorAll<HTMLElement>('[data-reveal]:not(.in)');
+        if (!('IntersectionObserver' in window)) {
+          items.forEach((el) => el.classList.add('in'));
+          return;
+        }
+        io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('in');
+              io?.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -12% 0px' },
+        );
+        items.forEach((el) => io?.observe(el));
+      }
+
+      document.addEventListener('astro:page-load', reveal);
+
+      // Loop: a [data-loop] block runs its animations only while on screen.
+      let loops: IntersectionObserver | null = null;
+      function pauseHidden() {
+        loops?.disconnect();
+        if (!('IntersectionObserver' in window)) return;
+        loops = new IntersectionObserver((entries) => {
+          for (const e of entries) e.target.classList.toggle('is-off', !e.isIntersecting);
+        });
+        document.querySelectorAll('[data-loop]').forEach((el) => loops?.observe(el));
+      }
+      document.addEventListener('astro:page-load', pauseHidden);
+
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // Clip: a [data-clip] video plays only while it is on screen.
+      let reels: IntersectionObserver | null = null;
+      function playVisible() {
+        reels?.disconnect();
+        if (still.matches || !('IntersectionObserver' in window)) return;
+        // A clip starts only once it has been half on screen for a moment,
+        // so scrolling past a row of them does not download every one.
+        const waits = new WeakMap<Element, number>();
+        reels = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              const v = e.target as HTMLVideoElement;
+              clearTimeout(waits.get(v));
+              if (e.isIntersecting) waits.set(v, window.setTimeout(() => void v.play().catch(() => {}), 900));
+              else v.pause();
+            }
+          },
+          { threshold: 0.5 },
+        );
+        document.querySelectorAll('video[data-clip]').forEach((v) => reels?.observe(v));
+      }
+      document.addEventListener('astro:page-load', playVisible);
+
+      /*
+        Bloom on touch. A finger has no hover, so on a touch screen a photo
+        comes up in colour while it sits in the middle band of the screen.
+      */
+      let lit: IntersectionObserver | null = null;
+      function bloomCentred() {
+        lit?.disconnect();
+        if (window.matchMedia('(hover: hover)').matches || !('IntersectionObserver' in window)) return;
+        lit = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) e.target.classList.toggle('is-lit', e.isIntersecting);
+          },
+          { rootMargin: '-38% 0px -38% 0px' },
+        );
+        document.querySelectorAll('.bloom').forEach((el) => lit?.observe(el));
+      }
+      document.addEventListener('astro:page-load', bloomCentred);
+    </script>
   </body>
 </html>

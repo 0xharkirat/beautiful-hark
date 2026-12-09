@@ -67,7 +67,6 @@ const glyph = (key?: string | null) => EMOJI[key ?? ''] ?? '•';
     line-height: 1;
   }
 
-  /* Fades hint that the row keeps going past the edge. */
   .chips {
     gap: 0;
     margin: 0;
@@ -91,6 +90,10 @@ const glyph = (key?: string | null) => EMOJI[key ?? ''] ?? '•';
   }
 
   .chip + .chip { border-left: 1px solid var(--line); }
+
+  /* Wraps at every width: a sideways row cut "5'7"" in half on phones. */
+  .chips { flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none; }
+  .chip { padding: 12px 14px; }
 
   .details { margin: 0; padding: 0 var(--pad); list-style: none; }
 

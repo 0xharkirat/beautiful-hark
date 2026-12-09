@@ -12,7 +12,7 @@
 ---
 
 <div class="checklist" data-checklist="rec" aria-live="polite">
-  <span class="count" data-count>Loading your progress</span>
+  <span class="count" data-count></span>
   <button type="button" class="clear" data-clear hidden>Clear</button>
 </div>
 
@@ -82,9 +82,9 @@
           box.className = 'tick';
           /*
             A bare checkbox with an aria-label, deliberately not a <label>
-            wrapped around the item. Wrapping would make a click anywhere in the
-            row toggle the box, and most of these rows are links: you would tick
-            a film off every time you tried to watch it.
+            wrapped around the item. Wrapping would make a click on a link
+            toggle the box too: you would tick a film off every time you tried
+            to watch it. The row's own click handler below covers the rest.
           */
           box.setAttribute('aria-label', text.length > 80 ? text.slice(0, 80) + '...' : text);
 
@@ -103,6 +103,18 @@
           });
 
           li.prepend(box);
+          li.dataset.key = key;
+
+          /*
+            The row is the target too. A tap on the words ticks the item, as a
+            label would, except on a link inside it: that still opens the film.
+          */
+          li.addEventListener('click', (e) => {
+            const t = e.target;
+            if (t === box || (t instanceof Element && t.closest('a, button, input'))) return;
+            if (window.getSelection && String(window.getSelection()).length) return;
+            box.click();
+          });
         }
 
         clearEl.addEventListener('click', () => {
@@ -111,7 +123,7 @@
             if (!box) continue;
             box.checked = false;
             li.dataset.done = '0';
-            try { localStorage.removeItem(NS + hash(li.textContent.trim())); } catch {}
+            try { localStorage.removeItem(li.dataset.key || NS + hash(li.textContent.trim())); } catch {}
           }
           paint();
         });
@@ -144,23 +156,15 @@
   }
 
   .prose[data-checklist-ready] li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 10px;
-    align-items: baseline;
+    position: relative;
+    padding-left: 34px;
   }
-
-  .prose .tick {
-    /* Sized and positioned to sit on the text baseline rather than float above
-       it, which is what a default checkbox does next to 18px serif. */
-    width: 15px;
-    height: 15px;
-    margin: 0;
-    translate: 0 2px;
-    accent-color: var(--accent);
-    cursor: pointer;
-    flex: none;
+  .prose[data-checklist-ready] li .tick {
+    position: absolute;
+    left: -4px;
+    top: 0;
   }
+  /* The box itself is drawn in global.css, with the other square switches. */
 
   /* Ticked items recede rather than vanish. Someone scanning for what is left
      should be able to skip them, and someone looking for what they liked should
@@ -203,5 +207,5 @@
     text-underline-offset: 3px;
     transition: color 0.15s ease;
   }
-  .checklist .clear:hover { color: var(--accent); }
+  .checklist .clear:hover { color: var(--ink); }
 </style>

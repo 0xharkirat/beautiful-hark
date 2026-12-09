@@ -1,26 +1,65 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/newsreader';
-@import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/noto-sans-gurmukhi';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Metric-matched Arial fallback so the Inter swap doesn't reflow (CLS). */
+/*
+  Geist, the font pack from Vercel (SIL Open Font License). The `geist`
+  package is made for Next.js, so the site loads its font files directly.
+
+  Two families only: Geist for everything said, Geist Mono for everything
+  measured (dates, counts, lengths, coordinates).
+*/
 @font-face {
-  font-family: 'Inter Fallback';
-  src: local('Arial');
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
-  line-gap-override: 0%;
-  size-adjust: 107.12%;
+  font-family: 'Geist';
+  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Italic[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Italic[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
 }
 
+/*
+  Tales of Hark, the monochrome edition.
+
+  Black, white, and the greys between them. One colour, signal red, taken from
+  the turban, and it only ever means "this is live": the sound is on, the page
+  you are on, the thing under the cursor. Photographs are printed in grey and
+  bloom into colour when you look at them. The painting in the footer does the
+  same as you reach the end of the page.
+
+  Every line on the site is 1px. Every corner is square. The page sits between
+  two hairline rails, and a small cross marks each place a rule meets a rail.
+
+  Dark is the default. Light is one press away and gets the same care.
+*/
+
 @theme inline {
-  /* Serif is what Hark wrote. Sans is what the site says. */
-  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Charter, Georgia, serif;
-  --font-sans: 'Inter Variable', 'Inter Fallback', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Geist', system-ui, sans-serif;
+  /* There is no serif any more. The token stays so older markup that asks for
+     it gets the sans, not Georgia. */
+  --font-serif: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-gurmukhi: 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', sans-serif;
 
   --color-paper: var(--paper);
@@ -31,84 +70,99 @@
   --color-accent: var(--accent);
 }
 
-/*
-  Six greys, one accent. Every link, focus ring and rule reads --accent, so this
-  is the only place the site's colour is decided.
-
-  The accent is the phoenix's ember, the one colour the site already owned: the
-  sprite's fire is rgb(214,106,42) and nothing else on the page is not grey.
-  Borrowing it means the hover state and the bird agree instead of introducing a
-  second colour that has to be justified on its own.
-
-  It is a different shade per theme because no single one clears AA on both. The
-  ember at #d66a2a is 5.27:1 on the dark paper but only 3.35:1 on the light,
-  which fails normal text; darkening it far enough for light (4.69:1) drops it to
-  3.77:1 on dark. Same hue, tuned to its background, exactly as the greys are.
-*/
 :root {
-  /* Pins the browser's own chrome - scrollbars, the overscroll strip, any form
-     control - to the theme this site is in, not the one the OS is in. Left
-     undeclared it defaults to `normal`, so a reader on a dark OS gets a dark
-     scrollbar against light paper. It moves with .dark below, not with the OS. */
   color-scheme: light;
 
-  --paper: #faf9f7;
+  /* Contrast is measured against --paper. */
+  --paper: #fafafa;
   --raised: #ffffff;
-  --ink: #161614;      /* 17.2:1 on paper */
-  --ink-2: #5c5b57;    /*  6.5:1 */
-  --ink-3: #6f6e6a;    /*  4.9:1 - the quietest grey that still clears AA */
-  --rule: #e6e5e1;
-  --accent: #b4551e;   /*  4.7:1 - ember, darkened for the light paper */
-  --focus: #161614;    /* see the --focus note below */
+  --sunk: #f2f2f2;
+  --ink: #171717;   /* 17.2:1 */
+  --ink-2: #4d4d4d; /*  8.2:1 */
+  --ink-3: #666666; /*  5.5:1, the quietest text */
+  --rule: #e3e3e3;
+  --rule-2: #c9c9c9;
+  --accent: #d42a12; /*  4.9:1, signal red */
+  --focus: #171717;
+  --on-accent: #ffffff;
 
-  /* One column. Everything lives inside it. */
-  --measure: 640px;
-  --gutter: 24px;
+  /* Kept for components that still read them. Both are greys now. */
+  --gold: var(--ink);
+  --sea: var(--ink-2);
+  --night: #0a0a0a;
+  --on-night: #ededed;
 
-  /*
-    Two curves, and the reason they are not the CSS defaults.
+  /* Type. Three steps for body text, a heading, and a display. */
+  --type-1: 13px;
+  --type-2: 13px;
+  --type-3: 14px;
+  --type-4: 16px;
+  --type-5: 18px;
+  --type-6: 20px;
+  --type-7: 28px;
+  --type-8: 44px;
+  --type-h2: clamp(28px, 3.6vw, 44px);
+  --type-display: clamp(64px, 15vw, 216px);
 
-    The built-in easings are weak: `ease-out` reaches half its distance around
-    40% of the way through, where this curve is past 70%. That early movement is
-    what makes a press or a transition feel like it answered instantly, and the
-    moment the user is watching most closely is the first frame.
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
 
-    --ease-out for anything entering, exiting, or responding to a press.
-    --ease-in-out for something moving across the screen, where the eye wants
-    acceleration at both ends.
+  --corner: 0;
+  --corner-round: 50%;
+  --line: 1px solid var(--rule);
+  --line-strong: 1px solid var(--ink);
 
-    Colour and hover transitions deliberately stay on plain `ease` and are not
-    ported to these. A colour has no direction to accelerate in, and a punchy
-    curve on a hover tint reads as a twitch.
-  */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* The frame: two rails, a gutter outside them, padding inside them. */
+  --wide: 1200px;
+  --gutter: clamp(10px, 3vw, 40px);
+  --pad: clamp(16px, 2.6vw, 32px);
+  --frame: min(calc(100vw - var(--gutter) * 2), var(--wide));
+  --measure: 680px;
+  --rest: max(var(--pad), calc(var(--frame) - var(--measure) - var(--pad)));
+
+  /* Snappy. Nothing on this site takes longer than a third of a second. */
+  --time-1: 120ms;
+  --time-2: 180ms;
+  --time-3: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --ease-in-out: cubic-bezier(0.7, 0, 0.2, 1);
 }
 
 .dark {
   color-scheme: dark;
 
-  --paper: #131312;
-  --raised: #1a1a18;
-  --ink: #eceae5;      /* 15.5:1 on paper */
-  --ink-2: #9d9b95;    /*  6.7:1 */
-  --ink-3: #8b8a84;    /*  5.4:1 */
-  --rule: #333330;
-  --accent: #d66a2a;   /*  5.3:1 - the ember as the sprite draws it */
-  --focus: #eceae5;
+  --paper: #0a0a0a;
+  --raised: #111111;
+  --sunk: #141414;
+  --ink: #ededed;   /* 16.9:1 */
+  --ink-2: #a1a1a1; /*  7.7:1 */
+  --ink-3: #8f8f8f; /*  6.1:1 */
+  --rule: #242424;
+  --rule-2: #3a3a3a;
+  --accent: #ff4d2e; /*  6.0:1 */
+  --focus: #ededed;
+  --on-accent: #0a0a0a;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
     overflow-x: clip;
     scroll-behavior: smooth;
+    scroll-padding-top: 72px;
   }
 
   body {
@@ -118,68 +172,46 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.6;
+    font-feature-settings: 'ss01' off;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Headings are Hark's voice, so serif. Sizes stay modest on purpose:
-     a title should introduce the writing, not replace it. */
   h1, h2, h3, h4 {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.2;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
     margin: 0;
     text-wrap: balance;
   }
-  h1 { font-size: 32px; }
-  h2 { font-size: 22px; }
-  h3 { font-size: 18px; }
-  h4 { font-size: 16px; }
+  h1 { font-size: clamp(36px, 5vw, 56px); letter-spacing: -0.045em; line-height: 1; }
+  h2 { font-size: var(--type-h2); letter-spacing: -0.04em; }
+  h3 { font-size: 18px; letter-spacing: -0.02em; }
+  h4 { font-size: 16px; letter-spacing: -0.01em; }
 
   a { color: inherit; }
 
-  /*
-    Focus is ink, not the accent, and --focus exists so the two cannot drift
-    back together.
-
-    They shared --accent until the accent stopped being grey. Pointing it at the
-    phoenix ember turned every focus ring on the site orange, which is the one
-    place a brand colour does not belong: the ring has to read as the browser's
-    own affordance against arbitrary content, and a coloured outline competes
-    with whatever it is outlining. Hover keeps the ember. Focus does not.
-  */
   :focus-visible {
     outline: 2px solid var(--focus);
-    outline-offset: 3px;
-    border-radius: 2px;
+    outline-offset: 2px;
+    border-radius: 0;
   }
 
   .skip-link {
     position: absolute;
     top: -100px;
     left: var(--gutter);
-    z-index: 60;
-    padding: 8px 14px;
+    z-index: 80;
+    padding: 10px 14px;
     background: var(--ink);
     color: var(--paper);
     font-size: 14px;
-    border-radius: 4px;
+    font-weight: 500;
   }
-  .skip-link:focus { top: 12px; }
+  .skip-link:focus { top: 8px; }
 
-  /*
-    Reduced motion means less movement, not less feedback.
-
-    This used to zero `transition-duration` on every element, which also killed
-    the colour and underline fades. Those carry no motion at all - they are how a
-    link says it is being hovered - so removing them made the site harder to read
-    for someone who asked only not to be moved.
-
-    Restricting `transition-property` instead is the honest version: anything
-    that changes colour or fades still eases, and anything that would travel,
-    scale or sweep now snaps to its end state. Animations are still cut outright,
-    since a keyframe sequence is motion by definition.
-  */
+  /* Less movement, never less feedback: colour and opacity still ease. */
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after {
@@ -187,170 +219,217 @@
       animation-iteration-count: 1 !important;
       transition-property:
         color, background-color, border-color, text-decoration-color,
-        outline-color, fill, stroke, opacity !important;
+        outline-color, fill, stroke, opacity, filter !important;
     }
   }
 }
 
-/* ── Navigating between pages ───────────────────────────────────────── */
+/* ── The rails ─────────────────────────────────────────────────────── */
 
 /*
-  This narrows an existing transition rather than adding one.
-
-  ClientRouter already calls startViewTransition on every navigation, and with
-  no view-transition-name anywhere the browser captured the whole page as one
-  snapshot and crossfaded it at its own default pace. Two problems with that.
-
-  It was too slow. Navigation is the most repeated action on the site, and at
-  that frequency the correct amount of animation is an amount you do not
-  consciously notice. 140ms is near the floor of perceptible and deliberately
-  boring.
-
-  Worse, a whole-page snapshot includes the phoenix, which is position:fixed and
-  moving. Crossfading the page against itself meant crossfading the bird at
-  position A against the bird at position B: a ghost of a second bird on every
-  navigation. Naming only <main> takes the header, footer and bird out of the
-  capture entirely, so the only thing that fades is the only thing that changed.
-
-  Opacity, never transform. A page that slides on every navigation is the exact
-  effect people disable view transitions to escape.
+  Two hairlines down the whole page at the edges of the frame. Fixed, so they
+  cost one layer and no layout. Behind everything, so a photo is never cut.
 */
-/* #main, not `main`. A view-transition-name has to be unique in the document, and
-   a bare tag selector is one nested landmark away from matching twice and taking
-   the whole transition down with it. The id is the guarantee. */
+body::after {
+  content: '';
+  position: fixed;
+  inset-block: 0;
+  left: 50%;
+  width: var(--frame);
+  translate: -50% 0;
+  border-inline: 1px solid var(--rule);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ── Page navigation ───────────────────────────────────────────────── */
+
 #main {
   view-transition-name: hark-main;
-  /* Anchors .backdrop, which is absolutely positioned to main's full height. */
   position: relative;
 }
 
-/*
-  A translucent panel behind the reading column.
-
-  Over the page background it is invisible, since it is the page background.
-  Its whole job is the phoenix: the bird flies at z-index -2, this sits at -1, so
-  wherever the bird crosses the column it is muted to a fifth of its opacity and
-  the text on top stays readable. Outside the column, in the wide margins either
-  side, the bird is untouched and full strength.
-
-  Translucent is load-bearing. An opaque panel here would hide the bird
-  completely, which is the failure the z-index note in Phoenix.astro warns about.
-*/
+/* The bird flies under the page. Inside the frame it is quietened to a
+   ghost so text on top stays sharp; outside the rails it flies at full
+   strength. */
 .backdrop {
   position: absolute;
   inset-block: 0;
   left: 50%;
   translate: -50% 0;
-  width: min(100%, calc(var(--measure) + var(--gutter) * 2));
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  width: var(--frame);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
   z-index: -1;
   pointer-events: none;
 }
 
-/* The rest of the page is identical either side of a swap - the header is even
-   the same DOM node, thanks to transition:persist - so a hard cut is invisible
-   and costs nothing. */
 ::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
+::view-transition-new(root) { animation: none; }
+::view-transition-old(hark-main) { animation: 120ms var(--ease-out) both hark-fade-out; }
+::view-transition-new(hark-main) { animation: 160ms var(--ease-out) both hark-fade-in; }
+@keyframes hark-fade-out { to { opacity: 0; } }
+@keyframes hark-fade-in { from { opacity: 0; } }
+
+/* Theme change wipes down from the top edge, like a shutter. */
+.theme-vt #main { view-transition-name: none; }
+.theme-vt::view-transition-old(root) { animation: none; }
+.theme-vt::view-transition-new(root) { animation: 420ms var(--ease-in-out) both hark-shutter; }
+@keyframes hark-shutter {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
-::view-transition-old(hark-main) {
-  animation: 140ms var(--ease-out) both hark-fade-out;
-}
-::view-transition-new(hark-main) {
-  animation: 140ms var(--ease-out) both hark-fade-in;
-}
+/* ── The frame ─────────────────────────────────────────────────────── */
 
-@keyframes hark-fade-out {
-  to { opacity: 0; }
-}
-@keyframes hark-fade-in {
-  from { opacity: 0; }
-}
-
-/* ── The column ─────────────────────────────────────────────────────── */
-
-.column {
-  width: 100%;
-  max-width: var(--measure);
+.wide {
+  width: var(--frame);
+  max-width: 100%;
   margin-inline: auto;
-  padding-inline: var(--gutter);
+  padding-inline: var(--pad);
 }
 
-/* ── Small shared pieces ────────────────────────────────────────────── */
+/* The frame, with text held to the reading measure at its left edge. */
+.column {
+  width: var(--frame);
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--pad) var(--rest);
+}
 
-.meta {
-  font-family: var(--font-sans);
+/*
+  A section of the frame. A rule across it, rail to rail, and a small cross
+  where the rule meets each rail. The crosses are drawn with two gradients
+  each, so they are pixel exact at any zoom.
+*/
+.sec {
+  position: relative;
+  border-top: 1px solid var(--rule);
+}
+.sec::before,
+.sec::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(var(--ink-3), var(--ink-3)) center / 1px 100% no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) center / 100% 1px no-repeat;
+  pointer-events: none;
+}
+.sec::before { left: -6px; }
+.sec::after { right: -6px; }
+
+/* A section head: a title on the left, a small mono note or link on the right. */
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.head .note,
+.head a.note {
+  font-family: var(--font-mono);
   font-size: 13px;
   color: var(--ink-3);
-  line-height: 1.5;
+  text-decoration: none;
+}
+.head a.note:hover { color: var(--ink); }
+
+/*
+  The hairline grid. The gap is the line: the grid is painted in the rule
+  colour and each cell in the page colour, so every line is exactly 1px and
+  lines never double up where two cells meet.
+*/
+.cells {
+  display: grid;
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.cells > * { background: var(--paper); min-width: 0; }
+
+/*
+  Registration marks: four corner brackets around a piece of media, the way a
+  print shop marks a sheet. Eight gradients, no extra elements. Put .reg on
+  a wrapper with a little padding.
+*/
+.reg {
+  --m: 14px;
+  --c: var(--ink-3);
+  padding: 10px;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / var(--m) 1px,
+    linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--m),
+    linear-gradient(var(--c), var(--c)) 100% 0 / var(--m) 1px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--m),
+    linear-gradient(var(--c), var(--c)) 0 100% / var(--m) 1px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--m),
+    linear-gradient(var(--c), var(--c)) 100% 100% / var(--m) 1px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--m);
+  background-repeat: no-repeat;
+  background-color: var(--paper);
 }
 
+/*
+  Bloom. Photos and clips print in grey and come up in colour when you hover,
+  focus inside, or tap them. A finger has no hover, so on touch the photo
+  blooms while it is centred on screen (see Base.astro).
+*/
+.bloom :is(img, video),
+img.bloom,
+video.bloom {
+  filter: grayscale(1) contrast(1.06);
+  transition: filter var(--time-3) ease;
+}
+.bloom:hover :is(img, video),
+.bloom:focus-within :is(img, video),
+.bloom.is-lit :is(img, video),
+img.bloom:hover,
+img.bloom.is-lit,
+video.bloom.is-lit {
+  filter: none;
+}
+
+/* ── Small shared pieces ───────────────────────────────────────────── */
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
 .label {
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-2);
 }
-
 .mono { font-family: var(--font-mono); }
-.serif { font-family: var(--font-serif); }
-.gurmukhi { font-family: var(--font-gurmukhi); }
+.serif { font-family: var(--font-sans); }
+.gurmukhi { font-family: var(--font-gurmukhi); letter-spacing: 0; }
+.num { font-variant-numeric: tabular-nums; }
 
-/*
-  Small inline links (nav, footer) render as ~22px of text, under the 24px
-  WCAG 2.2 minimum and well under the 44px comfortable target. Pad the hit
-  area out and pull the same amount back as negative margin, so the box
-  grows to 44px without moving anything on screen.
-
-  Because this sets margin-block, a `mt-*` utility on the SAME element is
-  silently overridden. Put spacing on a wrapper instead.
-*/
+/* Pads a small link to a full target without moving it. */
 .tap {
   padding-block: 11px;
   margin-block: -11px;
-  /*
-    The inline axis was missing, so a short word was a short target. "rss" was
-    20px wide and "ssw" 37px, well under the 44px a finger expects, while the
-    block padding above already gave them full height. Height alone is half a
-    hit area.
-
-    10px, not 12px, and the number is set by the row rather than by taste: the
-    footer lays these out with a 20px gap, so 10px each side has the two
-    neighbouring targets meet exactly at the midpoint. Touching is fine;
-    overlapping is not, and 12px would overlap by 4px and hand taps to the wrong
-    link. "rss" lands at 40px, which clears the desktop floor and is as far as
-    this row's spacing allows without moving the words apart.
-
-    The negative margin cancels the padding, so nothing moves on screen. The
-    target grows and the layout does not.
-  */
-  padding-inline: 10px;
-  margin-inline: -10px;
+  padding-inline: 8px;
+  margin-inline: -8px;
 }
 
-/* Quiet link: underline sits close, and the whole link takes the accent on
-   hover.
-
-   The text colour has to move, not just the underline. This rule used to change
-   text-decoration-color alone, which shifted a 1px line from #6f6e6a to #161614
-   and was invisible in practice - two greys, one pixel tall, on an 18px serif
-   line. Colouring the word is what makes the state legible.
-
-   Only colours are animated. text-decoration-thickness would be the obvious
-   thing to grow on hover, but it reflows the line box by a fraction and the
-   text jitters. */
 .link {
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--ink-3);
-  text-underline-offset: 2px;
-  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+  text-decoration-color: var(--rule-2);
+  text-underline-offset: 3px;
+  transition: color var(--time-1) ease, text-decoration-color var(--time-1) ease;
 }
 .link:hover,
 .link:focus-visible {
-  color: var(--accent);
+  color: var(--ink);
   text-decoration-color: var(--accent);
 }
 
@@ -360,52 +439,65 @@
   margin: 0;
 }
 
-/* ── Reading ────────────────────────────────────────────────────────── */
+/* An arrow that leans one step on hover. */
+.arr {
+  display: inline-block;
+  font-family: var(--font-mono);
+  transition: translate var(--time-2) var(--ease-out), color var(--time-1) ease;
+}
+a:hover > .arr,
+a:focus-visible > .arr { translate: 3px 0; color: var(--accent); }
+a:hover > .arr.out,
+a:focus-visible > .arr.out { translate: 2px -2px; }
+
+/* ── Reading ───────────────────────────────────────────────────────── */
 
 .prose {
-  font-family: var(--font-serif);
-  font-size: 18px;
+  font-family: var(--font-sans);
+  font-size: 17px;
   line-height: 1.7;
   color: var(--ink);
+  letter-spacing: -0.005em;
 }
-.prose > * + * { margin-top: 1.25em; }
+.prose > * + * { margin-top: 1.2em; }
+.prose h2 {
+  margin-top: 2.4em;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.prose h3 { font-size: 18px; margin-top: 2em; }
+.prose h2 + *, .prose h3 + * { margin-top: 0.7em; }
 
-.prose h2 { font-size: 22px; margin-top: 2em; }
-.prose h3 { font-size: 18px; margin-top: 1.75em; }
-
-/* Body links read as ink with a grey underline, and turn accent on hover. See
-   the .link rule above for why the text colour moves and the thickness does
-   not. */
 .prose a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--ink-3);
+  text-decoration-color: var(--rule-2);
   text-underline-offset: 3px;
-  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+  transition: color var(--time-1) ease, text-decoration-color var(--time-1) ease;
 }
 .prose a:hover,
-.prose a:focus-visible {
-  color: var(--accent);
-  text-decoration-color: var(--accent);
-}
+.prose a:focus-visible { text-decoration-color: var(--accent); }
 
-.prose ul, .prose ol { padding-left: 1.4em; }
-.prose ul { list-style: disc; }
+.prose strong { font-weight: 600; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose ul { list-style: square; }
 .prose ol { list-style: decimal; }
+.prose li::marker { color: var(--ink-3); }
 .prose li + li { margin-top: 0.4em; }
 
 .prose blockquote {
-  border-left: 2px solid var(--rule);
+  margin-inline: 0;
+  border-left: 1px solid var(--ink);
   padding-left: 1em;
   color: var(--ink-2);
-  font-style: italic;
 }
 
 .prose img,
 .prose video {
   max-width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .prose hr {
@@ -414,23 +506,20 @@
   margin-block: 2.5em;
 }
 
-/* Code stays sans-adjacent: mono, small, on a faint raised surface. */
 .prose code:not(pre code) {
   font-family: var(--font-mono);
-  font-size: 0.85em;
+  font-size: 0.86em;
   padding: 0.1em 0.35em;
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  border: 1px solid var(--rule);
+  background: var(--sunk);
 }
-
 .prose pre {
   font-family: var(--font-mono);
   font-size: 13.5px;
-  line-height: 1.6;
+  line-height: 1.65;
   padding: 16px;
-  border-radius: 4px;
   overflow-x: auto;
-  background: color-mix(in oklab, var(--ink) 5%, transparent);
+  background: var(--sunk);
   border: 1px solid var(--rule);
 }
 .prose pre code { font-size: inherit; }
@@ -438,7 +527,6 @@
 .prose table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font-sans);
   font-size: 15px;
 }
 .prose th, .prose td {
@@ -446,34 +534,499 @@
   padding: 8px 12px;
   border-bottom: 1px solid var(--rule);
 }
-.prose th { font-weight: 600; }
+.prose th {
+  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+}
 
-/*
-  A theme-aware image pair in a post body, matched on filename.
-
-  Raw <picture> is not available here: Tina's parser escapes HTML in a rich-text
-  body into entities, so it renders as literal text, and MDX turns a bare
-  <figure> into a JSX element rather than markup. The only image the body can
-  emit is a markdown one, so the pair is two markdown images and the swap is
-  done in CSS.
-
-  Keyed to .dark rather than prefers-color-scheme on purpose. This site has its
-  own theme toggle, and matching the OS instead would leave the portrait light
-  for a reader who chose dark here.
-
-  Only the visible one is fetched. MarkdownImage sets loading="lazy", and a
-  display:none figure never enters the viewport, so the hidden variant is never
-  requested. Measured: in light theme the dark SVG reports naturalWidth 0.
-*/
+/* Theme-aware image pairs in a post body, matched on filename. Keyed to
+   .dark, not the OS, because the site has its own switch. */
 .prose figure:has(img[src$="-dark.svg"]) { display: none; }
 .dark .prose figure:has(img[src$="-dark.svg"]) { display: block; }
 .dark .prose figure:has(img[src$="-light.svg"]) { display: none; }
-
-/* 330px is the width the action renders at, so showing it larger would only
-   upscale the SVG's own grid. Left aligned like every other image and caption
-   in a post body. */
 .prose figure:has(img[src$="portrait-light.svg"]) img,
 .prose figure:has(img[src$="portrait-dark.svg"]) img {
   width: 330px;
   max-width: 100%;
+}
+
+/* ── Motion shared by every page ───────────────────────────────────── */
+
+/* Reveal on scroll: short, small, and only armed once JS has run. */
+.js [data-reveal] {
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 360ms var(--ease-out),
+    translate 360ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 40ms);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--time-1) ease,
+    color var(--time-1) ease,
+    border-color var(--time-1) ease,
+    scale var(--time-1) var(--ease-out);
+}
+.btn:hover { background: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
+.btn:active { scale: 0.98; }
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-2);
+}
+.btn.ghost:hover { border-color: var(--ink); background: var(--raised); }
+.btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ── Reading progress, on posts and poems ──────────────────────────── */
+
+.progress {
+  display: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 1px;
+  z-index: 70;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  scale: 0 1;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  body:has(main article) .progress {
+    display: block;
+    animation: hark-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes hark-progress { to { scale: 1 1; } }
+
+.is-off,
+.is-off * { animation-play-state: paused !important; }
+
+/* ── Lists of things ───────────────────────────────────────────────── */
+
+/*
+  A row in a list of posts, poems or tags. A mono date in its own column, the
+  title, and an arrow at the end. Hover lifts the row onto the raised grey and
+  the arrow steps forward. Nothing slides.
+*/
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 16px 12px;
+  margin-inline: -12px;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+  transition: background-color var(--time-1) ease;
+}
+.row .title {
+  font-size: clamp(17px, 1.6vw, 20px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.row .meta { white-space: nowrap; }
+.row:hover,
+.row:focus-visible { background: var(--raised); }
+.row:hover .arr { translate: 3px 0; color: var(--accent); }
+@media (min-width: 700px) {
+  .row.dated { grid-template-columns: 9ch minmax(0, 1fr) auto; }
+}
+@media (max-width: 699px) {
+  .row.dated .meta:first-child { grid-column: 1 / -1; order: -1; }
+}
+
+/* The page title on a list page: very large, very tight. */
+.display {
+  margin: 0;
+  font-size: var(--type-display);
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.065em;
+  text-wrap: nowrap;
+}
+
+/*
+  A list page opens with a masthead: the big title, a count, and one line of
+  why. The rule under it runs rail to rail.
+*/
+.masthead {
+  display: grid;
+  gap: 20px;
+  padding-block: clamp(40px, 7vw, 96px) clamp(28px, 4vw, 48px);
+}
+.masthead .lede {
+  margin: 0;
+  max-width: 40ch;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.masthead .count {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+@media (min-width: 900px) {
+  .masthead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-items: end;
+  }
+  .masthead > :last-child { justify-self: end; text-align: right; }
+}
+
+/* Tags and small words: mono, no box, so they never look like controls. */
+.tag {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/* Older pieces the dating and tea pages still reach for. */
+.cta {
+  font-size: var(--type-4);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--time-1) ease;
+}
+.cta:hover,
+.cta:focus-visible { text-decoration-color: var(--accent); }
+
+.field { display: grid; gap: var(--space-2); }
+.field label { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.field input,
+.field textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-2);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.field input:hover,
+.field textarea:hover { border-color: var(--ink); }
+
+/* The header lives inside a Tina island's wrapper div, which is exactly as
+   tall as the header, so a sticky header would have no room to stick. The
+   wrapper sticks instead. */
+body > div:has(> header.bar) {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+/* ── Prose pages (hawky, recommendations, any new page in Tina) ────── */
+
+.page-prose { padding-top: clamp(40px, 7vw, 96px); }
+.page-title {
+  margin-bottom: clamp(28px, 4vw, 48px);
+  padding-bottom: clamp(20px, 3vw, 32px);
+  border-bottom: 1px solid var(--rule);
+  font-size: clamp(38px, 10.5vw, 128px);
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  overflow-wrap: break-word;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Recommendations: a catalogue ──────────────────────────────────── */
+
+:root { --bar-h: 61px; }
+
+.page-recommendations .page-prose { padding-inline: var(--pad); }
+.page-recommendations .page-title {
+  margin-bottom: 0;
+  border-bottom: 0;
+  font-size: clamp(40px, 6.4vw, 88px);
+}
+
+.rec-bar {
+  position: sticky;
+  top: var(--bar-h);
+  z-index: 40;
+  margin-top: 0;
+  border-block: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--paper) 97%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.page-recommendations { display: flex; flex-direction: column; }
+.page-recommendations > .rec-bar { order: 1; }
+.page-recommendations > :not(.rec-bar) { order: 2; }
+.bar-in {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 52px;
+}
+.jump {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  /* The links are added by script; the row is held open so nothing jumps. */
+  min-height: 44px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* A long fade so the last shelf reads as more to scroll, not a cut. */
+.jump[data-more] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
+}
+.jump::-webkit-scrollbar { display: none; }
+.jump a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.jump a:first-child { margin-left: -10px; }
+.jump a:hover { color: var(--ink); }
+.jump a.on { color: var(--ink); }
+.jump a.on::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 1px;
+  background: var(--accent);
+}
+.jump .n, .prose h2 .n {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.tools { display: flex; align-items: center; gap: 12px; flex: none; }
+.filter input {
+  width: 140px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--rule-2);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  border-radius: 0;
+}
+.filter input:focus-visible { outline-offset: 0; border-color: var(--ink); }
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+@media (max-width: 699px) {
+  .bar-in { flex-wrap: wrap; padding-block: 0 6px; }
+  .jump { flex-basis: 100%; }
+  .tools { width: 100%; justify-content: space-between; }
+  .filter { flex: 1; }
+  .filter input { width: 100%; }
+}
+
+/* A square switch: a 1px box, filled with ink when on. */
+.switch input,
+.prose .tick {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background:
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 4px / 16px 1px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 19px / 16px 1px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 4px / 1px 16px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 19px 4px / 1px 16px no-repeat;
+  cursor: pointer;
+  flex: none;
+  translate: none !important;
+}
+.switch input::before,
+.prose .tick::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: var(--ink);
+  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
+  scale: 0.62;
+  opacity: 0;
+  transition: opacity var(--time-1) ease;
+}
+.switch input:checked,
+.prose .tick:checked {
+  background: var(--ink) content-box;
+  padding: 4px;
+}
+.switch input:checked::before,
+.prose .tick:checked::before {
+  opacity: 1;
+  background: var(--paper);
+}
+.switch input:hover,
+.prose .tick:hover {
+  background-image:
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink));
+}
+
+.page-recommendations .prose {
+  max-width: none;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.page-recommendations .prose > p:first-of-type {
+  max-width: 52ch;
+  margin-top: 16px;
+  font-size: clamp(17px, 1.6vw, 20px);
+  color: var(--ink-2);
+}
+.page-recommendations .prose h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 56px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ink);
+  font-size: clamp(24px, 3vw, 36px);
+  letter-spacing: -0.04em;
+  scroll-margin-top: calc(var(--bar-h) + 70px);
+}
+.page-recommendations .prose h3 {
+  margin-top: 32px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+.page-recommendations .prose ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 32px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+.page-recommendations .prose li > :is(p, div) { margin: 0; }
+.page-recommendations .prose li {
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  transition: color var(--time-1) ease;
+}
+.page-recommendations .prose[data-checklist-ready] li {
+  display: block;
+  position: relative;
+  padding-left: 34px;
+  cursor: pointer;
+}
+.page-recommendations .prose[data-checklist-ready] li:hover { background: var(--raised); }
+.page-recommendations .prose li .tick {
+  position: absolute;
+  left: -4px;
+  top: 8px;
+}
+.page-recommendations .prose li a {
+  text-decoration-color: transparent;
+}
+.page-recommendations .prose li a:hover { text-decoration-color: var(--accent); }
+.page-recommendations .prose li .sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.page-recommendations .prose li .dur {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.page-recommendations .prose li[data-done='1'] {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--rule-2);
+}
+.page-recommendations .prose li[data-done='1'] a { color: inherit; }
+.prose.hide-done li[data-done='1'],
+.prose li.is-filtered { display: none !important; }
+.page-recommendations .checklist {
+  min-height: 24px;
+  font-family: var(--font-mono);
+  font-size: 13px;
 }

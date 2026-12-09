@@ -10,46 +10,63 @@ interface Props { data: AboutBlock }
 const { data } = Astro.props;
 const sections = (data.sections ?? []).filter((s) => s !== null);
 const gallery = (data.gallery ?? []).filter((g) => g !== null);
+const idOf = (t?: string | null, i = 0) =>
+  'part-' + ((t ?? String(i)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i);
 ---
 
-<section class="column">
-  {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+<section class="wide about">
+  <div class="lead">
+    <div class="top">
+      {data.title && <h1 class="title" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
 
-  {data.subtitle && (
-    <div data-tina-field={tinaField(data, 'subtitle')} class="subtitle mt-3">
-      <TinaMarkdown content={data.subtitle} components={richTextComponents} />
-    </div>
-  )}
-
-  {data.profileImage && (
-    <figure class="portrait" data-tina-field={tinaField(data, 'profileImage')}>
-      <Image
-        src={data.profileImage}
-        alt={data.imageCaption ?? ''}
-        width={1280}
-        height={854}
-        format="webp"
-        quality={82}
-      />
-      {data.imageCaption && (
-        <figcaption
-          data-tina-field={tinaField(data, 'imageCaption')}
-          class="meta mt-2"
-        >
-          {data.imageCaption}
-        </figcaption>
+      {data.subtitle && (
+        <div data-tina-field={tinaField(data, 'subtitle')} class="subtitle">
+          <TinaMarkdown content={data.subtitle} components={richTextComponents} />
+        </div>
       )}
-    </figure>
-  )}
 
-  {data.summary && (
-    <div data-tina-field={tinaField(data, 'summary')} class="prose mt-8">
-      <TinaMarkdown content={data.summary} components={richTextComponents} />
+      {data.summary && (
+        <div data-tina-field={tinaField(data, 'summary')} class="summary">
+          <TinaMarkdown content={data.summary} components={richTextComponents} />
+        </div>
+      )}
+
+      {sections.length > 1 && (
+        <nav class="toc" aria-label="On this page">
+          <p class="meta">On this page</p>
+          <ol>
+            {sections.map((section, i) => (
+              <li><a href={`#${idOf(section.title, i)}`}>{section.title}</a></li>
+            ))}
+          </ol>
+        </nav>
+      )}
     </div>
-  )}
 
-  {sections.map((section) => (
-    <section class="mt-12" data-tina-field={tinaField(section)}>
+    {data.profileImage && (
+      <figure class="portrait reg bloom" data-tina-field={tinaField(data, 'profileImage')}>
+        <Image
+          src={data.profileImage}
+          alt={data.imageCaption ?? ''}
+          width={1280}
+          height={854}
+          format="webp"
+          quality={82}
+        />
+        {data.imageCaption && (
+          <figcaption
+            data-tina-field={tinaField(data, 'imageCaption')}
+            class="meta"
+          >
+            {data.imageCaption}
+          </figcaption>
+        )}
+      </figure>
+    )}
+  </div>
+
+  {sections.map((section, i) => (
+    <section class="part sec" id={idOf(section.title, i)} data-reveal data-tina-field={tinaField(section)}>
       {section.title && <h2>{section.title}</h2>}
       {section.content && (
         <div class="prose mt-3">
@@ -60,9 +77,9 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
   ))}
 
   {gallery.length > 0 && (
-    <div data-tina-field={tinaField(data, 'gallery')} class="gallery mt-12">
+    <div data-tina-field={tinaField(data, 'gallery')} class="gallery">
       {gallery.map((g) => (
-        <figure>
+        <figure class="bloom">
           {g.url && (
             <Image
               src={g.url}
@@ -81,25 +98,111 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
 </section>
 
 <style>
-  .subtitle {
-    font-family: var(--font-serif);
-    font-size: 18px;
-    line-height: 1.6;
-    font-style: italic;
-    color: var(--ink-2);
+  .about { padding-top: clamp(32px, 5vw, 64px); }
+  .lead {
+    display: grid;
+    gap: 32px;
+    padding-bottom: clamp(24px, 4vw, 48px);
+    border-bottom: 1px solid var(--rule);
   }
+  @media (min-width: 960px) {
+    .lead { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 56px; align-items: start; }
+  }
+  .top { display: grid; align-content: start; gap: 20px; }
+  .title {
+    font-size: clamp(52px, 7.4vw, 104px);
+    line-height: 0.88;
+    letter-spacing: -0.065em;
+  }
+  .subtitle {
+    max-width: 52ch;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-3);
+  }
+  .subtitle :global(p) { margin: 0; }
+  .subtitle :global(strong) { color: var(--ink); font-weight: 500; }
 
-  .portrait { margin: 32px 0 0; }
+  .portrait { margin: 0; }
   .portrait :global(img) {
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 4px;
+    aspect-ratio: 4 / 5;
+    max-height: 72svh;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  @media (max-width: 959px) {
+    .portrait :global(img) { aspect-ratio: 3 / 2; }
+  }
+  .portrait figcaption {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+  }
+
+  .summary {
+    max-width: 30ch;
+    font-size: clamp(20px, 2.2vw, 28px);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+  }
+  .summary :global(p) { margin: 0; }
+  .summary :global(a) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--rule-2);
+  }
+  .summary :global(a:hover) { text-decoration-color: var(--accent); }
+
+  .toc { margin-top: 8px; border-top: 1px solid var(--rule); padding-top: 14px; }
+  .toc p { margin: 0 0 6px; }
+  .toc ol { margin: 0; padding: 0; list-style: none; counter-reset: toc; }
+  .toc li { counter-increment: toc; }
+  .toc a {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 36px;
+    font-size: 15px;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc a::before {
+    content: counter(toc, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .toc a:hover { color: var(--ink); }
+
+  .part { padding-block: clamp(32px, 5vw, 56px); }
+  .part h2 {
+    font-size: clamp(22px, 2.4vw, 28px);
+    letter-spacing: -0.035em;
+    max-width: 16ch;
+  }
+  .part { scroll-margin-top: 72px; }
+  .part :global(.prose) { max-width: 620px; }
+  @media (min-width: 900px) {
+    .part {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 0 48px;
+    }
+    .part h2 { position: sticky; top: 92px; align-self: start; }
+    .part :global(.prose) { margin-top: 0; }
   }
 
   .gallery {
     display: grid;
     gap: 16px;
+    margin-top: 24px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .gallery figure { margin: 0; }
@@ -107,10 +210,9 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 4px;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
   }
-
-  @media (max-width: 520px) {
-    .gallery { grid-template-columns: 1fr; }
-  }
+  .gallery figcaption { margin-top: 8px !important; }
+  @media (min-width: 900px) { .gallery { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
 </style>

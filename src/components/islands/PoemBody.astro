@@ -1,66 +1,169 @@
 ---
 import { tinaField } from '@tinacms/astro/tina-field';
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import { richTextComponents } from '../../lib/richtext';
 import type { CmsPoem } from '../../lib/data';
+import PoemTitle from '../PoemTitle.astro';
 
 interface Props { data?: CmsPoem | null; }
 
 const { data } = Astro.props;
 const isPa = (data?.language ?? '').toLowerCase() === 'punjabi';
 const date = data?.date
-  ? new Date(data.date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-    })
+  ? new Date(data.date).toLocaleDateString('en-AU', { year: 'numeric', month: 'long' })
   : '';
 const lines = (data?.lines ?? []).filter((l) => l !== null);
+const hasTranslation = lines.some((l) => (l?.translation ?? '').trim());
+const note = (data as any)?.description;
+const hasNote = !!note && (typeof note === 'string' ? note.trim() !== '' : (note.children ?? []).length > 0);
+
+// Line numbers count only lines with words, the way a printed poem does.
+let n = 0;
+const numbered = lines.map((line) => {
+  const text = line?.text ?? '';
+  const blank = !text.trim();
+  return { line, text, blank, no: blank ? 0 : ++n };
+});
 ---
 
 {data && (
-  <div class="column">
-    <header class="mb-10">
+  <div class="wide poem-page">
+    <header class="poem-head">
+      <a class="back meta" href="/poems"><span aria-hidden="true">←</span> Poems</a>
       <h1
         data-tina-field={tinaField(data, 'title')}
-        class:list={[isPa ? 'gurmukhi' : 'serif']}
+        class:list={[{ pa: isPa }]}
       >
-        {data.title}
+        <PoemTitle title={data.title} pa={isPa} />
       </h1>
-      {date && <p class="meta mt-2">{date}</p>}
+      <p class="meta">
+        {data.language}{date && <> / {date}</>} / {n} lines
+      </p>
     </header>
 
-    <div data-tina-field={tinaField(data, 'lines')} class="poem">
-      {lines.map((line) => {
-        const text = line?.text ?? '';
+    <div
+      data-tina-field={tinaField(data, 'lines')}
+      class:list={['poem', { two: hasTranslation }]}
+    >
+      {hasTranslation && (
+        <div class="cols meta" aria-hidden="true">
+          <span></span>
+          <span>{data.language}</span>
+          <span>English</span>
+        </div>
+      )}
+      {numbered.map(({ line, text, blank, no }) => {
         const translation = line?.translation?.trim() ?? '';
-        return (
-          <p class:list={['line', { blank: !text.trim() }]}>
-            <span class:list={[isPa ? 'gurmukhi' : 'serif']}>{text || ' '}</span>
-            {translation && <span class="serif translation">{translation}</span>}
+        return blank ? (
+          <p class="line blank" aria-hidden="true"></p>
+        ) : (
+          <p class="line">
+            <span class="no" aria-hidden="true">{no}</span>
+            <span class:list={['src', { gurmukhi: isPa }]} lang={isPa ? 'pa' : undefined}>{text}</span>
+            {translation && <span class="tr">{translation}</span>}
           </p>
         );
       })}
     </div>
+
+    {hasNote && (
+      <aside class="note" data-tina-field={tinaField(data as any, 'description')}>
+        <h2 class="meta">About this poem</h2>
+        {typeof note === 'string' ? <p>{note}</p> : <TinaMarkdown content={note} components={richTextComponents} />}
+      </aside>
+    )}
   </div>
 )}
 
 <style>
-  .poem {
-    display: flex;
-    flex-direction: column;
-    gap: 1.1em;
+  .poem-page { padding-top: clamp(32px, 6vw, 80px); }
+  .poem-head {
+    display: grid;
+    gap: 14px;
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--rule);
   }
+  .back {
+    justify-self: start;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 32px;
+    text-decoration: none;
+  }
+  .back:hover { color: var(--ink); }
+  .poem-head h1 {
+    max-width: 22ch;
+    font-size: clamp(32px, 5vw, 60px);
+    letter-spacing: -0.05em;
+    line-height: 1.05;
+  }
+  /* Gurmukhi sets larger and darker than Geist at the same size, so the
+     title steps down a size and a weight to sit level with the Latin. */
+  .poem-head h1.pa { font-size: clamp(30px, 4.2vw, 50px); letter-spacing: 0; line-height: 1.4; font-weight: 500; }
+  /* The English gloss drops to a second line in Geist, quieter than the Gurmukhi. */
+  .poem-head h1.pa :global(.gloss) {
+    display: block;
+    margin-top: 4px;
+    font-size: clamp(18px, 2vw, 24px);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--ink-2);
+  }
+  .poem-head p { margin: 0; }
+
+  .poem { display: grid; max-width: 1000px; }
+  .cols { display: none; }
   .line {
     display: grid;
-    gap: 2px;
+    grid-template-columns: 3ch minmax(0, 1fr);
+    gap: 2px 20px;
     margin: 0;
-    font-size: 18px;
-    line-height: 1.55;
+    padding: 6px 0;
+  }
+  .line.blank { height: 20px; padding: 0; }
+  .no {
+    grid-row: span 2;
+    padding-top: 0.45em;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .src {
+    font-size: clamp(19px, 2vw, 22px);
+    font-weight: 500;
+    line-height: 1.6;
+    letter-spacing: -0.015em;
     white-space: pre-wrap;
   }
-  .line.blank { min-height: 0.5em; }
-  .translation {
-    font-size: 15px;
-    font-style: italic;
-    color: var(--ink-3);
-    line-height: 1.45;
+  .src.gurmukhi { font-size: clamp(21px, 2.1vw, 24px); font-weight: 400; line-height: 1.8; letter-spacing: 0; }
+  .tr { font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+
+  @media (min-width: 860px) {
+    .two .cols {
+      display: grid;
+      grid-template-columns: 3ch minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0 32px;
+      padding-bottom: 10px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .two .line { grid-template-columns: 3ch minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: baseline; }
+    .two .no { grid-row: auto; padding-top: 0; }
+    .two .tr { font-size: 18px; }
+    .two .line:hover { background: var(--raised); }
   }
+
+  .note {
+    max-width: var(--measure);
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+  }
+  .note h2 { margin-bottom: 12px; font-weight: 400; letter-spacing: 0; }
+  .note :global(p) { margin: 0 0 1em; color: var(--ink-2); line-height: 1.7; }
 </style>

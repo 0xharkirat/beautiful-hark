@@ -299,10 +299,10 @@ const data = (await getTea()).data?.tea ?? null;
     tested at. Taller inside the column beats wider outside it.
   */
   .stage {
-    width: 100%;
-    max-width: var(--measure);
+    width: var(--frame);
+    max-width: 100%;
     margin-inline: auto;
-    padding-inline: var(--gutter);
+    padding-inline: var(--pad) var(--rest);
   }
 
   .stage-title {

@@ -1,0 +1,30 @@
+---
+/*
+  A short silent loop. It loads nothing until it is near the screen, and it
+  plays only while it is on screen. The observer is in Base.astro. With
+  reduced motion the poster stays and the clip never starts.
+*/
+import { clips, type ClipName } from '../lib/photos';
+
+interface Props {
+  name: ClipName;
+  class?: string;
+}
+
+const { name, class: cls } = Astro.props;
+const meta = clips[name];
+---
+
+<video
+  class={cls}
+  data-clip
+  src={`/clips/${name}.webm`}
+  poster={`/clips/${name}-poster.webp`}
+  width={meta.w}
+  height={meta.h}
+  aria-label={meta.label}
+  muted
+  loop
+  playsinline
+  preload="none"
+></video>

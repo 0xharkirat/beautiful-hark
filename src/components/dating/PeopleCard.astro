@@ -12,7 +12,7 @@ const { heading, items } = Astro.props;
       <li class="voucher">
         <p class="q">{t.q}</p>
         <blockquote class="display body">{t.body}</blockquote>
-        <cite class="by">— {t.by}</cite>
+        <cite class="by">- {t.by}</cite>
       </li>
     ))}
   </ul>
@@ -60,5 +60,11 @@ const { heading, items } = Astro.props;
 
   @media (min-width: 760px) {
     .voucher { flex-basis: 300px; }
+  }
+
+  /* With room to spare, every card is shown, stacked, nothing cut at an edge. */
+  @media (min-width: 1000px) {
+    .rail { display: grid; gap: 12px; margin: 0; padding: 0; overflow: visible; }
+    .head { text-align: left; }
   }
 </style>

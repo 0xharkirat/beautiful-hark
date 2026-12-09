@@ -13,7 +13,7 @@
       },
       {
         "href": "/posts",
-        "label": "Blog"
+        "label": "Writing"
       },
       {
         "href": "/poems",
@@ -35,11 +35,11 @@
         "heading": "Read",
         "links": [
           {
-            "label": "Latest posts",
+            "label": "Writing",
             "href": "/posts"
           },
           {
-            "label": "Poetry",
+            "label": "Poems",
             "href": "/poems"
           },
           {

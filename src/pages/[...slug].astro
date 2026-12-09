@@ -26,14 +26,11 @@ if (!data) return new Response('Not Found', { status: 404 });
   wide={slug === 'about'}
 >
   {slug === 'recommendations' ? (
-    <div class="wide recs-layout">
-      <div class="recs-main">
-        <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug }} primary>
-          <PageBody data={data} />
-        </TinaIsland>
-      </div>
-      <RecsTools />
-    </div>
+    <RecsTools>
+      <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug }} primary>
+        <PageBody data={data} />
+      </TinaIsland>
+    </RecsTools>
   ) : (
     <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug }} primary>
       <PageBody data={data} />

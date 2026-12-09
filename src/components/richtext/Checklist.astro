@@ -12,7 +12,7 @@
 ---
 
 <div class="checklist" data-checklist="rec" aria-live="polite">
-  <span class="count" data-count>Loading your progress</span>
+  <span class="count" data-count></span>
   <button type="button" class="clear" data-clear hidden>Clear</button>
 </div>
 
@@ -102,7 +102,11 @@
             paint();
           });
 
-          li.prepend(box);
+          // Where the page has wrapped the item in a label (recommendations),
+          // the box goes inside it, so the words are part of the tick target.
+          // A link inside the label still just opens the link.
+          const row = li.querySelector(':scope > .rec-row');
+          (row || li).prepend(box);
         }
 
         clearEl.addEventListener('click', () => {

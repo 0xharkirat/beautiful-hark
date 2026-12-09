@@ -5,6 +5,7 @@ import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PoemBody from '../../components/islands/PoemBody.astro';
 import { getPoem, listPoems } from '../../lib/data';
 import { islands } from '../../lib/islands';
+import PoemTitle from '../../components/PoemTitle.astro';
 
 export async function getStaticPaths() {
   const poems = await listPoems();
@@ -47,13 +48,13 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
         {prev && (
           <a href={`/poems/${prev.slug}`} class="adjacent">
             <span class="meta"><span aria-hidden="true">&larr;</span> Older</span>
-            <span class:list={['t', isPa(prev.lang) ? 'gurmukhi' : 'serif']}>{prev.title}</span>
+            <span class:list={['t', { pa: isPa(prev.lang) }]}><PoemTitle title={prev.title} pa={isPa(prev.lang)} stack /></span>
           </a>
         )}
         {next && (
           <a href={`/poems/${next.slug}`} class="adjacent next">
             <span class="meta">Newer <span aria-hidden="true">&rarr;</span></span>
-            <span class:list={['t', isPa(next.lang) ? 'gurmukhi' : 'serif']}>{next.title}</span>
+            <span class:list={['t', { pa: isPa(next.lang) }]}><PoemTitle title={next.title} pa={isPa(next.lang)} stack /></span>
           </a>
         )}
       </div>
@@ -82,6 +83,6 @@ const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
   .next { text-align: right; }
   @media (min-width: 640px) { .next:only-child { grid-column: 2; } }
   .t { font-size: 16.5px; font-weight: 550; line-height: 1.35; letter-spacing: -0.01em; text-wrap: balance; }
-  .t.gurmukhi { font-weight: 500; }
-  .t.serif { font-weight: 400; font-size: 18px; }
+  .t.pa { font-size: 20px; font-weight: 500; line-height: 1.6; }
+  .t :global(.serif) { font-weight: 400; font-size: 18px; }
 </style>

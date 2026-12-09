@@ -3,6 +3,7 @@ import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsPoem } from '../../lib/data';
 import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
 import { richTextComponents } from '../../lib/richtext';
+import PoemTitle from '../PoemTitle.astro';
 
 interface Props { data?: CmsPoem | null; }
 
@@ -21,12 +22,8 @@ const paras = about.split(/\n{2,}/);
     <a href="/poems" class="back"><span aria-hidden="true">&larr;</span> Poems</a>
     <div class="sheet">
       <header>
-        <h1
-          data-tina-field={tinaField(data, 'title')}
-          class:list={[isPa ? 'gurmukhi' : 'serif']}
-          lang={isPa ? 'pa' : undefined}
-        >
-          {data.title}
+        <h1 data-tina-field={tinaField(data, 'title')} class:list={{ pa: isPa }}>
+          <PoemTitle title={data.title} pa={isPa} stack />
         </h1>
         <p class="meta">{data.language}{date && <> · {date}</>}</p>
       </header>
@@ -93,7 +90,8 @@ const paras = about.split(/\n{2,}/);
     opacity: 0.6;
   }
   h1 { font-size: clamp(28px, 4vw, 38px); font-weight: 400; letter-spacing: -0.02em; line-height: 1.3; }
-  h1.gurmukhi { font-weight: 600; letter-spacing: 0; line-height: 1.55; }
+  h1.pa { letter-spacing: 0; }
+  h1.pa :global(.gurmukhi) { font-weight: 600; line-height: 1.55; }
   header .meta { margin: 10px 0 0; }
 
   .poem { display: flex; flex-direction: column; gap: 1.1em; margin-top: 36px; }
@@ -103,7 +101,9 @@ const paras = about.split(/\n{2,}/);
   /* Gurmukhi sits on a headline and its vowel signs reach above and below it,
      so it needs more air than Latin text at the same size. */
   .pa .orig { font-size: 21px; line-height: 1.95; font-weight: 450; }
-  .translation { font-family: var(--font-serif); font-size: 15.5px; font-style: italic; color: var(--ink-3); line-height: 1.5; }
+  /* The English sits right under its line: upright, full size, one step quieter. */
+  .translation { font-size: 16.5px; line-height: 1.55; color: var(--ink-2); }
+  .pa .line:not(.blank) { padding-bottom: 0.2em; }
 
   .about {
     margin-top: 28px;

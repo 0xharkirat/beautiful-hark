@@ -1,0 +1,37 @@
+---
+/*
+  A Punjabi poem title is written "ਭੂਆ (Bhua - my aunt, dad's elder sister)".
+  The Gurmukhi and the English gloss are set apart, each in its own script
+  and language, so neither borrows the other's font, size or lang.
+*/
+interface Props {
+  title?: string | null;
+  pa?: boolean;
+  /** Put the gloss on its own line. */
+  stack?: boolean;
+}
+const { title, pa = false, stack = false } = Astro.props;
+const t = (title ?? '').trim();
+const m = pa ? t.match(/^(.*?)\s*\((.+)\)\s*$/) : null;
+const main = m ? m[1] : t;
+const gloss = m ? m[2] : '';
+---
+{pa ? (
+  <span class:list={['ptitle', { stack }]}><span class="gurmukhi" lang="pa">{main}</span>{gloss && <>{' '}<span class="gloss">{gloss}</span></>}</span>
+) : (
+  <span class="serif">{t}</span>
+)}
+
+<style>
+  .ptitle { display: inline; }
+  .stack { display: grid; gap: 0.15em; }
+  .gloss {
+    font-family: var(--font-sans);
+    font-size: 0.62em;
+    font-weight: 450;
+    letter-spacing: 0;
+    line-height: 1.4;
+    color: var(--ink-3);
+  }
+  .stack .gloss { font-size: max(0.5em, 15px); }
+</style>

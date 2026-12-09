@@ -35,6 +35,10 @@ export const reels: Reel[] = [
     title: 'Where Is My Husband!',
     note: 'Tabla practice with RAYE.',
     url: 'https://www.instagram.com/talesofhark/reel/DcWDpmBt6rn/',
+    src: '/reels/tabla-where-is-my-husband',
+    w: 480,
+    h: 540,
+    seconds: 84,
   },
   {
     slug: 'beanie',
@@ -57,3 +61,6 @@ export const reels: Reel[] = [
 ];
 
 export const featuredReel = reels[0];
+
+/** Reels hosted on this site, in order. */
+export const hostedReels = reels.filter((r) => r.src);

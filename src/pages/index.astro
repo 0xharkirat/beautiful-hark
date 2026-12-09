@@ -5,7 +5,7 @@ import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
 import { getPage, getTea, listPoems, listPosts } from '../lib/data';
 import { chapters, wall } from '../lib/home';
-import { reels, featuredReel } from '../lib/reels';
+import { reels, hostedReels } from '../lib/reels';
 import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
 import Wash from '../components/Wash.astro';
@@ -18,7 +18,8 @@ const allPoems = await listPoems();
 const posts = allPosts.slice(0, 4);
 const poems = allPoems.slice(0, 4);
 const tea = (await getTea()).data?.tea;
-const otherReels = reels.filter((r) => r !== featuredReel);
+const otherReels = reels.filter((r) => !r.src);
+const mins = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
 
 const year = (d?: string | null) => (d ? String(new Date(d).getFullYear()) : '');
 
@@ -59,25 +60,30 @@ for (let i = 0; i < line.length - 1; i++) {
     makes, so it gets the first band of the page and a big frame, not a
     third of a column in chapter 6.
   -->
-  {featuredReel.src && (
+  {hostedReels.length > 0 && (
     <section class="stage wide" id="reel" aria-labelledby="reel-title">
       <figure class="reel">
         <div class="frame">
-          <video
-            data-clip
-            data-reel
-            poster={`${featuredReel.src}-poster.webp`}
-            width={featuredReel.w}
-            height={featuredReel.h}
-            muted
-            loop
-            playsinline
-            preload="none"
-            aria-label={`Hark playing tabla along with ${featuredReel.title}`}
-          >
-            <source src={`${featuredReel.src}.webm`} type="video/webm" />
-            <source src={`${featuredReel.src}.mp4`} type="video/mp4" />
-          </video>
+          {hostedReels.map((r, i) => (
+            <video
+              data-clip
+              data-reel={r.slug}
+              id={`reel-${r.slug}`}
+              hidden={i !== 0}
+              poster={`${r.src}-poster.webp`}
+              width={r.w ?? 540}
+              height={r.h ?? 960}
+              style={`--ar: ${r.w ?? 9} / ${r.h ?? 16}`}
+              muted
+              loop
+              playsinline
+              preload="none"
+              aria-label={`Hark playing tabla along with ${r.title}`}
+            >
+              <source src={`${r.src}.webm`} type="video/webm" />
+              <source src={`${r.src}.mp4`} type="video/mp4" />
+            </video>
+          ))}
           <button type="button" class="sound" data-reel-sound data-on="false">
             <svg viewBox="0 0 20 16" width="18" height="14" aria-hidden="true">
               <path class="cone" d="M1 5.5h3.5L9 1.5v13l-4.5-4H1z" />
@@ -87,6 +93,25 @@ for (let i = 0; i < line.length - 1; i++) {
             <span data-label>Sound off, tap to unmute</span>
           </button>
         </div>
+        {hostedReels.length > 1 && (
+          <div class="takes" role="group" aria-label="Choose a reel">
+            {hostedReels.map((r, i) => (
+              <button
+                type="button"
+                class="take"
+                data-take={r.slug}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                aria-controls={`reel-${r.slug}`}
+              >
+                <img src={`${r.src}-poster.webp`} alt="" width="48" height="48" loading="lazy" decoding="async" />
+                <span class="take-words">
+                  <span class="take-title">{r.title}</span>
+                  {r.seconds && <span class="take-time">{mins(r.seconds)}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </figure>
 
       <div class="stage-words">
@@ -97,10 +122,12 @@ for (let i = 0; i < line.length - 1; i++) {
           Every Saturday and Sunday I play at the Newcastle Gurdwara. Sometimes I put a song on and play
           along with it. Some of those end up on Instagram.
         </p>
-        <p class="stage-now">
-          <a class="link" href={featuredReel.url} target="_blank" rel="noopener noreferrer">{featuredReel.title}</a>.
-          {featuredReel.note}
-        </p>
+        {hostedReels.map((r, i) => (
+          <p class="stage-now" data-reel-note={r.slug} hidden={i !== 0}>
+            <span class="now-title">{/[.!?]$/.test(r.title) ? r.title : `${r.title}.`}</span> {r.note}
+            <a class="link" href={r.url} target="_blank" rel="noopener noreferrer">Watch on Instagram</a>
+          </p>
+        ))}
         {otherReels.length > 0 && (
           <div class="more-reels">
             <h3>More reels on Instagram</h3>
@@ -574,27 +601,58 @@ for (let i = 0; i < line.length - 1; i++) {
   });
 
   /*
-    The reel starts silent when it comes on screen (Base.astro plays any
-    video[data-clip] in view). This button gives it sound, and says so.
+    The reels start silent when they come on screen (Base.astro plays any
+    video[data-clip] in view; a hidden one never loads). The sound button
+    works on whichever reel is showing, and the takes swap which one that is.
   */
   function wireReel() {
     const btn = document.querySelector<HTMLButtonElement>('[data-reel-sound]');
-    const video = document.querySelector<HTMLVideoElement>('[data-reel]');
-    if (!btn || !video || btn.dataset.bound) return;
+    const videos = [...document.querySelectorAll<HTMLVideoElement>('video[data-reel]')];
+    if (!btn || !videos.length || btn.dataset.bound) return;
     btn.dataset.bound = '1';
     const label = btn.querySelector('[data-label]');
+    const active = () => videos.find((v) => !v.hidden) ?? videos[0];
     // The words say the state now and what a tap does next.
     const show = () => {
-      btn.dataset.on = String(!video.muted);
-      if (label) label.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+      const v = active();
+      btn.dataset.on = String(!v.muted);
+      if (label) label.textContent = v.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
     };
     btn.addEventListener('click', () => {
-      video.muted = !video.muted;
-      if (!video.muted) void video.play().catch(() => {});
+      const v = active();
+      v.muted = !v.muted;
+      if (!v.muted) void v.play().catch(() => {});
       show();
     });
     // Leaving the screen pauses it (Base.astro). It comes back silent.
-    video.addEventListener('pause', () => { video.muted = true; show(); });
+    for (const v of videos) v.addEventListener('pause', () => { v.muted = true; if (v === active()) show(); });
+
+    const takes = [...document.querySelectorAll<HTMLButtonElement>('[data-take]')];
+    const notes = [...document.querySelectorAll<HTMLElement>('[data-reel-note]')];
+    for (const take of takes) {
+      take.addEventListener('click', () => {
+        const slug = take.dataset.take;
+        const next = videos.find((v) => v.dataset.reel === slug);
+        if (!next || next === active()) return;
+        const playing = !active().paused;
+        for (const v of videos) {
+          if (v === next) continue;
+          v.pause();
+          v.muted = true;
+          v.hidden = true;
+        }
+        next.muted = true;
+        next.hidden = false;
+        for (const t of takes) t.setAttribute('aria-pressed', String(t === take));
+        for (const n of notes) n.hidden = n.dataset.reelNote !== slug;
+        // A pick is a request to watch: start it, silent, unless it was
+        // sitting still before (reduced motion, or paused).
+        if (playing || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          void next.play().catch(() => {});
+        }
+        show();
+      });
+    }
   }
 
   document.addEventListener('astro:page-load', () => {
@@ -1015,6 +1073,8 @@ for (let i = 0; i < line.length - 1; i++) {
     letter-spacing: -0.035em;
   }
   .stage h2 em { font-style: italic; }
+  .stage-now[hidden] { display: none; }
+  .now-title { font-style: normal; color: var(--ink); }
   .stage-lede {
     margin: 22px 0 0;
     font-family: var(--font-serif);
@@ -1023,6 +1083,7 @@ for (let i = 0; i < line.length - 1; i++) {
   }
   .stage-now {
     margin: 14px 0 0;
+    text-wrap: pretty;
     font-family: var(--font-serif);
     font-style: italic;
     font-size: 18px;
@@ -1041,11 +1102,72 @@ for (let i = 0; i < line.length - 1; i++) {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: var(--ar, 9 / 16);
     object-fit: cover;
     background: var(--night);
     mask-image: var(--deckle);
     mask-size: 100% 100%;
+  }
+  .frame video[hidden] { display: none; }
+  /* The swap fades in rather than jumping. */
+  @media (prefers-reduced-motion: no-preference) {
+    .frame video { animation: take-in 320ms var(--ease-out); }
+  }
+  @keyframes take-in { from { opacity: 0; } }
+
+  /* Two takes, chosen like pages in a sketchbook: poster, title, length. */
+  .takes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .take {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    min-width: 0;
+    padding: 8px 12px 8px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    background: var(--paper, transparent);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, scale 140ms var(--ease-out);
+  }
+  .take:hover { border-color: var(--ink-3); }
+  .take:active { scale: 0.98; }
+  .take:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .take[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 10%, transparent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .take img {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 9px;
+  }
+  .take-words { display: grid; min-width: 0; }
+  .take-title {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .take-time {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+  .take[aria-pressed='true'] .take-time { color: var(--accent); }
+  @media (max-width: 479px) {
+    .take { gap: 8px; padding: 8px 10px 8px 8px; }
+    .take img { width: 36px; height: 36px; border-radius: 7px; }
+    .take-title { font-size: 16px; }
   }
   /* A big, plain control on the film: what is happening and what a tap does. */
   .sound {

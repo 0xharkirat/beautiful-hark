@@ -1,0 +1,169 @@
+---
+/**
+ * The editable region of /tea.
+ *
+ * Everything Tina can change lives in here so the side-by-side preview updates
+ * as you type. The calendar and the behaviour script stay outside in
+ * tea.astro, because the bridge replaces this subtree's HTML on every keystroke
+ * and would throw away a running cal.com embed with it.
+ *
+ * The click handler survives that for the same reason it survives a
+ * ClientRouter swap: it is delegated from the wrapper in tea.astro, which sits
+ * outside this component and is never replaced.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import { tinaField } from '@tinacms/astro/tina-field';
+import { richTextComponents } from '../../lib/richtext';
+import type { CmsTea } from '../../../../lib/data';
+
+interface Props {
+  data?: CmsTea | null;
+  /** Slugs the page is willing to build a calendar for. */
+  allowed: readonly string[];
+  calUser: string;
+}
+
+const { data, allowed, calUser } = Astro.props;
+
+/*
+  A tea with an unknown slug is dropped rather than rendered.
+
+  The Tina field is a fixed set of options, so this cannot happen through the
+  CMS. It can happen by hand-editing the JSON, and the failure it prevents is
+  the quiet one: a link that looks right, opens a panel, and shows cal.com's
+  404 with nothing on the page explaining why.
+*/
+const teas = (data?.teas ?? []).flatMap((t) =>
+  t?.slug && allowed.includes(t.slug) ? [t] : [],
+);
+---
+
+<section class="column tea-page">
+  {data?.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
+
+  {data?.quote && (
+    <figure class="pull">
+      <blockquote class="serif" data-tina-field={tinaField(data, 'quote')}>
+        {data.quote}
+      </blockquote>
+      <figcaption class="meta mt-3">
+        <span data-tina-field={tinaField(data, 'quoteSource')}>{data.quoteSource}</span>{
+          data.quoteWork && (
+            <>
+              {', '}
+              <a
+                href={data.quoteUrl ?? '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="link"
+                data-tina-field={tinaField(data, 'quoteWork')}
+              >{data.quoteWork}</a>
+            </>
+          )
+        }
+      </figcaption>
+    </figure>
+  )}
+
+  {data?.intro && (
+    <div class="prose mt-8" data-tina-field={tinaField(data, 'intro')}>
+      <TinaMarkdown content={data.intro} components={richTextComponents} />
+    </div>
+  )}
+
+  <!-- Real links, not buttons. tea.astro's script intercepts the click and
+       swaps in the embed, but with the script blocked or still parsing these
+       still go somewhere useful: the same event on cal.com. -->
+  <ul class="teas" data-tina-field={tinaField(data, 'teas')}>
+    {
+      teas.map((tea) => (
+        <li>
+          <a
+            class="tea"
+            href={`https://cal.com/${calUser}/${tea.slug}`}
+            data-tea-open={tea.slug}
+            data-tea-name={tea.name}
+          >
+            <span class="tea-head">
+              <span class="tea-name">{tea.name}</span>
+              {tea.length && <span class="meta tea-len">{tea.length}</span>}
+            </span>
+            {tea.where && <span class="tea-where">{tea.where}</span>}
+            <span class="tea-go" aria-hidden="true">Pick a time <span class="arrow">&rarr;</span></span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .tea-page { padding-top: clamp(24px, 5vw, 56px); }
+  .tea-page h1 { font-size: clamp(44px, 8vw, 88px); letter-spacing: -0.05em; line-height: 0.95; }
+
+  /* The quote as a card with a kesri thread, Uncle Iroh's line in serif. */
+  .pull {
+    position: relative;
+    margin: 32px 0 0;
+    padding: 24px 26px 20px 30px;
+    border-radius: var(--r-lg);
+    background: radial-gradient(120% 140% at 0% 0%, var(--kesri-soft), var(--raised) 60%);
+    box-shadow: var(--shadow-2), var(--lip);
+  }
+  .pull::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 24px;
+    bottom: 24px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--kesri);
+  }
+  .pull blockquote {
+    margin: 0;
+    font-size: clamp(22px, 3vw, 28px);
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .pull figcaption { margin-top: 12px; }
+
+  /* The three teas: tactile cards that lift. The open one stays lifted with a
+     kesri ring. */
+  .teas {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+    margin: 40px 0 0;
+    padding: 0;
+  }
+  .tea {
+    display: grid;
+    gap: 6px;
+    padding: 18px 20px;
+    border-radius: var(--r-md);
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+    text-decoration: none;
+    transition: box-shadow 0.25s ease, translate 400ms var(--ease-out), scale 140ms var(--ease-out);
+  }
+  .tea:hover,
+  .tea:focus-visible { box-shadow: var(--shadow-2), var(--lip); translate: 0 -2px; }
+  .tea:active { scale: 0.99; }
+  .tea[aria-current] { box-shadow: 0 0 0 2px var(--kesri), var(--shadow-2), var(--lip); }
+  .tea-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .tea-name { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; }
+  .tea-len {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--sunken);
+    color: var(--ink-2);
+  }
+  .tea-where { font-size: 15px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+  .tea-go { margin-top: 4px; font-size: 14px; font-weight: 550; color: var(--accent); }
+  .tea-go .arrow { display: inline-block; transition: translate 300ms var(--ease-out); }
+  .tea:hover .tea-go .arrow { translate: 3px 0; }
+</style>

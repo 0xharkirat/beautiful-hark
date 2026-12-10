@@ -1,0 +1,19 @@
+---
+/* Opens the shared design switcher. Same track as the theme switch beside it. */
+---
+<button data-ds-open class="ds-btn" type="button" aria-haspopup="dialog" aria-label="Change design" title="Change design">
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" /></svg>
+</button>
+
+<style>
+  .ds-btn {
+    display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+    border: 0; border-radius: 999px; background: var(--sunken);
+    box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink-2); cursor: pointer;
+    transition: color var(--time-1) ease, scale var(--time-press) var(--ease-out);
+  }
+  .ds-btn:hover { color: var(--ink); }
+  .ds-btn:active { scale: 0.96; }
+  svg { width: 14px; height: 14px; }
+  @media (max-width: 399px) { .ds-btn { display: none; } }
+</style>

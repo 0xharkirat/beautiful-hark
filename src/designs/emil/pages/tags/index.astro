@@ -1,0 +1,76 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listPosts } from '../../../../lib/data';
+
+const posts = await listPosts();
+const counts = new Map<string, number>();
+for (const p of posts) {
+  for (const t of p.tags ?? []) {
+    const n = t?.tag?.name;
+    if (n) counts.set(n, (counts.get(n) ?? 0) + 1);
+  }
+}
+const all = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+---
+
+<Base title="Tags" description="Browse Hark Singh's writing by tag.">
+  <div class="column">
+    <header class="page-head" data-enter>
+      <h1>Tags</h1>
+      <p>{all.length} tags across {posts.length} posts.</p>
+    </header>
+
+    <ul class="chips">
+      {all.map(([name, n]) => (
+        <li>
+          <a href={`/tags/${slug(name)}`} class="chip">
+            <span>{name}</span>
+            <span class="count">{n}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 8px 0 14px;
+    border-radius: 999px;
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transition: box-shadow var(--time-1) ease, scale var(--time-press) var(--ease-out);
+  }
+  .chip:active { scale: 0.96; }
+  @media (hover: hover) and (pointer: fine) {
+    .chip:hover { box-shadow: var(--shadow-md); }
+  }
+  .count {
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--sunken);
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

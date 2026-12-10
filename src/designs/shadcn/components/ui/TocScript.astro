@@ -1,0 +1,35 @@
+---
+/**
+ * Scrollspy for every [data-toc] on the site. Marks the link of the section
+ * the reader is in. A toc with data-toc-auto="<selector>" gets ids written
+ * onto those headings first, in order, for bodies whose headings come from
+ * rich text and have none.
+ */
+---
+<script>
+  let io: IntersectionObserver | null = null;
+  function wireToc() {
+    io?.disconnect();
+    const toc = document.querySelector<HTMLElement>('[data-toc]');
+    if (!toc) return;
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>('ol a[href^="#"]')];
+    const auto = toc.dataset.tocAuto;
+    if (auto) {
+      document.querySelectorAll<HTMLElement>(auto).forEach((h, i) => {
+        const id = links[i]?.getAttribute('href')?.slice(1);
+        if (id) h.id = id;
+      });
+    }
+    const heads = links.map((a) => document.getElementById(decodeURIComponent(a.getAttribute('href')?.slice(1) ?? ''))).filter((h): h is HTMLElement => !!h);
+    if (!heads.length) return;
+    const mark = () => {
+      let at = -1;
+      heads.forEach((h, i) => { if (h.getBoundingClientRect().top < window.innerHeight * 0.3) at = i; });
+      links.forEach((a, n) => (n === at ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    };
+    io = new IntersectionObserver(mark, { rootMargin: '0px 0px -70% 0px', threshold: [0, 1] });
+    heads.forEach((h) => io?.observe(h));
+    mark();
+  }
+  document.addEventListener('astro:page-load', wireToc);
+</script>

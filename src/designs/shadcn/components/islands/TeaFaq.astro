@@ -1,0 +1,43 @@
+---
+/**
+ * The small print at the bottom of /tea.
+ *
+ * A second island over the same document, the way global and global-footer
+ * both read the global one. It is split off because the calendar has to sit
+ * between the teas and these lines, and an island renders as a single block:
+ * one island holding both would put the calendar below the lot.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import { tinaField } from '@tinacms/astro/tina-field';
+import { richTextComponents } from '../../lib/richtext';
+import type { CmsTea } from '../../../../lib/data';
+
+interface Props {
+  data?: CmsTea | null;
+}
+
+const { data } = Astro.props;
+---
+
+{data?.faq && (
+  <section class="column">
+    <div class="card faq-card">
+      {data.faqHeading && (
+        <div class="card-header">
+          <h2 class="card-title" data-tina-field={tinaField(data, 'faqHeading')}>{data.faqHeading}</h2>
+        </div>
+      )}
+      <div class="card-content faq" data-tina-field={tinaField(data, 'faq')}>
+        <TinaMarkdown content={data.faq} components={richTextComponents} />
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .faq-card { margin-top: 32px; }
+  .faq { font-size: 15px; line-height: 1.65; color: var(--muted-foreground); }
+  .faq :global(p) { margin: 0; }
+  .faq :global(p + p) { margin-top: 0.5em; }
+  .faq :global(a) { color: var(--foreground); font-weight: 500; text-underline-offset: 3px; }
+</style>

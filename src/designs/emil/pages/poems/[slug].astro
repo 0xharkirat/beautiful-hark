@@ -1,0 +1,93 @@
+---
+import Base from '../../layouts/Base.astro';
+import Comments from '../../components/Comments.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import PoemBody from '../../components/islands/PoemBody.astro';
+import { getPoem, listPoems } from '../../../../lib/data';
+import { islands } from '../../lib/islands';
+
+export async function getStaticPaths() {
+  const poems = await listPoems();
+  const entry = (p: (typeof poems)[number] | undefined) =>
+    p ? { slug: p._sys.filename, title: p.title, lang: p.language } : null;
+
+  return poems.map((node, i) => ({
+    params: { slug: node._sys.filename },
+    props: { prev: entry(poems[i + 1]), next: entry(poems[i - 1]) },
+  }));
+}
+
+const slug = (Astro.params.slug ?? '').toString();
+const { prev, next } = Astro.props as any;
+const poem = await getPoem(slug);
+const data = poem.data?.poem;
+if (!data) return new Response('Not Found', { status: 404 });
+
+const isPa = (lang?: string | null) => (lang ?? '').toLowerCase() === 'punjabi';
+---
+
+<Base
+  title={data.title ?? 'Poem'}
+  description={`A poem by Hark Singh: ${data.title}`}
+  type="article"
+  published={data.date}
+>
+  <TinaIsland
+    name="poem"
+    wrapper={islands.poem.wrapper}
+    params={{ slug }}
+    primary
+  >
+    <PoemBody data={data} />
+  </TinaIsland>
+
+  {(prev || next) && (
+    <nav class="column" aria-label="More poems">
+      <div class="adjacent">
+        {prev && (
+          <a href={`/poems/${prev.slug}`} class="adj prev">
+            <span class="meta">Older</span>
+            <span class:list={["t", { gurmukhi: isPa(prev.lang) }]} lang={isPa(prev.lang) ? 'pa' : undefined}>{prev.title}</span>
+          </a>
+        )}
+        {next && (
+          <a href={`/poems/${next.slug}`} class="adj next">
+            <span class="meta">Newer</span>
+            <span class:list={["t", { gurmukhi: isPa(next.lang) }]} lang={isPa(next.lang) ? 'pa' : undefined}>{next.title}</span>
+          </a>
+        )}
+      </div>
+    </nav>
+  )}
+  <Comments term={`/poems/${slug}`} />
+</Base>
+
+<style>
+  .adjacent {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 64px;
+  }
+  .adj {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 12px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+    transition: box-shadow var(--time-2) ease, scale var(--time-press) var(--ease-out);
+  }
+  .adj.next { grid-column: 2; text-align: right; }
+  .adj .t { font-weight: 500; line-height: 1.4; }
+  .adj:active { scale: 0.98; }
+  @media (hover: hover) and (pointer: fine) {
+    .adj:hover { box-shadow: var(--shadow-md); }
+  }
+  @media (max-width: 519px) {
+    .adjacent { grid-template-columns: 1fr; }
+    .adj.next { grid-column: auto; text-align: left; }
+  }
+</style>

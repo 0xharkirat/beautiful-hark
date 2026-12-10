@@ -1,0 +1,799 @@
+---
+/**
+ * The phoenix that perches on the T and follows the cursor.
+ *
+ * Its own engine rather than a patch on oneko: oneko walks in a straight line
+ * at the cursor and that is the whole algorithm. This has to perch on a glyph,
+ * walk or fly depending on distance, sleep on demand or when ignored, and
+ * burn on the hour.
+ *
+ * Sprite sheet is public/uploads/phoenix.png, 256x224, seven rows of eight 32px
+ * frames: perched, launch, flight (side), rebirth, front, quarter, walk.
+ * Frames are drawn facing right and mirrored for leftward travel, so nothing
+ * is drawn twice, and the three flight aspects cover all eight headings by
+ * angle.
+ */
+---
+
+<script is:inline>
+  (() => {
+    /*
+      Runs on touch devices too now.
+
+      It used to bail on `(hover: none)`, on the reasoning that a bird with no
+      cursor to follow would sit in a corner looking broken. That was true of a
+      bird that only knows how to follow a pointer, and the fix is to teach it
+      the other input rather than to hide from it: on a phone it flies to where
+      you tapped and lands, which suits a device that has positions but no
+      continuous pointer better than following ever did.
+
+      Capability, not device. A laptop with a touchscreen gets both, which is
+      what the person using it expects.
+    */
+    const canHover = window.matchMedia('(hover: hover)').matches;
+    const canTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    if (!canHover && !canTouch) return;
+    // Continuous motion, so it is removed outright rather than reduced.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.__phoenix) return;
+    window.__phoenix = true;
+
+    const CELL = 32;
+    const ROW = { perched: 0, launch: 1, flight: 2, rebirth: 3, front: 4, quarter: 5, walk: 6 };
+
+    // Heading picks a flight aspect, not one of eight drawn directions.
+    //
+    // oneko draws all eight because a cat's outline changes a lot with heading:
+    // from behind you get tail and ears, from the front a face. A bird's does
+    // not. Flying directly away is a blob with two lumps and flying at you is
+    // nearly the same blob, so three aspects mirrored cover every heading and
+    // the two that would read worst are never drawn at all.
+    //
+    //   within 30 degrees of horizontal -> side view
+    //   within 30 degrees of vertical   -> front view
+    //   anything between                -> three-quarter
+    const aspectFor = (dx, dy) => {
+      const a = Math.abs(Math.atan2(dy, dx));          // 0 = right, PI/2 = down
+      const off = Math.abs(a - Math.PI / 2);           // distance from vertical
+      if (off > Math.PI / 3) return ROW.flight;        // near horizontal
+      if (off < Math.PI / 6) return ROW.front;         // near vertical
+      return ROW.quarter;
+    };
+
+    // Distance thresholds. Landing whenever the cursor stops and taking off
+    // whenever it moves would spam takeoff and landing on every twitch of the
+    // mouse, which reads as twitchy on a site built to be calm.
+    const DEADZONE = 32;    // below this it does not react at all
+    const WALK_MAX = 100;   // 32..100 it walks; beyond that it flies
+    const SETTLE_MS = 2000; // stationary this long and it perches
+    const IDLE_SLEEP_MS = 25000;  // cursor untouched this long and it dozes off
+
+    // Per 100ms tick.
+    //
+    // The walk speed is not a taste setting, it is derived. The cycle is eight
+    // frames covering two strides, and the frame advances once per tick, so
+    // SPEED_WALK is also the pixels covered per frame: 3px a frame is a 12px
+    // stride, which is about right under a bird this size. Raise it and the
+    // feet slide because the body outruns the legs.
+    const SPEED_WALK = 3;
+    // 110px/s read as darting rather than flying. This is closer to the
+    // cursor's own speed, so the bird trails it instead of snapping to it.
+    const SPEED_FLY = 7;
+
+    // Launch-row columns, in play order, each with the fraction of full speed
+    // the bird travels while it is showing. Landing is not the takeoff
+    // reversed: a bird arrives feet-first and then folds, where a reversed
+    // takeoff would unfold its wings on the way down.
+    //
+    // The speeds matter as much as the frames. Holding the bird still for a
+    // transition and then snapping it back to full speed is what made takeoff
+    // and landing feel abrupt - it reads as a stutter, not a manoeuvre. It
+    // accelerates out of a launch and decelerates into a landing instead.
+    //
+    // Frames repeat rather than the list being short: three ticks is 300ms,
+    // which is too little room for an acceleration curve to be felt at all.
+    // Repeating a column holds the pose while the speed keeps changing under
+    // it, so the manoeuvre has somewhere to happen. Landing is the longer of
+    // the two because arresting momentum should take longer than spending it.
+    const TAKEOFF = [[5, 0.08], [5, 0.2], [6, 0.45], [6, 0.7], [7, 0.9]];
+    const LANDING = [[7, 0.75], [7, 0.55], [4, 0.4], [4, 0.25], [5, 0.12], [5, 0.04], [0, 0]];
+
+    /*
+      How long each rebirth column is held, rather than one duration split
+      eight ways.
+
+      A linear sweep gave every frame 650ms, which spends the time backwards.
+      The burn is spectacle and reads fine fast; the part worth watching is the
+      bird coming back, and that was over before you could see it happen. The
+      ash pile, the ember, and the legless shape rising out of it now hold
+      roughly three times as long as any burn frame, so the return arrives in
+      stages instead of as a flicker.
+
+      Multiples of 100 because the loop ticks at 100ms. A hold shorter than one
+      tick would skip its frame entirely, and at this size a skipped frame is
+      the difference between the bird growing legs and it teleporting them.
+    */
+    const REBIRTH_HOLD = [300, 300, 900, 1100, 900, 1600, 1400, 700];
+    const REBIRTH_MS = REBIRTH_HOLD.reduce((a, b) => a + b, 0);   // 7200
+
+    const rebirthCol = (elapsed) => {
+      let t = 0;
+      for (let i = 0; i < REBIRTH_HOLD.length; i++) {
+        t += REBIRTH_HOLD[i];
+        if (elapsed < t) return i;
+      }
+      return REBIRTH_HOLD.length - 1;
+    };
+
+    const CLOCK_POLL_MS = 20000;
+    const DOUBLE_CLICK_MS = 250;
+
+    const el = document.createElement('div');
+    el.id = 'phoenix';
+    el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el);
+
+    // A shadow on the ground, because without one a bird flying straight up
+    // the screen is indistinguishable from a bird sliding up the screen. The
+    // sprite alone cannot carry altitude: from head-on the wings tell you it
+    // is flapping but nothing tells you how high it is. The shadow does.
+    //
+    // It only exists while the bird is off the ground, and it shrinks, fades
+    // and drops away from the body as the bird climbs, which is the whole
+    // vocabulary of a shadow doing its job.
+    const shadow = document.createElement('div');
+    shadow.id = 'phoenix-shadow';
+    shadow.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(shadow);
+
+    // --- state ---------------------------------------------------------
+    let x = 0, y = 0;                 // sprite centre, viewport coords
+    let mx = 0, my = 0;               // cursor
+    let facing = 1;                   // 1 right, -1 left
+    let mode = 'perched';   // perched | walk | takeoff | fly | landing | sleep | waking | rebirth
+    let tick = 0;
+    let idleFrames = 0;
+    let travelled = 0;   // pixels covered, drives the walk cycle
+    let rebirthUntil = 0;
+    let lastMove = Date.now();
+    // Why the bird is asleep, not just that it is. Dozing off on its own must
+    // be undone by the same thing that caused it - the cursor moving again -
+    // but a reader who deliberately clicked it to sleep would find that
+    // maddening, since moving the mouse is unavoidable. So a click-sleep is
+    // only ever undone by another click.
+    let sleepReason = null;   // 'idle' | 'user'
+    let lift = 0;             // 0 on the ground, 1 at full flight height
+
+    const perch = () => {
+      // Measure the T itself, not the whole wordmark: a Range over the first
+      // character gives the glyph box, so the bird sits on the letter rather
+      // than near it.
+      // span.serif specifically: the wordmark also contains HarkLogo, which
+      // renders its own span, and a bare `span` selector matches the logo
+      // first and measures a 32px empty box.
+      const span = document.querySelector('header .wordmark span.serif');
+      const text = span && [...span.childNodes].find(
+        (n) => n.nodeType === 3 && n.textContent.trim()
+      );
+      if (!text) return null;
+      try {
+        const lead = text.textContent.length - text.textContent.trimStart().length;
+        const r = document.createRange();
+        r.setStart(text, lead);
+        r.setEnd(text, lead + 1);
+        const box = r.getBoundingClientRect();
+        if (!box.width) return null;
+        return { x: box.left + box.width / 2, y: box.top - CELL / 2 + 4 };
+      } catch {
+        return null;
+      }
+    };
+
+    const home = perch();
+    if (home) { x = home.x; y = home.y; } else { x = 40; y = 40; }
+    mx = x; my = y;
+
+    const setFrame = (row, col) => {
+      el.style.backgroundPosition = `${-col * CELL}px ${-row * CELL}px`;
+    };
+    const draw = () => {
+      el.style.left = `${Math.round(x - CELL / 2)}px`;
+      el.style.top = `${Math.round(y - CELL / 2)}px`;
+      el.style.transform = facing < 0 ? 'scaleX(-1)' : '';
+      // The header here is an opaque floating bar, and the bird lives behind
+      // the page. Over the bar (perched on the T, mostly) it comes to the
+      // front, or all that shows is a tuft of feathers above the bar's edge.
+      const bar = document.querySelector('.site-head .bar');
+      if (bar) {
+        const r = bar.getBoundingClientRect();
+        el.toggleAttribute('data-over', x > r.left - CELL && x < r.right + CELL && y > r.top - CELL && y < r.bottom + CELL / 2);
+      }
+
+      // Ground shadow. Height is faked, since a page has no ground plane and
+      // the bird has no third axis: what actually reads as altitude is the
+      // shadow separating from the feet while getting smaller and fainter.
+      // All three move together off one number, so a half-climb looks like a
+      // half-climb rather than three effects at different rates.
+      if (lift <= 0.01) {
+        shadow.style.opacity = '0';
+        return;
+      }
+      // These numbers were raised after looking at them. The first pass used
+      // 10px at 11% black, which is arithmetically a shadow and visually
+      // nothing at all, and a cue nobody can see does not cue anything.
+      const w = 22 - 7 * lift;
+      shadow.style.opacity = `${0.34 - 0.14 * lift}`;
+      shadow.style.width = `${w}px`;
+      shadow.style.height = `${Math.max(3, w * 0.3)}px`;
+      shadow.style.left = `${Math.round(x - w / 2)}px`;
+      shadow.style.top = `${Math.round(y + CELL / 2 - 6 + 22 * lift)}px`;
+    };
+
+    // --- rebirth -------------------------------------------------------
+    const hourKey = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${d.getHours()}`;
+    };
+    // sessionStorage, not localStorage. localStorage is shared across tabs, so
+    // the first tab to poll would write the key and every other open tab would
+    // silently skip its own rebirth. sessionStorage is per-tab and survives a
+    // reload, which is exactly the semantics wanted.
+    const alreadyBurned = (k) => {
+      try { return sessionStorage.getItem('phoenix:hour') === k; } catch { return false; }
+    };
+    const markBurned = (k) => {
+      try { sessionStorage.setItem('phoenix:hour', k); } catch {}
+    };
+
+    let wasAsleep = false;
+    const beginRebirth = () => {
+      if (mode === 'rebirth') return;          // never interruptible
+      wasAsleep = mode === 'sleep';
+      mode = 'rebirth';
+      tick = 0;
+      rebirthUntil = Date.now() + REBIRTH_MS;
+      // Lift above the content for the burn only. The bird otherwise sits
+      // behind everything so it can never cover a word, but that would put the
+      // one moment worth watching behind a paragraph.
+      el.setAttribute('data-burning', '');
+    };
+    const endRebirth = () => {
+      el.removeAttribute('data-burning');
+      // Sleep is an explicit instruction from the reader, so it is restored
+      // rather than overridden. A phoenix reborn straight back into a nap.
+      mode = wasAsleep ? 'sleep' : 'perched';
+      tick = 0;
+    };
+
+    // Claim the hour you arrived in, immediately.
+    //
+    // Without this the first poll after load sees an hour that has not burned
+    // yet and burns straight away, so arriving at 19:46 gave a rebirth at
+    // 19:46. The clock was never consulted; "on the hour" was only ever true
+    // from the second rebirth onwards. Standing down for the current hour is
+    // what makes the first one land on the hour too, and it makes the hover
+    // countdown honest, which it previously was not.
+    markBurned(hourKey());
+
+    /*
+      How late a rebirth is still allowed to be.
+
+      A missed burn used to be saved and replayed the moment the reader came
+      back, which meant leaving at 09:55 and returning at 10:03 played the
+      10:00 rebirth at 10:03. That reads as broken rather than as a surprise:
+      the whole conceit is that it happens on the hour, the hover bubble counts
+      down to the hour, and a burn three minutes late quietly contradicts both.
+
+      Deferring was also only half the problem. A laptop that sleeps at 09:55
+      and wakes at 10:03 comes back with the tab visible, so the deferral never
+      applied and the poll simply fired late. A limit on lateness covers both,
+      where a visibility check covers only one.
+
+      Three times the poll interval. A burn is detected up to 20s after the
+      turn, so anything tighter would start dropping rebirths that did happen
+      on time.
+    */
+    const REBIRTH_GRACE_MS = 60000;
+    const hourStart = () => {
+      const d = new Date();
+      d.setMinutes(0, 0, 0);
+      return d.getTime();
+    };
+
+    const checkClock = () => {
+      const k = hourKey();
+      if (alreadyBurned(k)) return;
+      // Do not claim an hour nobody could have seen. Leaving it unclaimed is
+      // what lets someone who glanced at another tab for ten seconds still
+      // catch it when they come back.
+      if (document.hidden) return;
+      markBurned(k);
+      // Claimed either way, so a skipped hour cannot fire later in the hour.
+      if (Date.now() - hourStart() > REBIRTH_GRACE_MS) return;
+      beginRebirth();
+    };
+    // Poll rather than schedule. A setTimeout to the next hour breaks on
+    // laptop sleep, DST and clock changes; comparing the wall clock every 20s
+    // is immune to all of it and costs nothing.
+    setInterval(checkClock, CLOCK_POLL_MS);
+    // Coming back is a reason to look at the clock, not a reason to replay
+    // whatever was missed while away.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkClock();
+    });
+
+    // --- hover bubble ---------------------------------------------------
+    //
+    // The bird is pointer-events:none at z-index -1, so it never receives
+    // pointer events and :hover can never fire on it. That is deliberate - it
+    // is what stops the bird eating clicks meant for the text behind it. So
+    // dwell is detected by coordinate, the same way clicks already are.
+    //
+    // The bubble itself is also pointer-events:none: while the cursor is "over
+    // the bird" it is really over whatever content the bird sits behind, and
+    // text selection and link hovers must keep working underneath.
+    const bubble = document.createElement('div');
+    bubble.id = 'phoenix-bubble';
+    bubble.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bubble);
+
+    const DWELL_MS = 400;
+    let dwellTimer = null;
+    let bubbleOn = false;
+
+    const untilNextHour = () => {
+      const now = new Date();
+      const s = 3600 - (now.getMinutes() * 60 + now.getSeconds());
+      const m = Math.floor(s / 60);
+      return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const paintBubble = () => {
+      if (!bubbleOn) return;
+      bubble.textContent =
+        // "in" matters: without it "next rebirth 19:46" reads as a clock
+        // time rather than a countdown, which is exactly how it was misread.
+        mode === 'rebirth' ? 'reborn' : `rebirth in ${untilNextHour()}`;
+      // Sit above the bird, clamped so it never leaves the viewport.
+      const bx = Math.min(Math.max(4, x - bubble.offsetWidth / 2), innerWidth - bubble.offsetWidth - 4);
+      const by = Math.max(4, y - CELL / 2 - bubble.offsetHeight - 6);
+      bubble.style.left = `${Math.round(bx)}px`;
+      bubble.style.top = `${Math.round(by)}px`;
+    };
+    const showBubble = (on) => {
+      if (on === bubbleOn) return;
+      bubbleOn = on;
+      if (on) { bubble.setAttribute('data-show', ''); paintBubble(); }
+      else bubble.removeAttribute('data-show');
+    };
+    setInterval(paintBubble, 1000);
+
+    const overBird = (px, py) => {
+      const r = el.getBoundingClientRect();
+      const pad = 8;
+      return px >= r.left - pad && px <= r.right + pad &&
+             py >= r.top - pad && py <= r.bottom + pad;
+    };
+
+    // --- input ---------------------------------------------------------
+    document.addEventListener('mousemove', (e) => {
+      mx = e.clientX; my = e.clientY;
+      lastMove = Date.now();
+      // Only an idle nap is broken by the cursor. See sleepReason.
+      if (mode === 'sleep' && sleepReason === 'idle') {
+        mode = 'waking';
+        sleepReason = null;
+        tick = 0;
+      }
+      if (overBird(e.clientX, e.clientY) && !inColumn(e.clientX, e.clientY)) {
+        if (!dwellTimer && !bubbleOn) {
+          dwellTimer = setTimeout(() => { dwellTimer = null; showBubble(true); }, DWELL_MS);
+        }
+      } else {
+        if (dwellTimer) { clearTimeout(dwellTimer); dwellTimer = null; }
+        showBubble(false);
+      }
+    }, { passive: true });
+
+    /*
+      Inside the reading column the bird is scenery, not a toy.
+
+      It still follows the cursor there, but it does not take clicks and does not
+      raise its bubble, because both of those interrupt someone who is reading.
+      Measured off .backdrop rather than a hardcoded width, so the two can never
+      disagree about where the column is.
+    */
+    const inColumn = (x, y) => {
+      const panel = document.querySelector('.backdrop');
+      if (!panel) return false;
+      const r = panel.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+
+    let clickTimer = null;
+    // Separate from clickTimer: a hybrid laptop can produce both, and sharing one
+    // timer would let a mouse click cancel a pending touch tap.
+    let touchTapTimer = null;
+    document.addEventListener('click', (e) => {
+      const r = el.getBoundingClientRect();
+      const pad = 8;   // small target, and the click is coordinate-tested
+      const hit = e.clientX >= r.left - pad && e.clientX <= r.right + pad &&
+                  e.clientY >= r.top - pad && e.clientY <= r.bottom + pad;
+      if (!hit) return;
+      // Reading, not playing. See inColumn.
+      if (inColumn(e.clientX, e.clientY)) return;
+      const t = e.target;
+      if (t && typeof t.closest === 'function' &&
+          t.closest('a, button, input, textarea, select, summary, [role="button"]')) return;
+      if (mode === 'rebirth') return;
+
+      // A double click fires click, click, dblclick. Handled naively the first
+      // click would toggle sleep and the second undo it before the rebirth ran,
+      // so single click is debounced and a second click inside the window wins.
+      if (clickTimer) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+        beginRebirth();
+        return;
+      }
+      clickTimer = setTimeout(() => {
+        clickTimer = null;
+        if (mode === 'sleep') {
+          mode = 'waking';
+          sleepReason = null;
+        } else {
+          mode = 'sleep';
+          sleepReason = 'user';
+        }
+        tick = 0;
+      }, DOUBLE_CLICK_MS);
+    });
+
+    /* --- touch ----------------------------------------------------------
+      The whole problem on a phone is that a scroll begins exactly like a tap.
+      A bird that flew to every touchstart would chase every scroll gesture and
+      be intolerable on the one device where the reader's finger is also the
+      thing they are reading around.
+
+      So nothing happens on touchstart or touchmove. The decision is made at
+      touchend, by asking whether the finger actually went anywhere:
+
+        moved more than 10px, or held longer than 300ms  ->  a scroll or a drag,
+                                                             ignored completely
+        neither                                          ->  a tap, acted on
+
+      10px rather than 0 because a finger never holds still. Testing for no
+      movement at all would classify most real taps as scrolls.
+    */
+    if (canTouch) {
+      let tStartX = 0, tStartY = 0, tStartAt = 0, tMoved = false;
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) { tMoved = true; return; }  // pinch, not a tap
+        const t = e.touches[0];
+        tStartX = t.clientX; tStartY = t.clientY;
+        tStartAt = Date.now(); tMoved = false;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (tMoved || !e.touches.length) return;
+        const t = e.touches[0];
+        if (Math.hypot(t.clientX - tStartX, t.clientY - tStartY) > 10) tMoved = true;
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (tMoved || Date.now() - tStartAt > 300) return;
+        const t = e.changedTouches[0];
+        if (!t) return;
+
+        // Anything the reader was actually aiming at wins. Same guard the click
+        // handler uses, and it matters more here: a fingertip is far wider than
+        // a cursor, so the bird overlaps things it never would on a desktop.
+        const target = document.elementFromPoint(t.clientX, t.clientY);
+        if (target && typeof target.closest === 'function' &&
+            target.closest('a, button, input, textarea, select, summary, [role="button"]')) return;
+
+        if (mode === 'rebirth') return;
+        lastMove = Date.now();
+
+        if (overBird(t.clientX, t.clientY)) {
+          /*
+            preventDefault only here, and only for a tap that hits the bird and
+            misses every control. That suppresses the synthesised click, so the
+            handler above does not fire twice, and it suppresses double-tap zoom
+            for this one gesture.
+
+            Deliberately not solved with user-scalable=no on the viewport, which
+            would kill pinch zoom for the whole site and fail WCAG 1.4.4. Zoom
+            everywhere else is untouched.
+          */
+          e.preventDefault();
+
+          if (touchTapTimer) {
+            clearTimeout(touchTapTimer); touchTapTimer = null;
+            beginRebirth();                       // second tap on the bird
+            return;
+          }
+          touchTapTimer = setTimeout(() => {
+            touchTapTimer = null;
+            if (mode === 'sleep') { mode = 'waking'; sleepReason = null; }
+            else { mode = 'sleep'; sleepReason = 'user'; }
+            tick = 0;
+          }, DOUBLE_CLICK_MS);
+          return;
+        }
+
+        // Tapped somewhere else: fly there. No preventDefault, so a tap that
+        // lands on ordinary text still does whatever it would have done.
+        if (mode === 'sleep' && sleepReason === 'idle') {
+          mode = 'waking'; sleepReason = null; tick = 0;
+        }
+        mx = t.clientX; my = t.clientY;
+      }, { passive: false });   // passive:false, or preventDefault is ignored
+
+      /*
+        Long press stands in for hover. Dwelling over the bird is how the
+        rebirth countdown is reached with a mouse, and touch has no dwell, so
+        holding it does the same. Cancelled the moment the finger moves, which
+        is what makes it distinct from the tap above.
+      */
+      let holdTimer = null;
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (!overBird(t.clientX, t.clientY)) return;
+        holdTimer = setTimeout(() => { holdTimer = null; showBubble(true); }, 500);
+      }, { passive: true });
+
+      const endHold = () => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        setTimeout(() => showBubble(false), 2000);
+      };
+      document.addEventListener('touchend', endHold, { passive: true });
+      document.addEventListener('touchcancel', endHold, { passive: true });
+    }
+
+    // --- loop ----------------------------------------------------------
+    const step = () => {
+      tick += 1;
+
+      if (mode === 'rebirth') {
+        lift = 0;   // it burns on the ground
+        const left = rebirthUntil - Date.now();
+        setFrame(ROW.rebirth, rebirthCol(REBIRTH_MS - Math.max(0, left)));
+        if (left <= 0) endRebirth();
+        draw();
+        return;
+      }
+
+      if (mode === 'sleep') {
+        setFrame(ROW.perched, 6);   // tucked, with the zZ
+        lift = 0;
+        draw();
+        return;
+      }
+
+      if (mode === 'waking') {
+        // Hold the alert frame briefly so waking reads as a startle rather
+        // than the bird simply resuming.
+        setFrame(ROW.perched, 7);
+        lift = 0;
+        if (tick > 4) { mode = 'perched'; tick = 0; }
+        draw();
+        return;
+      }
+
+      const dx = mx - x, dy = my - y;
+      const dist = Math.hypot(dx, dy);
+
+      // Takeoff and landing. Without these the bird snaps between perched and
+      // flying with no transition, which is the single thing that most gives
+      // away that it is frames rather than a creature. The launch row already
+      // holds the poses: 5 crouch, 6 wings raised, 7 climbing away, and 4 is
+      // the descent with the feet reaching down.
+      if (mode === 'takeoff' || mode === 'landing') {
+        const seq = mode === 'takeoff' ? TAKEOFF : LANDING;
+        const i = Math.min(seq.length - 1, tick);
+        const [col, frac] = seq[i];
+        setFrame(ROW.launch, col);
+        // The shadow rides the same curve as the speed. Both are the bird
+        // spending or shedding momentum, so one number driving both is what
+        // keeps the climb and the shadow from disagreeing.
+        lift = frac;
+        if (dist > 1) {
+          const v = SPEED_FLY * frac;
+          x += (dx / dist) * v;
+          y += (dy / dist) * v;
+        }
+        if (tick >= seq.length) {
+          mode = mode === 'takeoff' ? 'fly' : 'perched';
+          tick = 0;
+        }
+        draw();
+        return;
+      }
+
+      // A bird already in the air comes in to land; it does not drop into a
+      // walk on the way down. Without this the approach crosses WALK_MAX
+      // first, switches to walking, and the landing never plays because the
+      // mode is no longer 'fly' by the time the deadzone is reached.
+      if (mode === 'fly' && dist <= WALK_MAX) {
+        mode = 'landing';
+        tick = 0;
+        draw();
+        return;
+      }
+
+      if (dist < DEADZONE) {
+        if (mode === 'fly') { mode = 'landing'; tick = 0; draw(); return; }
+        lift = 0;
+        idleFrames += 1;
+        if (idleFrames > SETTLE_MS / 100) {
+          // Nothing has touched the mouse for a while, so it dozes off by
+          // itself. Perching is the bird waiting for you; sleeping is the
+          // bird giving up on you, and a pet that never does the second one
+          // reads as a screensaver.
+          if (Date.now() - lastMove > IDLE_SLEEP_MS) {
+            mode = 'sleep';
+            sleepReason = 'idle';
+            setFrame(ROW.perched, 6);
+            draw();
+            return;
+          }
+          mode = 'perched';
+          // idle, blink, look up, look back, ruffle, preen - slow and quiet
+          const cycle = [0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0, 4, 0, 5];
+          setFrame(ROW.perched, cycle[Math.floor(tick / 6) % cycle.length]);
+        } else {
+          setFrame(ROW.perched, 0);
+        }
+        draw();
+        return;
+      }
+
+      idleFrames = 0;
+      if (dx !== 0) facing = dx > 0 ? 1 : -1;
+
+      if (dist <= WALK_MAX) {
+        // Walking, not hopping. Two of the launch row's four hop frames are
+        // genuinely airborne, so cycling them along the ground read as a bird
+        // trying and failing to fly rather than as a bird crossing a gap.
+        mode = 'walk';
+        lift = 0;
+        x += (dx / dist) * SPEED_WALK;
+        y += (dy / dist) * SPEED_WALK;
+        travelled += SPEED_WALK;
+        // Advance by distance covered, never by elapsed time. A leg cycle on
+        // its own timer is exactly what makes a walk look like sliding: the
+        // feet keep one rhythm while the body moves at some unrelated speed.
+        setFrame(ROW.walk, Math.floor(travelled / SPEED_WALK) % 8);
+      } else {
+        // Leaving the ground gets a takeoff; already airborne does not.
+        if (mode === 'perched' || mode === 'walk') {
+          mode = 'takeoff';
+          tick = 0;
+          if (dx !== 0) facing = dx > 0 ? 1 : -1;
+          draw();
+          return;
+        }
+        mode = 'fly';
+        lift = 1;
+        x += (dx / dist) * SPEED_FLY;
+        y += (dy / dist) * SPEED_FLY;
+        setFrame(aspectFor(dx, dy), Math.floor(tick / 3) % 6);
+      }
+      draw();
+    };
+
+    setInterval(step, 100);
+    draw();
+    setFrame(ROW.perched, 0);
+
+    // --- survive client-side navigation ---------------------------------
+    // The element lives on document.body, which ClientRouter replaces. Its
+    // listeners are on document and its state is in this closure, both of
+    // which persist, so carrying the node across restores the same bird.
+    // Re-running the script would give two.
+    let carried = null;
+    document.addEventListener('astro:before-swap', () => { carried = el; });
+    document.addEventListener('astro:after-swap', () => {
+      if (carried && !document.getElementById('phoenix')) document.body.appendChild(carried);
+      if (!document.getElementById('phoenix-shadow')) document.body.appendChild(shadow);
+      const h = perch();
+      if (h && mode === 'perched') { x = h.x; y = h.y; draw(); }
+    });
+  })();
+</script>
+
+<style is:global>
+  #phoenix {
+    position: fixed;
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+    background-image: url('/uploads/phoenix.png');
+    background-repeat: no-repeat;
+    pointer-events: none;
+    /*
+      Behind the content, so it slides under text and can never cover a word
+      being read. It stays visible in the wide margins either side of the 640px
+      column, which on this layout is most of the time.
+
+      This works only because html sets no background, so body's propagates to
+      the canvas, which paints before negative z-index. Put a background on
+      html, or an opaque one on a wrapper around the content, and the bird
+      disappears - check this rule first.
+
+      -2 rather than -1 so .backdrop can sit at -1, between the bird and the
+      page. That is what mutes the bird behind the reading column while leaving
+      it full strength in the margins either side.
+    */
+    z-index: -2;
+  }
+
+  /* The burn is the one moment worth watching, so it comes to the front for
+     its five seconds rather than happening behind a paragraph. */
+  #phoenix[data-burning] {
+    z-index: 20;
+  }
+  #phoenix[data-over] {
+    z-index: 60;
+  }
+
+  /*
+    Sits with the bird, behind the content, for the same reason.
+
+    An ellipse rather than a sprite. The rest of the bird is hard-edged pixel
+    art and this is not, which is a real inconsistency, but a shadow at this
+    size is 15x5 pixels: drawn as pixel art it is a grey dash, and the one
+    thing it has to do is get smaller and fainter smoothly enough to read as
+    height. A shape that can be scaled continuously does that; a 15px sprite
+    scaled to 10px does not.
+
+    var(--ink) rather than black, so the shadow turns white on the dark theme.
+    Not what a shadow does in life, but a dark smudge on a near-black page is
+    invisible, and an altitude cue nobody can see is not a cue. Following the
+    ink colour keeps it legible on both themes, so do not "correct" this to a
+    hardcoded black.
+  */
+  #phoenix-shadow {
+    position: fixed;
+    border-radius: 50%;
+    background: var(--ink);
+    pointer-events: none;
+    opacity: 0;
+    z-index: -2;   /* rides with the bird, see above */
+  }
+
+  /*
+    Unlike the bird, the bubble has to sit ABOVE content or it is pointless.
+    It is small, transient, and only appears on deliberate dwell, so the
+    intrusion is bounded.
+
+    It is also pointer-events:none. The cursor is really over whatever the
+    bird is sitting behind, and text selection and link hovers must keep
+    working underneath it.
+
+    Square corners, a hard offset shadow, mono type and a stepped fade: the
+    pixel-art bubble convention. A bubble drawn in the site's own serif would
+    read as a browser tooltip rather than as part of the creature.
+  */
+  #phoenix-bubble {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    padding: 6px 8px;
+    color: var(--paper);
+    background: var(--ink);
+    white-space: nowrap;
+    box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--ink) 25%, transparent);
+    opacity: 0;
+    transition: opacity 0.12s steps(2, end);
+  }
+  #phoenix-bubble[data-show] {
+    opacity: 1;
+  }
+</style>

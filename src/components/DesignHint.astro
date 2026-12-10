@@ -1,0 +1,24 @@
+---
+/*
+  One quiet line at the top of the home page that says the site has four
+  designs. Dismissed for good with the x, or by opening the switcher. The
+  check runs inline before the line paints, so it never flashes and goes.
+  Styles live with the switcher in DesignSwitcher.astro.
+*/
+const isHome = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/') === '/';
+---
+<script is:inline>
+  try { if (localStorage.getItem('ds-hint')) document.documentElement.classList.add('ds-hint-seen'); } catch (e) {}
+</script>
+
+{isHome && (
+  <aside class="ds-hint" data-ds-hint aria-label="Site designs">
+    <p>
+      This site comes in four designs.
+      <button type="button" class="ds-hint-open" data-ds-open>Try another one</button>
+    </p>
+    <button type="button" class="ds-hint-close" data-ds-hint-close aria-label="Dismiss">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+    </button>
+  </aside>
+)}

@@ -1,0 +1,285 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsGlobal } from '../../../lib/data';
+import { isExternal } from '../../../lib/links';
+import Icon from './ui/Icon.astro';
+import type { IconName } from '../../../lib/icons';
+import Kbd from './ui/Kbd.astro';
+
+interface Props {
+  config?: CmsGlobal | null;
+}
+
+const SOCIAL: Record<string, { label: string; icon: IconName }> = {
+  FaGithub: { label: 'GitHub', icon: 'github' },
+  FaXTwitter: { label: 'X', icon: 'x_social' },
+  FaLinkedin: { label: 'LinkedIn', icon: 'linkedin' },
+  FaYoutube: { label: 'YouTube', icon: 'youtube' },
+  AiFillInstagram: { label: 'Instagram', icon: 'instagram' },
+  'ssw-icon': { label: 'SSW profile', icon: 'globe' },
+};
+
+const { config } = Astro.props;
+const footer = config?.footer ?? null;
+const social = (footer?.social ?? []).filter((s) => s !== null);
+const columns = (footer?.columns ?? []).filter((c) => c !== null);
+const tagline = footer?.tagline ?? null;
+const colophon = footer?.colophon ?? null;
+const ext = (u?: string | null) => isExternal(u, Astro.site);
+
+// Hardcoded, not in Tina: the easter eggs and standing invitations.
+const more = [
+  { label: 'Recommendations', href: '/recommendations' },
+  { label: 'Tea with me', href: '/tea' },
+  { label: 'Hawky the phoenix', href: '/hawky' },
+  { label: 'Tags', href: '/tags' },
+];
+---
+
+<footer class="site-footer">
+  <div class="container top">
+    <div class="intro">
+      <p class="name">Tales of Hark</p>
+      {tagline?.label && (
+        <p class="tagline">
+          <a
+            href={tagline.url ?? '#'}
+            target={ext(tagline.url) ? '_blank' : undefined}
+            rel={ext(tagline.url) ? 'noopener noreferrer' : undefined}
+            data-tina-field={tinaField(tagline, 'label')}
+            class="link"
+          >{tagline.label}</a>{tagline.suffix && <span data-tina-field={tinaField(tagline, 'suffix')}>{tagline.suffix}</span>}
+        </p>
+      )}
+      <button type="button" class="btn outline sm jump" data-cmdk-open>
+        <Icon name="search" size={14} /> Search <Kbd />
+      </button>
+    </div>
+
+    {columns.map((col) => (
+      <div class="col" data-tina-field={tinaField(col)}>
+        <p class="col-head">{col.heading}</p>
+        <ul>
+          {(col.links ?? []).filter((l) => l !== null).map((l) => (
+            <li><a href={l.href ?? '#'} class="tap">{l.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    ))}
+
+    <div class="col">
+      <p class="col-head">More</p>
+      <ul>
+        {more.map((l) => <li><a href={l.href} class="tap">{l.label}</a></li>)}
+      </ul>
+    </div>
+  </div>
+
+  <div class="container bottom">
+    <ul class="social" aria-label="Elsewhere">
+      {social.map((s) => {
+        const meta = SOCIAL[s.icon?.name ?? ''] ?? { label: s.icon?.name ?? 'Link', icon: 'globe' as IconName };
+        return (
+          <li>
+            <a
+              href={s.url ?? '#'}
+              target={ext(s.url) ? '_blank' : undefined}
+              rel={ext(s.url) ? 'noopener noreferrer' : undefined}
+              data-tina-field={tinaField(s, 'url')}
+              class="btn ghost icon"
+              aria-label={meta.label}
+              title={meta.label}
+            >
+              <Icon name={meta.icon} />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    {colophon?.label && (
+      <p class="colophon">
+        {colophon.prefix && <span data-tina-field={tinaField(colophon, 'prefix')}>{colophon.prefix}</span>}<a
+          href={colophon.url ?? '#'}
+          target={ext(colophon.url) ? '_blank' : undefined}
+          rel={ext(colophon.url) ? 'noopener noreferrer' : undefined}
+          data-tina-field={tinaField(colophon, 'label')}
+          class="link"
+        >{colophon.label}</a> and Astro, in Newcastle.
+      </p>
+    )}
+  </div>
+
+  <!--
+    The painting. One file per theme, and only the visible one loads: a
+    display:none image with loading=lazy is never requested.
+  -->
+  <!--
+    The painting, as its own panel. One file per theme, and only the visible
+    one loads: a display:none image with loading=lazy is never requested.
+    On a phone the one painting is cut into two panes, Amritsar above and
+    Newcastle below, so both homes are always there, in full colour.
+  -->
+  <figure class="art">
+    <div class="container art-head">
+      <p class="what">One water, two homes</p>
+      <p class="sub">Amritsar, where I was born. Newcastle, where I live.</p>
+    </div>
+    <div class="canvas">
+      <div class="pane west">
+        <img
+          class="day"
+          src="/art/amritsar-newcastle-day-1920.webp"
+          srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+          sizes="(min-width: 760px) 100vw, 200vw"
+          width="1920"
+          height="440"
+          alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="night"
+          src="/art/amritsar-newcastle-night-1920.webp"
+          srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+          sizes="(min-width: 760px) 100vw, 200vw"
+          width="1920"
+          height="440"
+          alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="chip"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar</span>
+      </div>
+      <div class="pane east" aria-hidden="true">
+        <img
+          class="day"
+          src="/art/amritsar-newcastle-day-1920.webp"
+          srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+          sizes="(min-width: 760px) 100vw, 200vw"
+          width="1920"
+          height="440"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="night"
+          src="/art/amritsar-newcastle-night-1920.webp"
+          srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+          sizes="(min-width: 760px) 100vw, 200vw"
+          width="1920"
+          height="440"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="chip">Newcastle <span class="dot"></span></span>
+      </div>
+    </div>
+    <figcaption class="container caption">
+      <span class="badge"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
+      <span class="badge end">Newcastle, where I live <span class="dot" aria-hidden="true"></span></span>
+    </figcaption>
+  </figure>
+</footer>
+
+
+<style>
+  .site-footer {
+    margin-top: clamp(80px, 12vw, 140px);
+    border-top: 1px solid var(--border);
+  }
+  .top {
+    display: grid;
+    gap: 32px;
+    padding-block: 48px 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .intro { grid-column: 1 / -1; display: grid; gap: 10px; justify-items: start; }
+  @media (min-width: 800px) {
+    .top { grid-template-columns: 2fr 1fr 1fr 1fr; }
+    .intro { grid-column: auto; }
+  }
+  .name { margin: 0; font-weight: 650; letter-spacing: -0.02em; }
+  .tagline { margin: 0; max-width: 34ch; font-size: 14px; color: var(--muted-foreground); }
+  .jump { margin-top: 6px; gap: 8px; }
+  .col-head { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .col ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+  .col a:hover { color: var(--foreground); }
+
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding-block: 8px 20px;
+  }
+  .social { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 0 -8px; padding: 0; list-style: none; }
+  .social .btn { color: var(--muted-foreground); }
+  .social .btn:hover { color: var(--foreground); }
+  .colophon { margin: 0; font-size: 13px; color: var(--muted-foreground); }
+
+  /* ── The painting ── */
+  .art { margin: 24px 0 0; }
+  .art-head { display: grid; gap: 4px; padding-block: 24px 20px; }
+  .what { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 650; letter-spacing: -0.03em; }
+  .sub { margin: 0; font-size: 15px; color: var(--muted-foreground); }
+  .canvas { position: relative; background: var(--background); }
+  .pane { position: relative; overflow: hidden; }
+  .pane img { display: block; width: 100%; height: auto; }
+  .pane .day { mix-blend-mode: multiply; }
+  .pane .night { display: none; }
+  :global(.dark) .canvas { background: linear-gradient(var(--background), #000 40%); }
+  :global(.dark) .pane .day { display: none; }
+  :global(.dark) .pane .night { display: block; }
+  .pane.east { display: none; }
+  .chip { display: none; }
+
+  .caption {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding-block: 16px max(24px, calc(12px + env(safe-area-inset-bottom)));
+  }
+  .caption .badge { height: auto; min-height: 30px; padding: 4px 12px; font-size: 14px; white-space: normal; }
+  .caption .gurmukhi { font-weight: 500; }
+
+  /* Phones: two panes from the one painting. */
+  @media (max-width: 759px) {
+    .pane { aspect-ratio: 1920 / 880; }
+    .pane img { width: 200%; max-width: none; }
+    .pane.east { display: block; }
+    .pane.east img { margin-left: -100%; }
+    .chip {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgb(255 255 255 / 0.86);
+      color: #09090b;
+      font-size: 14px;
+      font-weight: 500;
+      backdrop-filter: blur(6px);
+    }
+    .east .chip { left: auto; right: 12px; }
+    :global(.dark) .chip { background: rgb(9 9 11 / 0.78); color: #fafafa; }
+    .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+    .caption { display: none; }
+    .art { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  }
+</style>

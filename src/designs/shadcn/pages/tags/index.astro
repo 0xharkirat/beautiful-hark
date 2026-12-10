@@ -1,0 +1,67 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/ui/Icon.astro';
+import { listPosts } from '../../../../lib/data';
+
+const posts = await listPosts();
+const counts = new Map<string, number>();
+for (const p of posts) {
+  for (const t of p.tags ?? []) {
+    const n = t?.tag?.name;
+    if (n) counts.set(n, (counts.get(n) ?? 0) + 1);
+  }
+}
+const all = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+---
+
+<Base title="Tags | Tales of Hark" description="Browse Hark's writing by tag.">
+  <div class="container page">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="/">Home</a></li>
+        <li><a href="/posts">Blog</a></li>
+        <li><span aria-current="page">Tags</span></li>
+      </ol>
+    </nav>
+    <header class="page-head head">
+      <h1>Tags</h1>
+      <p class="lead">{all.length} tags across {posts.length} posts.</p>
+    </header>
+
+    <ul class="grid">
+      {all.map(([name, n]) => (
+        <li>
+          <a href={`/tags/${slug(name)}`} class="card tag">
+            <span class="hash"><Icon name="hash" /></span>
+            <span class="name">{name}</span>
+            <span class="badge secondary tabular">{n} {n === 1 ? 'post' : 'posts'}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .head { margin-top: 20px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tag { flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; }
+  .hash {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+  .name { flex: 1; font-weight: 600; }
+</style>

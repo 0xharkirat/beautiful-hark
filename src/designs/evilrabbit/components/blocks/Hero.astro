@@ -1,0 +1,302 @@
+---
+import { localMedia } from '../../../../lib/media';
+import { Image } from 'astro:assets';
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { HeroBlock } from '../../../../lib/data';
+
+interface Props { data: HeroBlock }
+
+const { data } = Astro.props;
+const videoSrc = localMedia((data.image as any)?.videoSrc as string | undefined);
+const videoUrl = (data.image as any)?.videoUrl as string | undefined;
+const imgSrc = data.image?.src;
+
+// The hero film has 2 cuts, made by film/render.mjs: `-wide.webm` (16:9) and
+// `-tall.webm` (9:16). A phone held upright gets the tall one.
+const tallSrc = videoSrc?.endsWith('-wide.webm')
+  ? videoSrc.replace(/-wide\.webm$/, '-tall.webm')
+  : undefined;
+const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.webp');
+const mp4Of = (src: string) => src.replace(/\.webm$/, '.mp4');
+const tallScreen = '(orientation: portrait) and (max-width: 699px)';
+
+/*
+  The spec sheet. Every line is from src/content/pages/about.mdx. If the two
+  ever disagree, the about page is right.
+*/
+const spec: [string, string, string?][] = [
+  ['Name', 'ਹਰਕੀਰਤ ਸਿੰਘ', 'pa'],
+  ['Role', 'Software engineer, SSW'],
+  ['Works on', 'EagleEye'],
+  ['Stack', 'C#, .NET, Azure, Playwright, Flutter'],
+  ['Lives', 'Newcastle, Australia'],
+  ['Born', 'Amritsar, India'],
+  ['Plays', 'Tabla, since Year 5'],
+  ['Drinks', 'Tea, all day'],
+];
+---
+
+<section class="hero wide">
+  {data.headline && (
+    <h1 class="name" data-tina-field={tinaField(data, 'headline')}>
+      {data.headline}
+    </h1>
+  )}
+
+  <div class="sheet">
+    <div class="copy">
+      {data.tagline && (
+        <p data-tina-field={tinaField(data, 'tagline')} class="tagline whitespace-pre-line">
+          {`I write software at SSW, play tabla and drink tea all day.\n${data.tagline.trim()}`}
+        </p>
+      )}
+
+      <div class="actions">
+        <a class="btn" href="/about">Read my story <span class="arr" aria-hidden="true">→</span></a>
+        <a class="tea" href="/tea">Book a tea <span class="arr" aria-hidden="true">→</span></a>
+        <a class="tea" href="#tabla">Watch me play <span class="arr" aria-hidden="true">↓</span></a>
+      </div>
+
+      <dl class="spec">
+        {spec.map(([k, v, lang]) => (
+          <div>
+            <dt>{k}</dt>
+            <dd lang={lang} class:list={{ gurmukhi: lang === 'pa' }}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+
+    {videoSrc && (
+      <figure
+        class:list={['media reg bloom', { film: tallSrc }]}
+        style={tallSrc && `--poster-wide:url(${posterOf(videoSrc)});--poster-tall:url(${posterOf(tallSrc)})`}
+        data-tina-field={tinaField(data, 'image')}
+        data-hero-film
+      >
+        {/* The preload scanner does not read a video's poster, so the first frame waited for the HTML parser. This starts it with the fonts. */}
+        {tallSrc ? (
+          <>
+            <link rel="preload" as="image" href={posterOf(tallSrc)} media={tallScreen} fetchpriority="high" />
+            <link rel="preload" as="image" href={posterOf(videoSrc)} media={`not all and ${tallScreen}`} fetchpriority="high" />
+          </>
+        ) : <link rel="preload" as="image" href={posterOf(videoSrc)} fetchpriority="high" />}
+        <div class="frame">
+          <video
+            poster={tallSrc ? undefined : posterOf(videoSrc)}
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-label={data.image?.alt ?? 'A painting of Hark, sitting still on a stone in golden water'}
+          >
+            {/* WebM first, then H.264 MP4 for Safari builds that will not play VP9. */}
+            {tallSrc && <source src={tallSrc} type="video/webm" media={tallScreen} />}
+            {tallSrc && <source src={mp4Of(tallSrc)} type="video/mp4" media={tallScreen} />}
+            <source src={videoSrc} type="video/webm" />
+            <source src={mp4Of(videoSrc)} type="video/mp4" />
+          </video>
+          <!-- A film that moves for more than 5 seconds needs a stop. -->
+          <button type="button" class="pause" aria-pressed="false">
+            <span class="glyph" aria-hidden="true"></span>
+            <span class="pause-label">Pause</span>
+          </button>
+        </div>
+        <figcaption>
+          <span>Me, sitting still</span>
+          <span class="hint">Hover for colour</span>
+        </figcaption>
+      </figure>
+    )}
+
+    {!videoSrc && videoUrl && (
+      <figure class="media reg" data-tina-field={tinaField(data, 'image')}>
+        <div class="frame"><iframe src={videoUrl} title={data.image?.alt ?? 'Video'} allowfullscreen></iframe></div>
+      </figure>
+    )}
+
+    {!videoSrc && !videoUrl && imgSrc && (
+      <figure class="media reg bloom" data-tina-field={tinaField(data, 'image')}>
+        <div class="frame">
+          <Image src={imgSrc} alt={data.image?.alt ?? ''} width={1280} height={854} format="webp" quality={82} />
+        </div>
+      </figure>
+    )}
+  </div>
+</section>
+
+<script>
+  import { afterLoad } from '../../../../lib/after-load';
+
+  function wireHero() {
+    document.querySelectorAll<HTMLElement>('[data-hero-film]').forEach((media) => {
+      const video = media.querySelector('video');
+      if (!video || media.dataset.bound) return;
+      media.dataset.bound = '1';
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pause = media.querySelector<HTMLButtonElement>('.pause');
+      const label = media.querySelector<HTMLElement>('.pause-label');
+      const show = (paused: boolean) => {
+        pause?.setAttribute('aria-pressed', String(paused));
+        if (label) label.textContent = paused ? 'Play' : 'Pause';
+      };
+      if (still) {
+        video.autoplay = false;
+        video.pause();
+        show(true);
+      } else {
+        // Starts once the first screen has loaded (see lib/after-load.ts).
+        // If the browser refuses (Low Power Mode), the button says Play.
+        afterLoad(() => {
+          if (video.paused) void video.play().catch(() => show(true));
+        });
+      }
+      pause?.addEventListener('click', () => {
+        if (video.paused) { void video.play().catch(() => {}); show(false); }
+        else { video.pause(); show(true); }
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', wireHero);
+</script>
+
+<style>
+  .hero { padding-block: clamp(28px, 5vw, 56px) clamp(32px, 4vw, 56px); }
+
+  /* The name runs rail to rail, on one line, at every width. */
+  .name {
+    margin: 0 0 clamp(24px, 4vw, 48px) -0.04em;
+    font-size: clamp(40px, 17.4vw, 244px);
+    font-weight: 600;
+    line-height: 0.84;
+    letter-spacing: -0.068em;
+    white-space: nowrap;
+    animation: hero-in 520ms var(--ease-out) both;
+  }
+  @keyframes hero-in {
+    from { opacity: 0; clip-path: inset(0 0 100% 0); translate: 0 0.1em; }
+    to { opacity: 1; clip-path: inset(0 0 -10% 0); translate: 0 0; }
+  }
+
+  .sheet {
+    display: grid;
+    gap: 40px;
+    padding-top: clamp(24px, 3vw, 32px);
+    border-top: 1px solid var(--rule);
+  }
+  @media (min-width: 960px) {
+    .sheet { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; }
+  }
+
+  .copy { display: grid; align-content: start; gap: 20px; }
+  .tagline {
+    margin: 0;
+    max-width: 40ch;
+    font-size: clamp(18px, 1.7vw, 22px);
+    line-height: 1.35;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+
+  /* The spec sheet: key and value on a hairline, keys in mono. */
+  .spec { margin: 4px 0 0; border-top: 1px solid var(--rule); }
+  .spec div {
+    display: grid;
+    grid-template-columns: 10ch minmax(0, 1fr);
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 14px;
+  }
+  .spec dt { font-family: var(--font-mono); font-size: 13px; color: var(--ink-3); }
+  .spec dd { margin: 0; color: var(--ink); }
+  .spec dd.gurmukhi { font-size: 16px; line-height: 1.3; }
+  /* Phones: the sheet runs in two columns, key over value, so it is half as tall. */
+  @media (max-width: 699px) {
+    .spec { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+    .spec div { grid-template-columns: 1fr; gap: 2px; padding: 8px 0; }
+    .spec dt { font-size: 12px; }
+  }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+  .tea {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .tea:hover { color: var(--ink); }
+
+  /* ── The film, mounted on the sheet with crop marks ── */
+  .media { margin: 0; align-self: start; }
+  .frame {
+    position: relative;
+    overflow: hidden;
+    background: var(--sunk);
+  }
+  .film .frame { background: var(--sunk) var(--poster-wide) center top / cover no-repeat; }
+  @media (orientation: portrait) and (max-width: 699px) {
+    .film .frame { background-image: var(--poster-tall); }
+  }
+  .frame :is(video, iframe, :global(img)) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    height: auto;
+    object-fit: cover;
+    object-position: center 20%;
+    border: 0;
+  }
+  /* Phones get the tall cut, cropped square, so the reel below is not pushed a screen away. */
+  @media (orientation: portrait) and (max-width: 699px) {
+    .film .frame video { aspect-ratio: 4 / 3; object-position: center 28%; }
+  }
+  .film .frame { filter: none; }
+
+  .pause {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgb(255 255 255 / 0.3);
+    background: rgb(10 10 10 / 0.6);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background-color var(--time-1) ease;
+  }
+  .pause:hover { background: rgb(10 10 10 / 0.85); }
+  /* Two bars for pause, a triangle for play. Drawn, not typed. */
+  .glyph {
+    width: 8px;
+    height: 9px;
+    background:
+      linear-gradient(currentColor, currentColor) 0 0 / 3px 100% no-repeat,
+      linear-gradient(currentColor, currentColor) 100% 0 / 3px 100% no-repeat;
+  }
+  .pause[aria-pressed='true'] .glyph {
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  @media (hover: none), (max-width: 699px) { .hint { display: none; } }
+</style>

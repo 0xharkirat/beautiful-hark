@@ -1,0 +1,64 @@
+---
+/*
+  A recommendation's cover: a poster, book cover or video thumbnail, linking
+  to the work. Hidden from screen readers and skipped by Tab, because the
+  item's own title link already goes to the same place.
+*/
+import { Picture } from 'astro:assets';
+import type { RecCover } from '../lib/rec-covers';
+
+interface Props {
+  cover: RecCover;
+}
+const { cover } = Astro.props;
+// Videos, and the few shows whose only image is a landscape title card, sit
+// in a 16:9 frame. Posters and book covers in 2:3.
+const video = cover.kind === 'video' || cover.w > cover.h;
+---
+
+<a
+  class:list={['rc-cover', video ? 'rc-wide' : 'rc-tall']}
+  href={cover.href ?? undefined}
+  target="_blank"
+  rel="noopener noreferrer"
+  tabindex="-1"
+  aria-hidden="true"
+  style={`--rc-c:${cover.color}`}
+>
+  <Picture
+    src={cover.image}
+    formats={['avif', 'webp']}
+    widths={video ? [192, 288, 384] : [96, 144, 216]}
+    sizes={video ? '(min-width: 640px) 128px, 96px' : '(min-width: 640px) 60px, 48px'}
+    alt=""
+    loading="lazy"
+    decoding="async"
+  />
+</a>
+
+<style is:global>
+  .rc-cover {
+    flex: none;
+    display: block;
+    overflow: hidden;
+    background: var(--rc-c, rgb(127 127 127 / 0.15));
+    border-radius: var(--rc-radius, 4px);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 3px rgb(0 0 0 / 0.12);
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease;
+  }
+  .rc-cover:hover {
+    transform: translateY(-1px) scale(1.04);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1), 0 6px 16px -4px rgb(0 0 0 / 0.3);
+  }
+  .rc-cover picture { display: contents; }
+  .rc-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .rc-tall { width: 48px; aspect-ratio: 2 / 3; }
+  .rc-wide { width: 96px; aspect-ratio: 16 / 9; }
+  @media (min-width: 640px) {
+    .rc-tall { width: 60px; }
+    .rc-wide { width: 128px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rc-cover, .rc-cover:hover { transition: none; transform: none; }
+  }
+</style>

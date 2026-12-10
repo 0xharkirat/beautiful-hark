@@ -1,0 +1,66 @@
+---
+title: You have heard of a theme switcher. This site has a design switcher.
+excerpt: >
+  Four complete designs for the same website, and you pick the one you like.
+  Same words, same URLs, nothing slower for anyone who never switches.
+author: ''
+date: 2026-12-10T00:00:00.000Z
+tags:
+  - tag: src/content/tags/ai.mdx
+  - tag: src/content/tags/astro.mdx
+---
+
+Most websites let you choose light or dark. This one lets you choose the whole design.
+
+Look for the button with four little squares in the header, next to the light and dark toggle. On a small phone it is in the menu, as **Change design**. Pick one, and the page you are on comes back in that design.
+
+***
+
+## Why four
+
+I asked Claude to redesign this site in a few different styles, each one after a design engineer whose work I admire. Then I could not pick.
+
+I liked all of them equally. So I kept four and let you choose.
+
+* **Monochrome**, after evilrabbit. Black and white, a sharp grid, nothing extra.
+* **Soft**, after [Emil Kowalski](https://emilkowal.ski). Warm and quiet, with small motion that feels right.
+* **Editorial**, after [Jakub Krehel](https://jakub.kr). Serif headings and a stack of photos you can flick through.
+* **Docs**, after [shadcn](https://ui.shadcn.com). Clean components, tabs, and search on Ctrl K.
+
+None of them were made by those people. They are my site, dressed in what I learned from their work.
+
+***
+
+## What stays the same
+
+The words. Every design reads the same posts, poems and pages from the same place, so nothing is written four times.
+
+The URLs. A post lives at one address whichever design you are using. If you send someone a link, they see it in their own choice, not yours. If you want to show them a specific design, add `?design=` and one of `evilrabbit`, `emil`, `jakub` or `shadcn` to the link.
+
+The speed. This was the part I cared about most.
+
+***
+
+## How it stays fast
+
+A theme switcher swaps some colours. A design switcher has to swap the whole page, because the four designs do not share their layout, components or CSS.
+
+The obvious ways to do that are slow. Loading all four designs into every page makes everyone download four times as much. Swapping designs with JavaScript makes the page flicker and adds code to every visit.
+
+So the site is built four times over, once per design, as plain static pages. When you pick a design, your browser remembers it in a small cookie. Vercel, where the site is hosted, reads that cookie and hands you that design's page at the same address. If you never touch the switcher, you get exactly what you got before: one static page, no extra code, no extra request.
+
+On my last check, every design scored between 82 and 93 for performance on Lighthouse's mobile test, and 97 or higher for accessibility.
+
+***
+
+## Two things I fixed on the way
+
+**The film on the home page did not play for everyone.** It was only saved in one video format, which some versions of Safari will not play. Every video on the site now has a second format as a fallback. The film also waits until the rest of the page has loaded before it starts, so it never slows down the first thing you see.
+
+**The recommendations page has covers now.** Films and shows have their posters, books have their covers, and videos have their thumbnails. Each one links to the film on IMDb, the book on Open Library, or the video on YouTube. The covers are saved with the site when the list changes, so reading the page never calls anyone else's server.
+
+***
+
+## Try it
+
+Open the switcher, pick one, and tell me which design you kept.

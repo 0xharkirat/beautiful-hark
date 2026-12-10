@@ -1,0 +1,40 @@
+name: Recommendation covers
+# Fetches posters, book covers and video thumbnails for the recommendations
+# page whenever its list changes, and commits them, so the site serves them
+# itself. Commits made with GITHUB_TOKEN do not start this workflow again.
+on:
+  push:
+    paths:
+      - src/content/pages/recommendations.mdx
+      - tools/recs-covers.mjs
+      - tools/recs-covers.json
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: recs-covers-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  covers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          run_install: false
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Fetch covers
+        run: node tools/recs-covers.mjs
+      - name: Commit covers
+        run: |
+          git add src/assets/recs src/lib/rec-covers.json
+          if git diff --cached --quiet; then echo "Covers are up to date."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update recommendation covers"
+          git push

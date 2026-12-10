@@ -882,3 +882,6 @@
   --ds-sunk: var(--sunken); --ds-radius: var(--r-lg); --ds-radius-sm: var(--r-sm); --ds-font: var(--font-sans);
   --ds-heading-font: var(--font-serif);
 }
+
+/* Recommendation rows with a cover need room above and below it. */
+.prose li.rc.rc { padding-block: 8px !important; }

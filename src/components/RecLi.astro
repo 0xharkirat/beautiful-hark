@@ -3,76 +3,37 @@
   A rich-text list item that gets a cover when it is a recommendation.
 
   Registered as the `li` override in every design's rich-text map. It renders
-  the item as usual, reads its text, and looks that text up in
-  src/lib/rec-covers.json, which tools/recs-covers.mjs writes. A match gets a
-  poster, book cover or video thumbnail beside it, and a plain title becomes
-  a link to the film (IMDb), book (Open Library) or video. Any other list item
-  on the site has no match and renders exactly as before.
+  the item as usual, reads its visible text, and looks that up in the covers
+  tools/recs-covers.mjs fetched. A match gets a poster, book cover or video
+  thumbnail beside it, and a plain title becomes a link to the film (IMDb),
+  book (Open Library) or video. Every other list item on the site has no
+  match and renders exactly as before.
 
   The item's text does not change, so the checklist keeps every tick: it keys
-  each tick by a hash of the li's text, and the cover adds none.
+  each tick by a hash of the li's text, and the cover adds no text.
 */
-import type { ImageMetadata } from 'astro';
-import { Picture } from 'astro:assets';
-import covers from '../lib/rec-covers.json';
-
-type Cover = { file: string; kind: string; w: number; h: number; color: string; href: string | null; title?: string };
-
-const files = import.meta.glob<{ default: ImageMetadata }>('../assets/recs/*.webp', { eager: true });
-const byFile = new Map(Object.entries(files).map(([p, m]) => [p.split('/').pop() as string, m.default]));
+import RecCover from './RecCover.astro';
+import { coverFor, keyOfHtml, sourceName } from '../lib/rec-covers';
 
 const html = await Astro.slots.render('default');
-const decode = (s: string) =>
-  s
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(Number.parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&');
-const key = decode(html.replace(/<[^>]+>/g, ''))
-  .replace(/\s+/g, ' ')
-  .trim()
-  .toLowerCase();
-
-const cover = (covers as Record<string, Cover>)[key];
-const image = cover ? byFile.get(cover.file) : undefined;
-const video = cover?.kind === 'video';
+const cover = coverFor(keyOfHtml(html));
 const hasLink = /<a\s/i.test(html);
-const where = cover?.href?.includes('imdb.com') ? 'IMDb' : cover?.href?.includes('openlibrary.org') ? 'Open Library' : 'the source';
 ---
 
-{cover && image ? (
-  <li class:list={['rec', video ? 'rec-video' : 'rec-poster']}>
-    <a
-      class="rec-cover"
-      href={cover.href ?? undefined}
-      target="_blank"
-      rel="noopener noreferrer"
-      tabindex="-1"
-      aria-hidden="true"
-      style={`--rec-c:${cover.color}`}
-    >
-      <Picture
-        src={image}
-        formats={['avif', 'webp']}
-        widths={video ? [192, 384] : [72, 144, 216]}
-        sizes={video ? '(min-width: 640px) 128px, 96px' : '(min-width: 640px) 60px, 48px'}
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
-    </a>
-    <span class="rec-text">
+{cover ? (
+  <li class="rc">
+    <div class="rc-row">
+    <RecCover cover={cover} />
+    <div class="rc-text">
       {hasLink || !cover.href ? (
         <Fragment set:html={html} />
       ) : (
-        <a class="rec-title" href={cover.href} target="_blank" rel="noopener noreferrer" title={`Open on ${where}`}>
+        <a class="rc-title" href={cover.href} target="_blank" rel="noopener noreferrer" title={`Open on ${sourceName(cover.href)}`}>
           <Fragment set:html={html} />
         </a>
       )}
-    </span>
+    </div>
+    </div>
   </li>
 ) : (
   <li><Fragment set:html={html} /></li>
@@ -80,33 +41,17 @@ const where = cover?.href?.includes('imdb.com') ? 'IMDb' : cover?.href?.includes
 
 <style is:global>
   /*
-    One row: the cover, then the words. Flex, not grid, so the checklist's
-    tick box (prepended to the li by a script) simply takes the first slot.
+    The cover and the words stay together in .rc-row, whatever each design's
+    checklist does to the li around them (prepends a tick, wraps the content
+    in a label).
   */
-  li.rec {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  li.rec .rec-text { min-width: 0; flex: 1; }
-  .rec-cover {
-    flex: none;
-    display: block;
-    overflow: hidden;
-    background: var(--rec-c, rgb(127 127 127 / 0.15));
-    border-radius: var(--rec-radius, 4px);
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 3px rgb(0 0 0 / 0.12);
-    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease;
-  }
-  .rec-cover:hover { transform: translateY(-1px) scale(1.04); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1), 0 6px 16px -4px rgb(0 0 0 / 0.3); }
-  .rec-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .rec-poster .rec-cover { width: 48px; aspect-ratio: 2 / 3; }
-  .rec-video .rec-cover { width: 96px; aspect-ratio: 16 / 9; }
-  @media (min-width: 640px) {
-    .rec-poster .rec-cover { width: 60px; }
-    .rec-video .rec-cover { width: 128px; }
-  }
-  .rec-title { color: inherit; text-decoration: none; }
-  .rec-title:hover { text-decoration: underline; text-underline-offset: 3px; }
-  @media (prefers-reduced-motion: reduce) { .rec-cover, .rec-cover:hover { transition: none; transform: none; } }
+  /* Designs line the tick up on the text baseline; beside a poster that puts
+     it at the poster's foot. Centre it instead. */
+  li.rc { display: flex !important; gap: 12px; }
+  li.rc, li.rc > :is(label, .rec-row) { align-items: center !important; }
+  li.rc > :is(label, .rec-row) { flex: 1; min-width: 0; }
+  .rc-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .rc-row .rc-text { min-width: 0; flex: 1; }
+  .rc-title { color: inherit; text-decoration: none; }
+  .rc-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 </style>

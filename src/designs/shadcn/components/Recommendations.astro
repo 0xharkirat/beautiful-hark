@@ -13,6 +13,8 @@ import type { CmsPage } from '../../../lib/data';
 import { richTextComponents } from '../lib/richtext';
 import { type RichNode, splitRecs, textOf } from '../../../lib/recs';
 import Icon from './ui/Icon.astro';
+import RecCover from '../../../components/RecCover.astro';
+import { coverFor, keyOf } from '../../../lib/rec-covers';
 
 interface Props {
   data: CmsPage;
@@ -182,8 +184,11 @@ const ICONS: Record<string, 'film' | 'monitor' | 'file' | 'code' | 'music' | 'us
                 <li class="rec" data-key={r.key} data-text={r.text.toLowerCase()} data-done="0">
                   <label class="rec-row">
                     <input type="checkbox" class="check" />
-                    <span class="rec-text prose">
-                      <TinaMarkdown content={{ type: 'root', children: r.nodes } as never} components={richTextComponents} />
+                    <span class="rc-row">
+                      {coverFor(keyOf(r.text)) && <RecCover cover={coverFor(keyOf(r.text))!} />}
+                      <span class="rec-text prose">
+                        <TinaMarkdown content={{ type: 'root', children: r.nodes } as never} components={richTextComponents} />
+                      </span>
                     </span>
                     {(r.time || r.host) && (
                       <span class="rec-meta">

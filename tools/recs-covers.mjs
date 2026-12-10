@@ -110,6 +110,18 @@ async function wiki(it, kind) {
 	const tries = mapped ? [mapped].flat() : kind === 'tv' ? [`${base} (TV series)`, base] : [`${base} (film)`, base];
 	for (const t of tries) {
 		const s = await get(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`);
+		if (s && s.type !== 'disambiguation' && !s.originalimage?.source && s.wikibase_item) {
+			// No lead image on the article (often a non-free logo it will not
+			// serve). Wikidata may still point at a free image or logo on Commons.
+			const wd = await get(`https://www.wikidata.org/wiki/Special:EntityData/${s.wikibase_item}.json`);
+			const claims = wd?.entities?.[s.wikibase_item]?.claims ?? {};
+			const name = (claims.P3383 ?? claims.P18 ?? claims.P154)?.[0]?.mainsnak?.datavalue?.value;
+			if (name) {
+				const src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=500`;
+				s.originalimage = { source: src };
+				s.thumbnail = { source: src };
+			}
+		}
 		if (!s || s.type === 'disambiguation' || !s.originalimage?.source) {
 			console.log(`    ${t}: ${!s ? 'no page' : s.type === 'disambiguation' ? 'disambiguation' : 'no image'}`);
 			continue;

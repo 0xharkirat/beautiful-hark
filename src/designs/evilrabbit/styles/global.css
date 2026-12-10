@@ -1039,3 +1039,6 @@ body > div:has(> header.bar) {
   --ds-sunk: var(--sunk); --ds-radius: 0; --ds-radius-sm: 0; --ds-font: var(--font-sans);
   --ds-shadow: none; --ds-border: 1px solid var(--ink);
 }
+
+/* A recommendation with a cover: the tick sits level with the middle of it. */
+.prose[data-checklist-ready] li.rc .tick { top: 50%; translate: 0 -50%; }

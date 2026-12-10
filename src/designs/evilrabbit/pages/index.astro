@@ -4,13 +4,14 @@ import PoemTitle from '../components/PoemTitle.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
 import { getPage, getTea, listPoems, listPosts } from '../../../lib/data';
-import { journey, wall } from '../../../lib/home';
+import { getHomeSections } from '../../../lib/home';
 import { hostedReels, reels } from '../../../lib/reels';
 import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
 import { islands } from '../lib/islands';
 
 const home = await getPage('home');
+const { journey, wall } = await getHomeSections();
 const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();

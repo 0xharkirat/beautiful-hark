@@ -1,7 +1,17 @@
 @import 'tailwindcss' source(none);
-@import '@fontsource-variable/noto-sans-gurmukhi';
 @source '../';
 @source '../../../lib';
+
+@font-face {
+  /* Gurmukhi letters only. The package's Latin subsets are left out: Latin
+     text set in this stack falls through to Geist, which is already loaded. */
+  font-family: 'Noto Sans Gurmukhi Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../../../../node_modules/@fontsource-variable/noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0951-0952, U+0964-0965, U+0A01-0A76, U+200C-200D, U+20B9, U+25CC, U+262C, U+A830-A839;
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -15,21 +25,21 @@
 */
 @font-face {
   font-family: 'Geist';
-  src: url('../../../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  src: url('../../../fonts/geist-sans-latin.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Geist';
-  src: url('../../../../node_modules/geist/dist/fonts/geist-sans/Geist-Italic[wght].woff2') format('woff2');
+  src: url('../../../fonts/geist-sans-italic-latin.woff2') format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
   font-family: 'Geist Mono';
-  src: url('../../../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
+  src: url('../../../fonts/geist-mono-latin.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;

@@ -49,12 +49,11 @@ const off = tallFilm ? 1 : 0;
       {tallFilm && (
         <figure class="print film" data-card style={`--pos:0;--tilt:${tilts[0]}deg;--obj:50% 30%`} data-tina-field={tinaField(data, 'image')}>
           <video
-            poster={tallFilm.replace(/\.webm$/, '-poster.jpg')}
-            autoplay
+            poster={tallFilm.replace(/\.webm$/, '-poster.webp')}
             muted
             loop
             playsinline
-            preload="metadata"
+            preload="none"
             width="1080"
             height="1350"
             aria-label="Me, sitting still"
@@ -96,6 +95,8 @@ const off = tallFilm ? 1 : 0;
 </section>
 
 <script>
+  import { afterLoad } from '../../../../lib/after-load';
+
   /*
     The deck. Each card has a --pos: 0 is on top. Moving on sends the top card
     off to the side, and once it is clear it slides in at the back. Dragging the
@@ -122,7 +123,7 @@ const off = tallFilm ? 1 : 0;
       // motion. Flicking it to the back is its pause.
       const film = deck.querySelector<HTMLVideoElement>('.film video');
       if (film) {
-        if (cards[order[0]].classList.contains('film') && !still.matches) void film.play().catch(() => {});
+        if (cards[order[0]].classList.contains('film') && !still.matches) afterLoad(() => { if (cards[order[0]].classList.contains('film')) void film.play().catch(() => {}); });
         else film.pause();
       }
       const top = cards[order[0]];

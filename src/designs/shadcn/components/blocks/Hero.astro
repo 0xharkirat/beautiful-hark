@@ -15,7 +15,7 @@ const imgSrc = data.image?.src;
 
 // The film has a 16:9 and a 9:16 cut. The card is 16:9 on every screen, so
 // the wide one plays everywhere and its poster shows until it starts.
-const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined;
+const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefined;
 ---
 
 <section class="hero container">
@@ -55,11 +55,10 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined
     <figure class="card film" data-tina-field={tinaField(data, 'image')} data-film>
       <video
         poster={poster}
-        autoplay
         muted
         loop
         playsinline
-        preload="metadata"
+        preload="none"
         width="1920"
         height="1080"
         aria-label={data.image?.alt ?? 'Hark, sitting still'}
@@ -99,6 +98,8 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined
 </section>
 
 <script>
+  import { afterLoad } from '../../../../lib/after-load';
+
   function wireFilm() {
     document.querySelectorAll<HTMLElement>('[data-film]').forEach((fig) => {
       const video = fig.querySelector('video');
@@ -111,10 +112,11 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.jpg') : undefined
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         video.autoplay = false;
         video.pause();
-      } else if (video.readyState === 0) {
-        // A video put back by the router does not always reload on its own.
-        video.load();
-        void video.play().catch(() => {});
+      } else {
+        // Starts once the first screen has loaded (see lib/after-load.ts).
+        afterLoad(() => {
+          if (video.paused) void video.play().catch(() => {});
+        });
       }
 
       const paint = () => {

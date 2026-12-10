@@ -11,7 +11,7 @@ const videoUrl = (data.image as any)?.videoUrl as string | undefined;
 const imgSrc = data.image?.src;
 
 // film/render.mjs writes a poster beside each film.
-const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.jpg');
+const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.webp');
 const mp4Of = (src: string) => src.replace(/\.webm$/, '.mp4');
 ---
 
@@ -58,11 +58,10 @@ const mp4Of = (src: string) => src.replace(/\.webm$/, '.mp4');
         data-clip
         data-film
         poster={posterOf(videoSrc)}
-        autoplay
         muted
         loop
         playsinline
-        preload="metadata"
+        preload="none"
         width="1280"
         height="720"
         aria-label={data.image?.alt ?? 'Hark, sitting still on the beach'}

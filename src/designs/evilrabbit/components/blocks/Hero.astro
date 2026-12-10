@@ -15,7 +15,7 @@ const imgSrc = data.image?.src;
 const tallSrc = videoSrc?.endsWith('-wide.webm')
   ? videoSrc.replace(/-wide\.webm$/, '-tall.webm')
   : undefined;
-const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.jpg');
+const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.webp');
 const mp4Of = (src: string) => src.replace(/\.webm$/, '.mp4');
 const tallScreen = '(orientation: portrait) and (max-width: 699px)';
 
@@ -76,11 +76,10 @@ const spec: [string, string, string?][] = [
         <div class="frame">
           <video
             poster={tallSrc ? undefined : posterOf(videoSrc)}
-            autoplay
             muted
             loop
             playsinline
-            preload="metadata"
+            preload="none"
             aria-label={data.image?.alt ?? 'A painting of Hark, sitting still on a stone in golden water'}
           >
             {/* WebM first, then H.264 MP4 for Safari builds that will not play VP9. */}
@@ -119,6 +118,8 @@ const spec: [string, string, string?][] = [
 </section>
 
 <script>
+  import { afterLoad } from '../../../../lib/after-load';
+
   function wireHero() {
     document.querySelectorAll<HTMLElement>('[data-hero-film]').forEach((media) => {
       const video = media.querySelector('video');
@@ -135,11 +136,12 @@ const spec: [string, string, string?][] = [
         video.autoplay = false;
         video.pause();
         show(true);
-      } else if (video.paused) {
-        // A <video> put back by a client-side navigation does not always
-        // re-run autoplay. Kick it.
-        if (video.readyState === 0) video.load();
-        void video.play().catch(() => show(true));
+      } else {
+        // Starts once the first screen has loaded (see lib/after-load.ts).
+        // If the browser refuses (Low Power Mode), the button says Play.
+        afterLoad(() => {
+          if (video.paused) void video.play().catch(() => show(true));
+        });
       }
       pause?.addEventListener('click', () => {
         if (video.paused) { void video.play().catch(() => {}); show(false); }

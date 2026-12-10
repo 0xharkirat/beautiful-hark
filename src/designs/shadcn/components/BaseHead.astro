@@ -4,6 +4,8 @@
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import Analytics from './Analytics.astro';
+// The text face, fetched alongside the HTML instead of after the CSS is parsed.
+import geistSans from '../../../fonts/geist-sans-latin.woff2?url';
 import { personLd, SITE_NAME, websiteLd } from '../../../lib/seo';
 
 interface Props {
@@ -70,6 +72,7 @@ const graph = {
 <!-- Global Metadata -->
 {(noindex || Astro.url.pathname.startsWith('/_d/')) && <meta name="robots" content="noindex, nofollow" />}
 <meta charset="utf-8" />
+<link rel="preload" href={geistSans} as="font" type="font/woff2" crossorigin />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />

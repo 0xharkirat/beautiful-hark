@@ -69,6 +69,7 @@ const config = (await getGlobal()).data?.global ?? null;
     <script>
       import { initSheets } from '../scripts/sheet';
       import { toast } from '../scripts/toast';
+      import { afterLoad } from '../../../lib/after-load';
 
       // Available to inline scripts (the recommendations checklist).
       (window as unknown as { harkToast: typeof toast }).harkToast = toast;
@@ -98,9 +99,7 @@ const config = (await getGlobal()).data?.global ?? null;
 
         clips?.disconnect();
         if (still.matches) {
-          // The hero has autoplay so it starts without waiting for a script.
-          // With reduced motion it stops here and the poster stays.
-          document.querySelectorAll<HTMLVideoElement>('video[data-clip]').forEach((v) => { v.autoplay = false; v.pause(); });
+          // With reduced motion nothing starts and the posters stay.
           return;
         }
         clips = new IntersectionObserver(
@@ -108,7 +107,7 @@ const config = (await getGlobal()).data?.global ?? null;
             for (const e of entries) {
               const v = e.target as HTMLVideoElement;
               if (v.dataset.paused === 'user') continue;
-              if (e.isIntersecting) void v.play().catch(() => {});
+              if (e.isIntersecting) afterLoad(() => { if (v.dataset.paused !== 'user') void v.play().catch(() => {}); });
               else v.pause();
             }
           },

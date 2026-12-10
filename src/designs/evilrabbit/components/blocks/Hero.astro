@@ -1,4 +1,5 @@
 ---
+import { localMedia } from '../../../../lib/media';
 import { Image } from 'astro:assets';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { HeroBlock } from '../../../../lib/data';
@@ -6,7 +7,7 @@ import type { HeroBlock } from '../../../../lib/data';
 interface Props { data: HeroBlock }
 
 const { data } = Astro.props;
-const videoSrc = (data.image as any)?.videoSrc as string | undefined;
+const videoSrc = localMedia((data.image as any)?.videoSrc as string | undefined);
 const videoUrl = (data.image as any)?.videoUrl as string | undefined;
 const imgSrc = data.image?.src;
 

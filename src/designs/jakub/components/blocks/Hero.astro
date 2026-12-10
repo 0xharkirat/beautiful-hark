@@ -1,4 +1,5 @@
 ---
+import { localMedia } from '../../../../lib/media';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { HeroBlock } from '../../../../lib/data';
 import Photo from '../Photo.astro';
@@ -22,7 +23,7 @@ const stack: { photo: PhotoName; caption: string; pos?: string }[] = [
 const tilts = [-3, 4, -6, 2, -1, 3];
 // The hero film goes on top of the stack as the first print. It is the
 // tall cut, cropped to the print's 4:5 by object-fit.
-const film = (data.image as { videoSrc?: string } | null | undefined)?.videoSrc;
+const film = localMedia((data.image as { videoSrc?: string } | null | undefined)?.videoSrc);
 const tallFilm = film?.replace(/-wide\.webm$/, '-tall.webm');
 const total = stack.length + (tallFilm ? 1 : 0);
 const off = tallFilm ? 1 : 0;

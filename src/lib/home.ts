@@ -6,6 +6,7 @@
  * and makes them safe for the four designs to render.
  */
 import client from '../../tina/__generated__/client';
+import { localMedia } from './media';
 import { clips, photos, type ClipName, type PhotoName } from './photos';
 
 export interface Stop {
@@ -40,7 +41,7 @@ export async function getHomeSections(): Promise<{ journey: Stop[]; wall: WallIt
     if (!s?.year || !s.title) return [];
     const stop: Stop = { year: s.year, place: s.place ?? '', title: s.title, body: s.body ?? '' };
     if (isPhoto(s.photo)) stop.photo = s.photo;
-    else if (s.image?.src) stop.image = { src: s.image.src, alt: s.image.alt ?? '' };
+    else if (s.image?.src) stop.image = { src: localMedia(s.image.src), alt: s.image.alt ?? '' };
     return [stop];
   });
 

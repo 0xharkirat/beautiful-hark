@@ -50,6 +50,8 @@ const mp4Of = (src: string) => src.replace(/\.webm$/, '.mp4');
 
   {videoSrc && (
     <figure class="film" data-tina-field={tinaField(data, 'image')}>
+      {/* The preload scanner does not read a video's poster, so the first frame waited for the HTML parser. This starts it with the fonts. */}
+      <link rel="preload" as="image" href={posterOf(videoSrc)} fetchpriority="high" />
       <!--
         Silent, looping, and only playing while on screen (Base.astro). With
         reduced motion it never starts and the poster stays. It moves for more

@@ -843,3 +843,11 @@ dialog.sheet[data-closing]::backdrop { opacity: 0; }
   --ds-sunk: var(--sunken); --ds-radius: 16px; --ds-radius-sm: 12px; --ds-font: var(--font-sans);
   --ds-shadow: var(--shadow-lg); --ds-border: 0;
 }
+
+/*
+  Long URLs, video titles and table cells wrap instead of widening the page.
+  On a 280px screen a bare link like github.com/JuliusBrussee/caveman was wider
+  than the column and the whole page scrolled sideways. `anywhere` only breaks
+  inside a word when the word cannot fit on a line of its own.
+*/
+main :where(p, li, dd, dt, td, th, figcaption, blockquote, h1, h2, h3, h4) { overflow-wrap: anywhere; }

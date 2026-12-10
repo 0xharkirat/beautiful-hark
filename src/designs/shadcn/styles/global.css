@@ -744,6 +744,7 @@ a.list-row:hover .chev { translate: 2px 0; color: var(--foreground); }
   display: flex;
   align-items: end;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -755,3 +756,11 @@ a.list-row:hover .chev { translate: 2px 0; color: var(--foreground); }
   --ds-sunk: var(--muted); --ds-radius: var(--radius-xl); --ds-radius-sm: var(--radius-md); --ds-font: var(--font-sans);
   --ds-shadow: var(--shadow-lg); --ds-focus: var(--ring);
 }
+
+/*
+  Long URLs, video titles and table cells wrap instead of widening the page.
+  On a 280px screen a bare link like github.com/JuliusBrussee/caveman was wider
+  than the column and the whole page scrolled sideways. `anywhere` only breaks
+  inside a word when the word cannot fit on a line of its own.
+*/
+main :where(p, li, dd, dt, td, th, figcaption, blockquote, h1, h2, h3, h4) { overflow-wrap: anywhere; }

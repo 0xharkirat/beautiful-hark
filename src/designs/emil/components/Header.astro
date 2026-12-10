@@ -269,4 +269,14 @@ const isActive = (href: string) => {
   @keyframes menu-in {
     from { opacity: 0; translate: 0 12px; }
   }
+
+  /*
+    Under 340px (a Galaxy Fold's cover screen is 280) the name, the theme
+    toggle and the menu button do not fit on one line, and the menu fell off
+    the right edge. The logo stays and is still the home link; the name stays
+    for screen readers.
+  */
+  @media (max-width: 339px) {
+    .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
 </style>

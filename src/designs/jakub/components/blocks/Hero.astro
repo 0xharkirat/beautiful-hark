@@ -45,6 +45,8 @@ const off = tallFilm ? 1 : 0;
     </div>
   </div>
 
+  {/* The preload scanner does not read a video's poster, so the first frame waited for the HTML parser. This starts it with the fonts. */}
+  {tallFilm && <link rel="preload" as="image" href={tallFilm.replace(/\.webm$/, '-poster.webp')} fetchpriority="high" />}
   <div class="deck" data-deck role="group" aria-roledescription="photo stack" aria-label="Photos of Hark">
     <div class="cards">
       {tallFilm && (

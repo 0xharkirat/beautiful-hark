@@ -22,6 +22,12 @@ interface Props {
 const { current } = Astro.props;
 ---
 
+<!--
+  Without JavaScript the switcher cannot open, so its buttons and the home
+  page hint would be dead controls. Hide them; the site still reads fine in
+  whichever design the visitor already has.
+-->
+<noscript><style>[data-ds-open], [data-ds-hint] { display: none !important; }</style></noscript>
 <dialog class="ds" data-ds aria-labelledby="ds-title" aria-describedby="ds-sub">
   <div class="ds-panel">
     <header class="ds-head">

@@ -74,6 +74,13 @@ const spec: [string, string, string?][] = [
         data-tina-field={tinaField(data, 'image')}
         data-hero-film
       >
+        {/* The preload scanner does not read a video's poster, so the first frame waited for the HTML parser. This starts it with the fonts. */}
+        {tallSrc ? (
+          <>
+            <link rel="preload" as="image" href={posterOf(tallSrc)} media={tallScreen} fetchpriority="high" />
+            <link rel="preload" as="image" href={posterOf(videoSrc)} media={`not all and ${tallScreen}`} fetchpriority="high" />
+          </>
+        ) : <link rel="preload" as="image" href={posterOf(videoSrc)} fetchpriority="high" />}
         <div class="frame">
           <video
             poster={tallSrc ? undefined : posterOf(videoSrc)}
@@ -159,7 +166,7 @@ const spec: [string, string, string?][] = [
   /* The name runs rail to rail, on one line, at every width. */
   .name {
     margin: 0 0 clamp(24px, 4vw, 48px) -0.04em;
-    font-size: clamp(56px, 17.4vw, 244px);
+    font-size: clamp(40px, 17.4vw, 244px);
     font-weight: 600;
     line-height: 0.84;
     letter-spacing: -0.068em;

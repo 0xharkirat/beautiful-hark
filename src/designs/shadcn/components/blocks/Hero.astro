@@ -54,6 +54,8 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefine
 
   {videoSrc && (
     <figure class="card film" data-tina-field={tinaField(data, 'image')} data-film>
+      {/* The preload scanner does not read a video's poster, so the first frame waited for the HTML parser. This starts it with the fonts. */}
+      {poster && <link rel="preload" as="image" href={poster} fetchpriority="high" />}
       <video
         poster={poster}
         muted
@@ -157,8 +159,9 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefine
     .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; }
   }
 
-  .copy { display: grid; justify-items: start; gap: 0; }
-  .announce { height: 28px; padding: 0 12px; font-size: 13px; color: var(--muted-foreground); }
+  /* minmax(0, 1fr): an auto column grows to its widest child, which pushed the copy off a 280px screen. */
+  .copy { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 0; }
+  .announce { max-width: 100%; height: auto; min-height: 28px; white-space: normal; text-align: left; padding: 0 12px; font-size: 13px; color: var(--muted-foreground); }
   .announce:hover { color: var(--foreground); }
 
   h1 {

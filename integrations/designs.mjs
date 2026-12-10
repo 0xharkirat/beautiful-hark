@@ -44,7 +44,11 @@ function pagesOf(id) {
 
 /** Paths that are pages. Anything with a dot (assets, feeds) or under a
  *  build/system prefix is left alone. */
-const PAGE_PATH = '^/((?!_d/|_astro/|_vercel/|_image|_server-islands|admin|tina-island|uploads/|reels/)[^.]*)$';
+// A page path is one with no dot in it, or one that ends in a slash. The
+// second half is for /tags/next.js/: a tag can have a dot, and without it that
+// page ignored the reader's design. A file (/feed.xml, /x.webp) never ends in a
+// slash, so it still falls through to the filesystem untouched.
+const PAGE_PATH = '^/((?!_d/|_astro/|_vercel/|_image|_server-islands|admin|tina-island|uploads/|reels/)(?:[^.]*|.*/))$';
 
 /** @returns {import('astro').AstroIntegration} */
 export default function designs() {
@@ -94,6 +98,23 @@ export default function designs() {
 					});
 				}
 				cfg.routes.splice(i, 0, ...routes.map(({ __designs, ...r }) => r));
+
+				// The 404 page follows the design too. The adapter ends the table with
+				// a catch-all to /404.html, which is the default design's; put one per
+				// design in front of it, query first, as above.
+				const last = cfg.routes.findIndex((/** @type {any} */ r) => r.src === '^/.*$' && r.status === 404);
+				if (last < 0) throw new Error('design-packs: no 404 catch-all in config.json');
+				/** @type {any[]} */
+				const notFound = [];
+				for (const id of DESIGN_IDS) {
+					if (id === DEFAULT_DESIGN) continue;
+					const dest = `/_d/${id}/404/index.html`;
+					notFound.push({ src: '^/.*$', has: [{ type: 'query', key: 'design', value: id }], dest, status: 404 });
+					notFound.push({ src: '^/.*$', has: [{ type: 'cookie', key: 'design', value: id }], missing: [{ type: 'query', key: 'design' }], dest, status: 404 });
+				}
+				// A ?design= for the default design must beat a cookie for another one.
+				notFound.unshift({ src: '^/.*$', has: [{ type: 'query', key: 'design', value: DEFAULT_DESIGN }], dest: '/404.html', status: 404 });
+				cfg.routes.splice(last, 0, ...notFound);
 				fs.writeFileSync(file, JSON.stringify(cfg, null, '\t'));
 				logger.info(`Wrote ${routes.length} design routes before the filesystem.`);
 			},

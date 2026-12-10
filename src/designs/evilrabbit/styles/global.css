@@ -1052,3 +1052,11 @@ body > div:has(> header.bar) {
 
 /* A recommendation with a cover: the tick sits level with the middle of it. */
 .prose[data-checklist-ready] li.rc .tick { top: 50%; translate: 0 -50%; }
+
+/*
+  Long URLs, video titles and table cells wrap instead of widening the page.
+  On a 280px screen a bare link like github.com/JuliusBrussee/caveman was wider
+  than the column and the whole page scrolled sideways. `anywhere` only breaks
+  inside a word when the word cannot fit on a line of its own.
+*/
+main :where(p, li, dd, dt, td, th, figcaption, blockquote, h1, h2, h3, h4) { overflow-wrap: anywhere; }

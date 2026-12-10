@@ -304,6 +304,15 @@
 		"href": "https://www.imdb.com/title/tt6077448/",
 		"title": "Sacred Games"
 	},
+	"friends": {
+		"file": "friends.webp",
+		"kind": "tv",
+		"w": 400,
+		"h": 66,
+		"color": "rgb(8 8 8)",
+		"href": "https://www.imdb.com/title/tt0108778/",
+		"title": "Friends"
+	},
 	"the last dance": {
 		"file": "the-last-dance.webp",
 		"kind": "tv",

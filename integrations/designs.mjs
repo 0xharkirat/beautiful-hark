@@ -18,13 +18,16 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const config = JSON.parse(fs.readFileSync(path.join(root, 'src/lib/designs.json'), 'utf8'));
-export const DESIGN_IDS = config.designs.map((d) => d.id);
+/** @type {string[]} */
+export const DESIGN_IDS = config.designs.map((/** @type {{ id: string }} */ d) => d.id);
 export const DEFAULT_DESIGN = config.default;
 
+/** @param {string} id */
 function pagesOf(id) {
 	const dir = path.join(root, 'src/designs', id, 'pages');
+	/** @type {string[]} */
 	const out = [];
-	const walk = (d) => {
+	const walk = (/** @type {string} */ d) => {
 		for (const e of fs.readdirSync(d, { withFileTypes: true })) {
 			const p = path.join(d, e.name);
 			if (e.isDirectory()) walk(p);
@@ -63,11 +66,12 @@ export default function designs() {
 					return;
 				}
 				const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
-				const i = cfg.routes?.findIndex((r) => r.handle === 'filesystem');
+				const i = cfg.routes?.findIndex((/** @type {any} */ r) => r.handle === 'filesystem');
 				// Fail loudly if the adapter's output shape ever changes, rather than
 				// shipping a site where the switcher silently does nothing.
 				if (i == null || i < 0) throw new Error('design-packs: no { handle: "filesystem" } in config.json');
-				if (cfg.routes.some((r) => r.__designs)) return;
+				if (cfg.routes.some((/** @type {any} */ r) => r.__designs)) return;
+				/** @type {any[]} */
 				const routes = [];
 				// ?design=<id> wins over the cookie, so a design can be linked to and
 				// measured. The switcher script turns it into a cookie on load.

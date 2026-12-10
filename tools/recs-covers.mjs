@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Fetches a cover for every item on the recommendations page, once, and
  * commits it. The site never calls these services at build time or in the

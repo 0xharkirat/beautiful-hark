@@ -36,7 +36,7 @@ export async function getHomeSections(): Promise<{ journey: Stop[]; wall: WallIt
   const res = await client.queries.home({ relativePath: 'index.json' });
   const doc = res.data.home;
 
-  const journey: Stop[] = (doc.journey ?? []).flatMap((s) => {
+  const journey: Stop[] = (doc.journey ?? []).flatMap((s): Stop[] => {
     if (!s?.year || !s.title) return [];
     const stop: Stop = { year: s.year, place: s.place ?? '', title: s.title, body: s.body ?? '' };
     if (isPhoto(s.photo)) stop.photo = s.photo;
@@ -44,7 +44,7 @@ export async function getHomeSections(): Promise<{ journey: Stop[]; wall: WallIt
     return [stop];
   });
 
-  const wall: WallItem[] = (doc.wall ?? []).flatMap((w) => {
+  const wall: WallItem[] = (doc.wall ?? []).flatMap((w): WallItem[] => {
     if (!w?.caption) return [];
     if (isClip(w.clip)) return [{ clip: w.clip, caption: w.caption }];
     if (isPhoto(w.photo)) return [{ photo: w.photo, caption: w.caption }];

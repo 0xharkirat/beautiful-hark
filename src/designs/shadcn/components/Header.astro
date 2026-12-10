@@ -74,7 +74,7 @@ const isActive = (href: string) => {
       <ThemeToggle />
       <button type="button" class="menu-btn" data-menu-open aria-haspopup="dialog" aria-controls="site-menu">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
-        Menu
+        <span class="menu-word">Menu</span>
       </button>
     </div>
   </div>
@@ -108,6 +108,12 @@ const isActive = (href: string) => {
             </li>
           );
         })}
+        <li>
+          <button type="button" class="sheet-link nav-link ds-menu-item ds-menu-always" data-ds-open>
+            Change design
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" /></svg>
+          </button>
+        </li>
       </ul>
     </nav>
   </dialog>
@@ -238,6 +244,10 @@ const isActive = (href: string) => {
   }
 
   .menu-btn { display: none; }
+  /* The smallest phones keep the icon and lose the word, so the bar fits. */
+  @media (max-width: 359px) {
+    .menu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
 
   /* Phones: brand, search, theme and a Menu button. The links open in a sheet. */
   @media (max-width: 860px) {

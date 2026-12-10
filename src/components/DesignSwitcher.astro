@@ -108,6 +108,8 @@ const { current } = Astro.props;
     function open() {
       var d = dialog();
       if (!d || d.open) return;
+      // Close a phone menu sheet first, so the switcher is the only dialog.
+      document.querySelectorAll('dialog[open]').forEach(function (o) { if (o !== d) o.close(); });
       d.showModal();
       var cur = d.querySelector('[aria-pressed="true"]');
       (cur || d.querySelector('[data-ds-pick]')).focus();
@@ -295,5 +297,12 @@ const { current } = Astro.props;
     .ds { margin: auto auto 12px; }
   }
 
+  /* "Change design" inside each design's phone menu. A button dressed as the
+     menu's links. The menus in Monochrome and Editorial are also the desktop
+     nav, so there it only shows on the narrowest phones, where the header
+     has no room for the switcher button. */
+  .ds-menu-item { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; }
+  .ds-menu-item:not(.ds-menu-always) { display: none !important; }
+  @media (max-width: 399px) { .ds-menu-item:not(.ds-menu-always) { display: flex !important; } }
   .ds-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

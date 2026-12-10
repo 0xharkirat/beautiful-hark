@@ -1,9 +1,25 @@
 {
   "default": "evilrabbit",
   "designs": [
-    { "id": "evilrabbit", "name": "Monochrome", "credit": "after evilrabbit", "blurb": "Black and white, sharp grid, nothing extra." },
-    { "id": "emil", "name": "Soft", "credit": "after Emil Kowalski", "blurb": "Warm, quiet, with small motion that feels right." },
-    { "id": "jakub", "name": "Editorial", "credit": "after Jakub Krehel", "blurb": "Serif headings, photo stacks, a magazine feel." },
-    { "id": "shadcn", "name": "Docs", "credit": "after shadcn", "blurb": "Clean components, a sidebar, and Cmd K search." }
+    {
+      "id": "evilrabbit",
+      "name": "Monochrome",
+      "blurb": "Black and white, sharp grid, nothing extra."
+    },
+    {
+      "id": "emil",
+      "name": "Soft",
+      "blurb": "Warm, quiet, with small motion that feels right."
+    },
+    {
+      "id": "jakub",
+      "name": "Editorial",
+      "blurb": "Serif headings, photo stacks, a magazine feel."
+    },
+    {
+      "id": "shadcn",
+      "name": "Docs",
+      "blurb": "Clean components, a sidebar, and Cmd K search."
+    }
   ]
 }

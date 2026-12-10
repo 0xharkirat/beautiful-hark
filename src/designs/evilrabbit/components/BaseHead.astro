@@ -45,13 +45,13 @@ const graph = {
 
 <script is:inline>
 	(function () {
-		// Dark is the default. Light is only ever reached by pressing the
-		// toggle, which is what writes the key.
+		// Light is the default in this design. Dark is only ever reached by
+		// pressing the toggle, which is what writes the key.
 		function isDark() {
 			try {
-				return localStorage.getItem('theme') !== 'light';
+				return localStorage.getItem('theme') === 'dark';
 			} catch (e) {
-				return true;
+				return false;
 			}
 		}
 		function apply() {

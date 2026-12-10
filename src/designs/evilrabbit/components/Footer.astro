@@ -119,7 +119,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
           class="day"
           src="/art/amritsar-newcastle-day-1920.webp"
           srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
-          sizes="100vw"
+          sizes="min(1200px, 100vw)"
           width="1920"
           height="440"
           alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
@@ -130,7 +130,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
           class="night"
           src="/art/amritsar-newcastle-night-1920.webp"
           srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
-          sizes="100vw"
+          sizes="min(1200px, 100vw)"
           width="1920"
           height="440"
           alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
@@ -253,7 +253,16 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     margin: 0;
     border-top: 1px solid var(--rule);
   }
-  .canvas { position: relative; background: var(--paper); }
+  /* Inside the same frame as every other row, so the painting stops at the
+     side rules instead of running to the edges of the window. */
+  .canvas {
+    position: relative;
+    width: var(--frame);
+    margin-inline: auto;
+    border-inline: 1px solid var(--rule);
+    overflow: hidden;
+    background: var(--paper);
+  }
   :global(.dark) .canvas { background: #000; }
   .pane { position: relative; overflow: hidden; }
   .pane img { display: block; width: 100%; height: auto; }

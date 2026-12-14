@@ -1,0 +1,282 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsGlobal } from '../../../lib/data';
+import ThemeToggle from './ThemeToggle.astro';
+import DesignButton from './DesignButton.astro';
+import HarkLogo from './HarkLogo.astro';
+import ExternalMark from './richtext/ExternalMark.astro';
+import { isExternal } from '../../../lib/links';
+
+interface Props {
+  config?: CmsGlobal | null;
+}
+
+const { config } = Astro.props;
+const header = config?.header ?? null;
+const nav = (header?.nav ?? []).filter((n) => n !== null);
+const path = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/');
+
+const external = (href: string | null | undefined) => isExternal(href, Astro.site);
+
+/** Same rule as the sync script below, so server and client agree. */
+const isActive = (href: string) => {
+  if (!href || external(href)) return false;
+  let h: string;
+  try {
+    h = new URL(href, 'http://h').pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    return false;
+  }
+  const p = path.replace(/\/+$/, '') || '/';
+  return h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
+};
+
+---
+
+<header class="site-header" transition:persist>
+  <div class="bar">
+    <a href="/" class="wordmark" aria-label="Tales of Hark, home">
+      <HarkLogo trackEyes={true} className="size-7" />
+      <span class="name serif" data-perch>{header?.name ?? 'Tales of Hark'}</span>
+    </a>
+
+    <nav aria-label="Primary" class="desk">
+      {nav.map((item) => {
+        const href = item.href ?? '#';
+        const off = external(href);
+        const on = !off && isActive(href);
+        return (
+          <a
+            href={href}
+            data-tina-field={tinaField(item, 'label')}
+            class:list={['nav', { 'is-active': on }]}
+            aria-current={on ? 'page' : undefined}
+            target={off ? '_blank' : undefined}
+            rel={off ? 'noopener noreferrer' : undefined}
+          >
+            {item.label}{off && <ExternalMark />}
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="tools">
+      <DesignButton />
+      <ThemeToggle />
+      <button type="button" class="menu-btn" data-sheet-open="menu-sheet" aria-haspopup="dialog" aria-controls="menu-sheet">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5h11M2.5 10.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+        <span>Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <dialog class="sheet" id="menu-sheet" data-sheet aria-label="Menu">
+    <div class="sheet-grip" data-sheet-grip><span class="sheet-handle"></span></div>
+    <nav aria-label="Menu" class="sheet-nav">
+      {nav.map((item, i) => {
+        const href = item.href ?? '#';
+        const off = external(href);
+        const on = !off && isActive(href);
+        return (
+          <a
+            href={href}
+            class:list={['nav', 'sheet-link', { 'is-active': on }]}
+            aria-current={on ? 'page' : undefined}
+            target={off ? '_blank' : undefined}
+            rel={off ? 'noopener noreferrer' : undefined}
+            style={`--i:${i}`}
+            data-sheet-close
+          >
+            <span>{item.label}{off && <ExternalMark />}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+        );
+      })}
+      <button type="button" class="nav sheet-link ds-menu-item ds-menu-always" style={`--i:${nav.length}`} data-ds-open>
+        <span>Change design</span>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" /></svg>
+      </button>
+      <a href="/tea" class="nav sheet-link" style={`--i:${nav.length + 1}`} data-sheet-close>
+        <span>Tea with me</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </a>
+    </nav>
+  </dialog>
+</header>
+
+<script is:inline>
+  /*
+    The header persists across navigations as the same DOM node, so the
+    current-page marks baked in at build time would go stale. Recompute them
+    after each swap, with the same rule the server used.
+  */
+  (() => {
+    const sync = () => {
+      const p = location.pathname.replace(/\/+$/, '') || '/';
+      for (const a of document.querySelectorAll('.site-header a.nav')) {
+        let u;
+        try { u = new URL(a.getAttribute('href') || '', location.origin); } catch { continue; }
+        const h = u.pathname.replace(/\/+$/, '') || '/';
+        const on = u.origin === location.origin && (h === '/' ? p === '/' : p === h || p.startsWith(h + '/'));
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      }
+    };
+    document.addEventListener('astro:page-load', sync);
+    sync();
+  })();
+</script>
+
+<style>
+  .site-header {
+    width: 100%;
+    max-width: var(--frame);
+    margin-inline: auto;
+    padding: 20px var(--gutter) 0;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: auto;
+    padding: 4px 8px 4px 4px;
+    margin-left: -4px;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: background-color var(--time-1) ease;
+  }
+  .wordmark .name {
+    white-space: nowrap;
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  /* The face tips its head when you point at it, and dips when pressed. */
+  .wordmark :global(.hark-logo) {
+    box-shadow: var(--ring);
+    transition: rotate 400ms var(--ease-out), scale var(--time-press) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .wordmark:hover :global(.hark-logo) { rotate: -8deg; }
+  }
+  .wordmark:active :global(.hark-logo) { scale: 0.92; }
+
+  /*
+    Desktop nav. A grey pill fades in under a hovered link; the current page
+    keeps it. The pill is a pseudo-element that scales from 0.94 so it feels
+    like it settles into place rather than switching on.
+  */
+  .desk {
+    display: none;
+    align-items: center;
+    gap: 0;
+    margin-right: -4px;
+  }
+  .nav {
+    position: relative;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: var(--text-sm);
+    color: var(--ink-3);
+    text-decoration: none;
+    transition: color var(--time-1) ease;
+    isolation: isolate;
+  }
+  .desk .nav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--sunken);
+    opacity: 0;
+    scale: 0.94;
+    transition: opacity var(--time-1) ease, scale var(--time-2) var(--ease-out);
+  }
+  .desk .nav:hover { color: var(--ink); }
+  .desk .nav:hover::before { opacity: 1; scale: 1; }
+  .desk .nav.is-active { color: var(--ink); }
+  .desk .nav.is-active::before { opacity: 1; scale: 1; background: var(--sunken-2); }
+  .desk .nav:active::before { scale: 0.96; }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  @media (max-width: 359px) { .tools { gap: 4px; } }
+
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: scale var(--time-press) var(--ease-out);
+  }
+  .menu-btn:active { scale: 0.96; }
+
+  @media (min-width: 840px) {
+    .desk { display: flex; }
+    .menu-btn { display: none; }
+  }
+
+  /* The menu sheet: big rows, staggered in as the sheet rises. */
+  .sheet-nav {
+    display: grid;
+    padding: 4px 12px 8px;
+  }
+  .sheet-link {
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: var(--text-lg);
+    font-weight: 500;
+    color: var(--ink);
+    transition: background-color var(--time-1) ease, scale var(--time-press) var(--ease-out);
+  }
+  .sheet-link svg { color: var(--ink-3); }
+  .sheet-link:active { background: var(--sunken); scale: 0.98; }
+  .sheet-link.is-active { background: var(--sunken); }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] .sheet-link {
+      animation: menu-in 500ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 30ms + 80ms);
+    }
+  }
+  @keyframes menu-in {
+    from { opacity: 0; translate: 0 12px; }
+  }
+
+  /*
+    Under 340px (a Galaxy Fold's cover screen is 280) the name, the theme
+    toggle and the menu button do not fit on one line, and the menu fell off
+    the right edge. The logo stays and is still the home link; the name stays
+    for screen readers.
+  */
+  @media (max-width: 339px) {
+    .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+</style>

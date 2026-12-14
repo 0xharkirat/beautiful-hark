@@ -1,0 +1,419 @@
+---
+/**
+ * The /recommendations layout: the list, plus a filter box, the sections with
+ * their counts, and how much of the list has been ticked off.
+ *
+ * The list itself stays the Tina rich-text body, so editing is unchanged. It is
+ * passed in as the slot and reshaped here, at build time, so nothing moves when
+ * the page loads: each h2 and the lists under it become a card, each item
+ * becomes a label (so the words are part of the tick target), and a trailing
+ * " - 10 min" moves into a small time label. Every text node is kept, in
+ * order, because Checklist.astro keys each tick by the item's text.
+ *
+ * In the Tina editor the island is re-rendered without this pass, so the
+ * script below still does the same grouping on the client when it finds none.
+ */
+const html = await Astro.slots.render('default');
+
+const slugify = (t: string) =>
+  'rec-' + t.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[^;]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const strip = (t: string) =>
+  t.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim();
+
+// 1. Each item: <li><div>words - 10 min</div></li> becomes a three-cell label.
+const rowed = html.replace(/<li><div>([\s\S]*?)<\/div><\/li>/g, (_m, inner: string) => {
+  const t = inner.match(/^([\s\S]*?)(\s-\s)(\d[\w .]*?)\s*$/);
+  // Only when the time sits in plain text after the last tag, never inside a link.
+  const time = t && !/[<>]/.test(t[2] + t[3]) ? t : null;
+  const words = time ? time[1] : inner;
+  const extra = time ? `<span class="rec-dash">${time[2]}</span><span class="rec-dur">${time[3]}</span>` : '';
+  return `<li><label class="rec-row"><span class="rec-text">${words}</span>${extra}</label></li>`;
+});
+
+// 2. Group each h2 with what follows it, up to the next h2 or the last list.
+type Section = { id: string; title: string; count: number };
+const sections: Section[] = [];
+let out = rowed;
+const firstH2 = rowed.indexOf('<h2');
+if (firstH2 !== -1) {
+  const lastUl = rowed.lastIndexOf('</ul>') + 5;
+  const head = rowed.slice(0, firstH2);
+  const body = rowed.slice(firstH2, lastUl);
+  const tail = rowed.slice(lastUl);
+  const parts = body.split(/(?=<h2[\s>])/);
+  const grouped = parts
+    .map((part) => {
+      const m = part.match(/^<h2([^>]*)>([\s\S]*?)<\/h2>/);
+      if (!m) return part;
+      const title = strip(m[2]);
+      const id = slugify(title);
+      const count = (part.match(/<li>/g) ?? []).length;
+      sections.push({ id, title, count });
+      const h2 = `<h2${m[1]} id="${id}">${m[2]}<span class="rec-count num">${count}</span></h2>`;
+      return `<section class="rec-group" data-group="${id}">${h2}${part.slice(m[0].length)}</section>`;
+    })
+    .join('');
+  out = head + grouped + tail;
+}
+const total = sections.reduce((n, s) => n + s.count, 0);
+---
+
+<div class="wide recs-layout">
+  <div class="recs-main"><Fragment set:html={out} /></div>
+
+  <aside class="recs-tools" data-recs-tools aria-label="Browse the list">
+    <div class="box">
+      <label class="find">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13.2 13.2 3.3 3.3" /></svg>
+        <span class="sr-only">Filter the list</span>
+        <input type="search" placeholder="Filter, e.g. Ghibli" data-recs-find autocomplete="off" />
+        <span class="mini num" data-recs-mini aria-hidden="true">0/{total}</span>
+      </label>
+
+      <div class="tally" data-recs-tally>
+        <div class="tally-row">
+          <span class="num" data-recs-done>0</span>
+          <span class="of">of <span class="num" data-recs-total>{total}</span> ticked off</span>
+        </div>
+        <span class="meter" aria-hidden="true"><span></span></span>
+      </div>
+
+      <nav aria-label="Sections" class="sections" data-recs-nav>
+        {sections.map((s) => (
+          <a href={`#${s.id}`} class="sec" data-for={s.id}><span class="t">{s.title}</span><span class="n num">{s.count}</span></a>
+        ))}
+      </nav>
+    </div>
+    <p class="empty" data-recs-empty hidden>Nothing matches that. Try a shorter word.</p>
+  </aside>
+</div>
+
+<script>
+  function wireRecs() {
+    const tools = document.querySelector<HTMLElement>('[data-recs-tools]');
+    const prose = document.querySelector<HTMLElement>('.recs-main .prose');
+    if (!tools || !prose || prose.dataset.recs) return;
+    prose.dataset.recs = '1';
+
+    // 1 and 2 normally happen at build time (see the frontmatter). This is the
+    // fallback for the Tina editor, which re-renders the body without them.
+    if (!prose.querySelector('.rec-group')) {
+      let current: HTMLElement | null = null;
+      for (const node of [...prose.children]) {
+        if (node.tagName === 'H2') {
+          current = document.createElement('section');
+          current.className = 'rec-group';
+          node.before(current);
+        }
+        if (current) current.append(node);
+      }
+      for (const li of prose.querySelectorAll('li')) {
+        const row = document.createElement('label');
+        row.className = 'rec-row';
+        const text = document.createElement('span');
+        text.className = 'rec-text';
+        for (const n of [...li.childNodes]) if (!(n instanceof HTMLInputElement)) text.append(n);
+        row.append(text);
+        li.append(row);
+        const box = li.querySelector(':scope > .tick');
+        if (box) row.prepend(box);
+      }
+    }
+    const groups = [...prose.querySelectorAll<HTMLElement>('.rec-group')];
+
+    // 3. The side rail, matched to its cards (or built, in the fallback).
+    const nav = tools.querySelector<HTMLElement>('[data-recs-nav]');
+    const links: { a: HTMLAnchorElement; group: HTMLElement }[] = [];
+    groups.forEach((g, i) => {
+      const h = g.querySelector('h2');
+      if (!h || !nav) return;
+      h.id ||= 'rec-' + (i + 1);
+      let a = nav.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(h.id)}"]`);
+      if (!a) {
+        const count = document.createElement('span');
+        count.className = 'rec-count num';
+        h.append(count);
+        a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.className = 'sec';
+        a.innerHTML = `<span class="t"></span><span class="n num"></span>`;
+        (a.querySelector('.t') as HTMLElement).textContent = (h.firstChild?.textContent ?? '').trim();
+        nav.append(a);
+      }
+      links.push({ a, group: g });
+    });
+
+    // 4. Counts: per section and overall. Re-read after every tick.
+    const tally = tools.querySelector<HTMLElement>('[data-recs-tally]');
+    const paint = () => {
+      let all = 0;
+      let done = 0;
+      for (const { a, group } of links) {
+        const items = [...group.querySelectorAll('li')].filter((li) => !li.hidden);
+        const ticked = items.filter((li) => li.dataset.done === '1').length;
+        all += items.length;
+        done += ticked;
+        const n = a.querySelector('.n');
+        if (n) n.textContent = ticked ? `${ticked}/${items.length}` : String(items.length);
+        const c = group.querySelector('.rec-count');
+        if (c) c.textContent = ticked ? `${ticked} of ${items.length}` : String(items.length);
+        a.hidden = items.length === 0;
+        group.hidden = items.length === 0;
+      }
+      const mini = tools.querySelector<HTMLElement>('[data-recs-mini]');
+      if (mini) mini.textContent = `${done}/${all}`;
+      if (tally) {
+        (tally.querySelector('[data-recs-done]') as HTMLElement).textContent = String(done);
+        (tally.querySelector('[data-recs-total]') as HTMLElement).textContent = String(all);
+        tally.style.setProperty('--done', all ? (done / all).toFixed(3) : '0');
+      }
+      const empty = tools.querySelector<HTMLElement>('[data-recs-empty]');
+      if (empty) empty.hidden = all !== 0;
+    };
+    prose.addEventListener('change', () => requestAnimationFrame(paint));
+    prose.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('.clear')) requestAnimationFrame(paint);
+    });
+    document.querySelector('[data-checklist] .clear')?.addEventListener('click', () => requestAnimationFrame(paint));
+
+    // 5. Filter. Matches anywhere in the item's text, case and accents ignored.
+    const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const find = tools.querySelector<HTMLInputElement>('[data-recs-find]');
+    find?.addEventListener('input', () => {
+      const q = fold(find.value.trim());
+      for (const li of prose.querySelectorAll('li')) li.hidden = !!q && !fold(li.textContent ?? '').includes(q);
+      // An h3 with nothing left under it goes too.
+      for (const h3 of prose.querySelectorAll('h3')) {
+        const list = h3.nextElementSibling;
+        const any = list ? [...list.querySelectorAll('li')].some((li) => !li.hidden) : false;
+        h3.hidden = !any;
+      }
+      paint();
+    });
+
+    // 6. Mark the section in view.
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          for (const l of links) l.a.toggleAttribute('aria-current', l.group === e.target);
+        }
+      },
+      { rootMargin: '-30% 0px -60% 0px' },
+    );
+    links.forEach((l) => io.observe(l.group));
+
+    requestAnimationFrame(paint);
+  }
+  document.addEventListener('astro:page-load', wireRecs);
+</script>
+
+<style is:global>
+  .recs-layout {
+    display: grid;
+    gap: 28px;
+    align-items: start;
+    padding-top: clamp(24px, 5vw, 56px);
+  }
+  @media (min-width: 1000px) {
+    .recs-layout { grid-template-columns: 260px minmax(0, 1fr); gap: 56px; }
+    .recs-tools { position: sticky; top: 96px; order: -1; }
+  }
+  .recs-main { min-width: 0; }
+  .recs-main .column { max-width: none; padding-inline: 0; }
+  .recs-main h1 { font-size: clamp(40px, 7vw, 76px); letter-spacing: -0.045em; }
+  .recs-main .prose > p:first-of-type { font-size: 19px; color: var(--ink-2); }
+
+  .recs-tools .box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px;
+    border-radius: var(--r-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+  }
+  @media (max-width: 999px) {
+    .recs-tools { order: 2; }
+    .recs-layout { grid-template-columns: minmax(0, 1fr); }
+    .recs-main { order: 1; }
+    .recs-tools {
+      position: sticky;
+      bottom: 12px;
+      order: 2;
+      z-index: 20;
+    }
+    /* On a phone the tools fold down to one search field with a small count,
+       so the floating card covers as little of the list as possible. */
+    .recs-tools .box { box-shadow: var(--shadow-3), var(--lip); padding: 6px; gap: 0; border-radius: 20px; }
+    .recs-tools .sections,
+    .recs-tools .tally { display: none; }
+    .recs-tools .mini { display: inline; }
+  }
+  .mini { display: none; flex: none; font-size: 12.5px; color: var(--ink-3); }
+
+  .find {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 14px;
+    background: var(--sunken);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.06);
+    color: var(--ink-3);
+    transition: box-shadow 0.2s ease;
+  }
+  .find:focus-within { box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.06), 0 0 0 2px var(--focus); }
+  .find svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .find input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+  }
+  .find input::placeholder { color: var(--ink-3); }
+
+  .tally { padding: 4px 6px 2px; }
+  .tally-row { display: flex; align-items: baseline; gap: 6px; font-size: var(--type-1); color: var(--ink-3); }
+  .tally-row > .num { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); }
+  .meter { display: block; height: 6px; margin-top: 8px; border-radius: 6px; background: var(--sunken); overflow: hidden; }
+  .meter span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ffd58a, var(--kesri));
+    transform-origin: 0 50%;
+    scale: var(--done, 0) 1;
+    transition: scale 500ms var(--ease-out);
+  }
+
+  .sections { display: grid; gap: 1px; }
+  .sections .sec {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .sections .sec:hover { background: color-mix(in oklab, var(--ink) 5%, transparent); color: var(--ink); }
+  .sections .sec[aria-current] { background: color-mix(in oklab, var(--kesri) 18%, transparent); color: var(--ink); }
+  .sections .n { font-size: 12.5px; color: var(--ink-3); }
+  .sections .sec[aria-current] .n { color: var(--ink-2); }
+  .recs-tools .empty { margin: 12px 6px 0; font-size: var(--type-1); color: var(--ink-3); }
+
+  /* ── The list, once grouped ── */
+
+  .recs-main .prose .rec-group {
+    margin-top: 28px;
+    padding: 6px clamp(14px, 2.4vw, 22px) 14px;
+    border-radius: var(--r-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-1), var(--lip);
+    scroll-margin-top: 96px;
+  }
+  .recs-main .prose .rec-group[hidden] { display: none; }
+  .recs-main .prose .rec-group > h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0;
+    padding: 16px 0 10px;
+    font-size: 22px;
+  }
+  .rec-count { font-size: 13px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; }
+  .recs-main .prose .rec-group > h3 { margin: 18px 0 4px; font-size: 14px; font-weight: 600; color: var(--accent); }
+  .recs-main .prose .rec-group h3[hidden] { display: none; }
+  .recs-main .prose .rec-group ul { margin: 0; }
+  /* Bullets off from the start, not only once the script runs, so nothing moves. */
+  .recs-main .prose .rec-group ul { list-style: none; padding-left: 0; }
+  .recs-main .prose .rec-group li,
+  .recs-main .prose[data-checklist-ready] .rec-group li {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border-radius: 10px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink);
+    transition: background-color 0.15s ease, color 0.2s ease;
+  }
+  /* The whole row is the label: tick, words and time. The first column is
+     reserved before the box arrives, so the words never shift right. */
+  .rec-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+    padding: 10px 8px;
+    cursor: pointer;
+  }
+  .rec-row > .tick { grid-column: 1; grid-row: 1; }
+  .rec-row > .rec-text { grid-column: 2; grid-row: 1; }
+  .rec-row > .rec-dur { grid-column: 3; grid-row: 1; }
+  .recs-main .prose .rec-group li + li { background: linear-gradient(var(--rule), var(--rule)) 8px 0 / calc(100% - 16px) 1px no-repeat; }
+  .recs-main .prose .rec-group li:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); }
+  .recs-main .prose .rec-group li:hover + li { background: none; }
+  .recs-main .prose .rec-group li[hidden] { display: none; }
+  .rec-text { display: block; min-width: 0; }
+  .rec-dash { display: none; }
+  .rec-dur {
+    align-self: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-2);
+    background: var(--sunken);
+  }
+
+  /* A custom checkbox: soft square, kesri when ticked, the tick draws in. */
+  .recs-main .prose .tick {
+    appearance: none;
+    position: relative;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    translate: 0 0;
+    border-radius: 7px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 28%, transparent), 0 1px 1px rgb(0 0 0 / 0.04);
+    cursor: pointer;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease, scale 140ms var(--ease-out);
+  }
+  .recs-main .prose .tick:hover { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+  .recs-main .prose .tick:active { scale: 0.88; }
+  .recs-main .prose .tick::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--on-kesri);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6 11.5l3.2 3.2L16 7.8' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 280ms var(--ease-out);
+  }
+  .recs-main .prose .tick:checked {
+    background: linear-gradient(#ffc56b, var(--kesri));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 0 1px rgb(150 85 0 / 0.35), 0 2px 6px -2px rgb(150 85 0 / 0.5);
+  }
+  .recs-main .prose .tick:checked::after { clip-path: inset(0 0 0 0); }
+  .recs-main .prose[data-checklist-ready] .rec-group li[data-done='1'] { color: var(--ink-3); }
+  .recs-main .prose li[data-done='1'] .rec-text {
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent);
+  }
+</style>

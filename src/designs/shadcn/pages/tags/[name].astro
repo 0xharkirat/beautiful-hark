@@ -1,0 +1,77 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/ui/Icon.astro';
+import { listPosts } from '../../../../lib/data';
+
+const slugify = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+
+export async function getStaticPaths() {
+  const posts = await listPosts();
+  const toSlug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+  const names = new Set<string>();
+  for (const p of posts) {
+    for (const t of p.tags ?? []) {
+      if (t?.tag?.name) names.add(toSlug(t.tag.name));
+    }
+  }
+  return [...names].map((name) => ({ params: { name } }));
+}
+
+const name = (Astro.params.name ?? '').toString();
+const all = await listPosts();
+const posts = all.filter((p) => (p.tags ?? []).some((t) => t?.tag?.name && slugify(t.tag.name) === name));
+const pretty = posts.flatMap((p) => p.tags ?? []).find((t) => t?.tag?.name && slugify(t.tag.name) === name)?.tag?.name ?? name;
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short', day: 'numeric' }) : '');
+
+const counts = new Map<string, number>();
+for (const p of all) for (const t of p.tags ?? []) if (t?.tag?.name) counts.set(t.tag.name, (counts.get(t.tag.name) ?? 0) + 1);
+const others = [...counts.keys()].filter((t) => slugify(t) !== name).sort();
+---
+
+<Base title={`#${pretty} | Tales of Hark`} description={`Posts tagged ${pretty}.`}>
+  <div class="container page">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="/">Home</a></li>
+        <li><a href="/tags">Tags</a></li>
+        <li><span aria-current="page">{pretty}</span></li>
+      </ol>
+    </nav>
+    <header class="page-head head">
+      <h1><span class="muted-hash">#</span>{pretty}</h1>
+      <p class="lead">{posts.length} {posts.length === 1 ? 'post' : 'posts'} tagged {pretty}.</p>
+    </header>
+
+    <div class="layout">
+      <ul class="card list">
+        {posts.map((p) => (
+          <li>
+            <a href={`/posts/${p._sys.filename}`} class="list-row">
+              <Icon name="file" class="lead-icon" />
+              <span class="grow"><span class="title">{p.title}</span></span>
+              <span class="end">{fmt(p.date)}</span>
+              <Icon name="chevronRight" class="chev" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <aside>
+        <p class="label other">Other tags</p>
+        <div class="others">
+          {others.map((t) => <a class="badge" href={`/tags/${slugify(t)}`}>#{t}</a>)}
+        </div>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .head { margin-top: 20px; }
+  .muted-hash { color: var(--muted-foreground); font-weight: 400; margin-right: 2px; }
+  .layout { display: grid; gap: 32px; margin-top: 32px; }
+  @media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) 260px; } }
+  .lead-icon { flex: none; color: var(--muted-foreground); }
+  .other { margin: 0 0 12px; }
+  .others { display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 600px) { .list-row .end { display: none; } }
+</style>

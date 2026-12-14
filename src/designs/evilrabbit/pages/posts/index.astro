@@ -1,0 +1,77 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listPosts } from '../../../../lib/data';
+
+const posts = await listPosts();
+
+// listPosts() is newest first, so the groups come out in order.
+const byYear = new Map<string, typeof posts>();
+for (const p of posts) {
+  const year = p.date ? String(new Date(p.date).getFullYear()) : 'Undated';
+  const bucket = byYear.get(year) ?? [];
+  bucket.push(p);
+  byYear.set(year, bucket);
+}
+
+const day = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
+const tagsOf = (p: (typeof posts)[number]) =>
+  (p.tags ?? []).map((t) => t?.tag?.name).filter((n): n is string => !!n);
+---
+
+<Base title="Writing" description="Posts by Hark Singh on engineering, AI, Azure, and life.">
+  <div class="wide">
+    <header class="masthead">
+      <h1 class="display">Writing</h1>
+      <div>
+        <p class="lede">Engineering notes, AI experiments, Azure, and the odd thing about life.</p>
+        <p class="count">{posts.length} posts. <a class="link" href="/tags">By tag</a>, or <a class="link" href="/feed.xml">RSS</a>.</p>
+      </div>
+    </header>
+  </div>
+
+  {[...byYear.entries()].map(([year, group]) => (
+    <section class="wide sec year" data-reveal>
+      <h2 class="y">{year}<span class="n">{group.length}</span></h2>
+      <ul class="rows">
+        {group.map((p) => (
+          <li>
+            <a href={`/posts/${p._sys.filename}`} class="row dated">
+              <span class="meta">{day(p.date)}</span>
+              <span class="title">{p.title}</span>
+              <span class="tags meta">{tagsOf(p).slice(0, 2).join(' / ')}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .year { padding-block: 24px 48px; }
+  .y {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 16px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .n { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+  .rows { border-top: 0; }
+  .tags { text-align: right; }
+  @media (min-width: 900px) {
+    .year {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 10fr);
+      gap: 0 32px;
+    }
+    .y { position: sticky; top: 92px; align-self: start; margin: 16px 0 0; }
+  }
+  @media (max-width: 699px) {
+    .tags { display: none; }
+  }
+</style>

@@ -1,0 +1,271 @@
+---
+import Base from '../layouts/Base.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import PageBody from '../components/islands/PageBody.astro';
+import Photo from '../components/Photo.astro';
+import TablaReel from '../components/TablaReel.astro';
+import { getPage, getTea, listPoems, listPosts } from '../../../lib/data';
+import { getHomeSections } from '../../../lib/home';
+import { islands } from '../lib/islands';
+
+const home = await getPage('home');
+const { journey, wall } = await getHomeSections();
+const data = home.data?.page;
+const allPosts = await listPosts();
+const allPoems = await listPoems();
+const posts = allPosts.slice(0, 5);
+const poems = allPoems.slice(0, 3);
+const tea = (await getTea()).data?.tea;
+
+const shortDate = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }) : '';
+
+const strip = wall.filter((w) => w.photo).slice(0, 4);
+const arrow =
+  '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+const out =
+  '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+---
+
+<Base
+  title={data?.title ?? 'Tales of Hark'}
+  description="Hark Singh is a software engineer at SSW in Newcastle, Australia. Code, tabla, tea, and poems in Punjabi and English."
+>
+  <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ slug: 'home' }} primary>
+    <PageBody data={data} />
+  </TinaIsland>
+
+  <div class="column">
+    <div class="section reel-section">
+      <TablaReel />
+    </div>
+
+    <section class="section" aria-labelledby="work-h">
+      <div class="section-head">
+        <h2 id="work-h">Work</h2>
+      </div>
+      <p class="body">
+        I'm a software engineer at
+        <a class="link" href="https://www.ssw.com.au/" target="_blank" rel="noopener noreferrer">SSW</a>, on
+        <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>.
+        C#, .NET and Azure, with Playwright for tests and Flutter for mobile. I also do developer relations for
+        <a class="link" href="https://tina.io/" target="_blank" rel="noopener noreferrer">TinaCMS</a>
+        and make videos with the SSW TV team.
+      </p>
+      <ul class="strip" aria-label="Life at SSW">
+        {strip.map((w) => (
+          <li>
+            <figure>
+              <Photo name={w.photo!} sizes="(min-width: 600px) 160px, 45vw" />
+              <figcaption>{w.caption}</figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+      <a class="more" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">
+        Projects on GitHub <Fragment set:html={out} />
+      </a>
+    </section>
+
+    {posts.length > 0 && (
+      <section class="section" aria-labelledby="writing-h">
+        <div class="section-head">
+          <h2 id="writing-h">Writing</h2>
+          <a class="more" href="/posts">All {allPosts.length} <Fragment set:html={arrow} /></a>
+        </div>
+        <ul class="rows">
+          {posts.map((p) => (
+            <li>
+              <a class="row" href={`/posts/${p._sys.filename}`}>
+                <span class="title">{p.title}</span>
+                <span class="meta">{shortDate(p.date)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {poems.length > 0 && (
+      <section class="section" aria-labelledby="poems-h">
+        <div class="section-head">
+          <h2 id="poems-h">Poems</h2>
+          <a class="more" href="/poems">All {allPoems.length} <Fragment set:html={arrow} /></a>
+        </div>
+        <ul class="rows">
+          {poems.map((p) => {
+            const pa = (p.language ?? '').toLowerCase() === 'punjabi';
+            return (
+              <li>
+                <a class="row" href={`/poems/${p._sys.filename}`}>
+                  <span class:list={['title', { gurmukhi: pa }]} lang={pa ? 'pa' : undefined}>{p.title}</span>
+                  <span class="meta">{p.language ?? ''}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+
+    <section class="section" aria-labelledby="road-h">
+      <div class="section-head">
+        <h2 id="road-h">How I got here</h2>
+        <a class="more" href="/about">The long version <Fragment set:html={arrow} /></a>
+      </div>
+      <ol class="road">
+        {journey.map((stop) => (
+          <li>
+            <span class="year meta">{stop.year}</span>
+            <div>
+              <h3>{stop.title}<span class="where"> · {stop.place}</span></h3>
+              <p>{stop.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="recs-h">
+      <div class="section-head">
+        <h2 id="recs-h">Worth your time</h2>
+      </div>
+      <a class="recs-card" href="/recommendations">
+        <span>
+          <span class="rc-title">Recommendations</span>
+          <span class="meta">Films, shows, books, talks and clips I recommend. Tick them off as you go.</span>
+        </span>
+        <span class="rc-go" aria-hidden="true"><Fragment set:html={arrow} /></span>
+      </a>
+    </section>
+
+    <section class="section tea" aria-labelledby="tea-h">
+      <div class="section-head">
+        <h2 id="tea-h">Tea</h2>
+      </div>
+      {tea?.quote && (
+        <blockquote>
+          <p>"{tea.quote}"</p>
+          {tea.quoteSource && <cite class="meta">{tea.quoteSource}</cite>}
+        </blockquote>
+      )}
+      <p class="body">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
+      <a class="btn" href="/tea">Book a tea</a>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .reel-section { margin-top: 56px; }
+  .body {
+    margin: 0;
+    font-size: var(--text-md);
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+
+  /*
+    Four photos that fit the column: four across on a wide screen, two by two
+    on a phone. Nothing is cut at an edge. Each photo lifts 2px on hover; the
+    caption is always there, small, because a photo of people should say who
+    and where.
+  */
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px 10px;
+    margin: 20px 0 14px;
+    padding: 4px 0 0;
+    list-style: none;
+  }
+  @media (max-width: 599px) {
+    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .strip figure { margin: 0; }
+  .strip :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: var(--radius);
+    box-shadow: var(--ring);
+    transition: translate var(--time-2) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .strip li:hover :global(img) { translate: 0 -2px; }
+  }
+  .strip figcaption {
+    margin-top: 6px;
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    color: var(--ink-3);
+  }
+
+  .road {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 18px;
+  }
+  .road li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .road .year { padding-top: 2px; }
+  .road h3 { font-size: var(--text-md); font-weight: 500; }
+  .road .where { color: var(--ink-3); font-weight: 400; }
+  .road p {
+    margin: 2px 0 0;
+    font-size: var(--text-md);
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+
+  .recs-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+    transition: box-shadow var(--time-2) ease, scale var(--time-press) var(--ease-out);
+  }
+  .recs-card > span:first-child { display: grid; gap: 2px; }
+  .rc-title { font-weight: 500; }
+  .rc-go {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--sunken);
+    color: var(--ink-2);
+    transition: translate var(--time-2) var(--ease-out);
+  }
+  .recs-card:active { scale: 0.985; }
+  @media (hover: hover) and (pointer: fine) {
+    .recs-card:hover { box-shadow: var(--shadow-md); }
+    .recs-card:hover .rc-go { translate: 3px 0; }
+  }
+
+  .tea blockquote {
+    margin: 0 0 12px;
+    padding: 0;
+  }
+  .tea blockquote p {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .tea cite { font-style: normal; }
+  .tea .btn { margin-top: 18px; }
+</style>

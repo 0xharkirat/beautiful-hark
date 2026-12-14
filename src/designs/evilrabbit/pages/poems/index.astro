@@ -1,0 +1,85 @@
+---
+import Base from '../../layouts/Base.astro';
+import PoemTitle from '../../components/PoemTitle.astro';
+import { listPoems } from '../../../../lib/data';
+
+const poems = await listPoems();
+const when = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short' }) : '';
+const langs = [...new Set(poems.map((p) => p.language).filter(Boolean))] as string[];
+const tally = langs.map((l) => `${poems.filter((p) => p.language === l).length} in ${l}`).join(', ');
+---
+
+<Base
+  title="Poems"
+  description="Poems by Hark Singh, in Punjabi and English."
+>
+  <div class="wide">
+    <header class="masthead">
+      <h1 class="display">Poems</h1>
+      <div>
+        <p class="lede">Poems in Punjabi and English. The Punjabi ones have the English next to each line.</p>
+        <p class="count">{poems.length} poems. {tally}.</p>
+      </div>
+    </header>
+  </div>
+
+  <section class="wide sec">
+    <ul class="cells list">
+      {poems.map((p, i) => {
+        const pa = (p.language ?? '').toLowerCase() === 'punjabi';
+        return (
+          <li data-reveal style={`--i:${i}`}>
+            <a href={`/poems/${p._sys.filename}`} class="poem">
+              <span class="top meta">
+                <span>{p.language}</span>
+                <span>{when(p.date)}</span>
+              </span>
+              <span class:list={['t', { pa }]}><PoemTitle title={p.title} pa={pa} /></span>
+              <span class="arr" aria-hidden="true">→</span>
+            </a>
+          </li>
+        );
+      })}
+      {poems.length % 2 === 1 && <li class="fill" aria-hidden="true"></li>}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .sec { padding-top: 32px; }
+  .list { margin: 0; padding: 0; list-style: none; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 800px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fill { display: none; }
+  @media (min-width: 800px) {
+    .fill {
+      display: block;
+      background-image: radial-gradient(var(--rule-2) 1px, transparent 1px) !important;
+      background-size: 16px 16px !important;
+    }
+  }
+  .poem {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 24px;
+    height: 100%;
+    min-height: 200px;
+    padding: 20px;
+    text-decoration: none;
+    transition: background-color var(--time-1) ease;
+  }
+  .poem:hover, .poem:focus-visible { background: var(--raised); }
+  .top { display: flex; justify-content: space-between; gap: 12px; }
+  .t {
+    align-self: end;
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .t.pa { line-height: 1.4; }
+  .t.pa :global(.gloss) { color: var(--ink-2); }
+  .arr { color: var(--ink-3); }
+  .poem:hover .arr { translate: 3px 0; color: var(--accent); }
+</style>

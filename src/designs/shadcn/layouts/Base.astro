@@ -1,0 +1,133 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Phoenix from '../components/Phoenix.astro';
+import CommandMenu from '../components/CommandMenu.astro';
+import TabsScript from '../components/ui/TabsScript.astro';
+import TocScript from '../components/ui/TocScript.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import { getGlobal } from '../../../lib/data';
+import { islands } from '../lib/islands';
+import DesignSwitcher from '../../../components/DesignSwitcher.astro';
+import DesignHint from '../../../components/DesignHint.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  /** Home and about leave the reading column. Widens the phoenix backdrop to match. */
+  wide?: boolean;
+  type?: 'website' | 'article';
+  published?: string | null;
+  jsonLd?: Record<string, unknown>[];
+  /** Keep the page out of search engines. */
+  noindex?: boolean;
+}
+
+const { title, description, image, wide = false, type, published, jsonLd, noindex } = Astro.props;
+const config = (await getGlobal()).data?.global ?? null;
+---
+
+<!doctype html>
+<html lang="en" data-design="shadcn">
+  <head>
+    <BaseHead
+      title={title}
+      description={description}
+      image={image}
+      type={type}
+      published={published}
+      jsonLd={jsonLd}
+      noindex={noindex}
+    />
+  </head>
+  <body class="min-h-dvh flex flex-col">
+    <a href="#main" class="skip-link">Skip to content</a>
+    <DesignHint />
+    <div class="progress" aria-hidden="true"></div>
+    <TinaIsland name="global" wrapper={islands.global.wrapper}>
+      <Header config={config} />
+    </TinaIsland>
+    <main id="main" class:list={['flex-1', { 'is-wide': wide }]}>
+      <div class="backdrop" aria-hidden="true"></div>
+      <slot />
+    </main>
+    <TinaIsland name="global-footer" wrapper={islands['global-footer'].wrapper}>
+      <Footer config={config} />
+    </TinaIsland>
+
+    <CommandMenu />
+    <TabsScript />
+    <TocScript />
+    <Phoenix />
+
+    <script>
+      /*
+        Three small behaviours every page shares.
+
+        Reveal: anything with data-reveal gets .in the first time it is on
+        screen. One observer per page load, dropped on the next navigation.
+
+      */
+      let io: IntersectionObserver | null = null;
+
+      function reveal() {
+        io?.disconnect();
+        const items = document.querySelectorAll<HTMLElement>('[data-reveal]:not(.in)');
+        if (!('IntersectionObserver' in window)) {
+          items.forEach((el) => el.classList.add('in'));
+          return;
+        }
+        io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('in');
+              io?.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -12% 0px' },
+        );
+        items.forEach((el) => io?.observe(el));
+      }
+
+      document.addEventListener('astro:page-load', reveal);
+
+      // Loop: a [data-loop] block runs its animations only while on screen.
+      let loops: IntersectionObserver | null = null;
+      function pauseHidden() {
+        loops?.disconnect();
+        if (!('IntersectionObserver' in window)) return;
+        loops = new IntersectionObserver((entries) => {
+          for (const e of entries) e.target.classList.toggle('is-off', !e.isIntersecting);
+        });
+        document.querySelectorAll('[data-loop]').forEach((el) => loops?.observe(el));
+      }
+      document.addEventListener('astro:page-load', pauseHidden);
+
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // Clip: a [data-clip] video plays only while it is on screen.
+      let reels: IntersectionObserver | null = null;
+      function playVisible() {
+        reels?.disconnect();
+        if (still.matches || !('IntersectionObserver' in window)) return;
+        reels = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              const v = e.target as HTMLVideoElement;
+              if (e.isIntersecting) void v.play().catch(() => {});
+              else v.pause();
+            }
+          },
+          { rootMargin: '10% 0px' },
+        );
+        document.querySelectorAll('video[data-clip]').forEach((v) => reels?.observe(v));
+      }
+      document.addEventListener('astro:page-load', playVisible);
+
+    </script>
+    <DesignSwitcher current="shadcn" />
+  </body>
+</html>

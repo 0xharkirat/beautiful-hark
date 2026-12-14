@@ -1,0 +1,323 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsGlobal } from '../../../lib/data';
+import ThemeToggle from './ThemeToggle.astro';
+import DesignButton from './DesignButton.astro';
+import HarkLogo from './HarkLogo.astro';
+import Icon from './ui/Icon.astro';
+import Kbd from './ui/Kbd.astro';
+import { isExternal } from '../../../lib/links';
+
+interface Props {
+  config?: CmsGlobal | null;
+}
+
+const { config } = Astro.props;
+const header = config?.header ?? null;
+const nav = (header?.nav ?? []).filter((n) => n !== null);
+const path = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/');
+
+const external = (href: string | null | undefined) => isExternal(href, Astro.site);
+
+// Same rule as the sync script below: trailing slashes do not count, and Home
+// only matches itself.
+const isActive = (href: string) => {
+  if (!href || external(href)) return false;
+  let h: string;
+  try {
+    h = new URL(href, 'http://h').pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    return false;
+  }
+  const p = path.replace(/\/+$/, '') || '/';
+  return h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
+};
+---
+
+<!-- Persisted across swaps so it never flashes. The sync script keeps the
+     current link right after each navigation. -->
+<header class="site-header" transition:persist>
+  <div class="bar container">
+    <a href="/" class="brand" aria-label="Tales of Hark, home">
+      <HarkLogo trackEyes={true} className="size-7" />
+      <span>{header?.name ?? 'Tales of Hark'}</span>
+    </a>
+
+    <nav aria-label="Primary" class="nav" data-nav>
+      {nav.map((item) => {
+        const href = item.href ?? '#';
+        const off = external(href);
+        const on = !off && isActive(href);
+        return (
+          <a
+            href={href}
+            data-tina-field={tinaField(item, 'label')}
+            class="nav-link"
+            aria-current={on ? 'page' : undefined}
+            target={off ? '_blank' : undefined}
+            rel={off ? 'noopener noreferrer' : undefined}
+          >
+            {item.label}
+            {off && <Icon name="arrowUpRight" size={12} class="ext" />}
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="actions">
+      <button type="button" class="search" data-cmdk-open>
+        <Icon name="search" />
+        <span class="search-label">Search</span>
+        <Kbd class="search-kbd" />
+      </button>
+      <DesignButton />
+      <ThemeToggle />
+      <button type="button" class="menu-btn" data-menu-open aria-haspopup="dialog" aria-controls="site-menu">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+        <span class="menu-word">Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Phones: the links live in a sheet, every one whole. -->
+  <dialog class="sheet" id="site-menu" data-menu aria-label="Menu" closedby="any">
+    <div class="sheet-head">
+      <span class="sheet-title">Menu</span>
+      <button type="button" class="btn ghost icon" data-menu-close aria-label="Close the menu">
+        <Icon name="x" />
+      </button>
+    </div>
+    <nav aria-label="Primary, mobile">
+      <ul class="sheet-list">
+        {nav.map((item) => {
+          const href = item.href ?? '#';
+          const off = external(href);
+          const on = !off && isActive(href);
+          return (
+            <li>
+              <a
+                href={href}
+                class="sheet-link nav-link"
+                aria-current={on ? 'page' : undefined}
+                target={off ? '_blank' : undefined}
+                rel={off ? 'noopener noreferrer' : undefined}
+              >
+                {item.label}
+                {off ? <Icon name="arrowUpRight" size={14} class="ext" /> : <Icon name="chevronRight" size={14} class="ext" />}
+              </a>
+            </li>
+          );
+        })}
+        <li>
+          <button type="button" class="sheet-link nav-link ds-menu-item ds-menu-always" data-ds-open>
+            Change design
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" /></svg>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </dialog>
+</header>
+
+<script is:inline>
+  (() => {
+    const sync = () => {
+      const p = location.pathname.replace(/\/+$/, '') || '/';
+      for (const a of document.querySelectorAll('.site-header a.nav-link')) {
+        let u;
+        try { u = new URL(a.getAttribute('href') || '', location.origin); } catch { continue; }
+        if (u.origin !== location.origin) { a.removeAttribute('aria-current'); continue; }
+        const h = u.pathname.replace(/\/+$/, '') || '/';
+        const on = h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+        const row = a.parentElement;
+        if (on && row && row.scrollWidth > row.clientWidth) {
+          row.scrollLeft = a.offsetLeft - row.clientWidth / 2 + a.offsetWidth / 2;
+        }
+      }
+    };
+    document.addEventListener('astro:page-load', sync);
+    sync();
+
+    const menu = () => document.querySelector('[data-menu]');
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      const m = menu();
+      if (!m) return;
+      if (t.closest('[data-menu-open]')) { m.showModal(); return; }
+      if (t.closest('[data-menu-close]') || t.closest('[data-menu] a')) { m.close(); return; }
+      // Light dismiss where closedby is not supported.
+      if (t === m && m.open) {
+        const r = m.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) m.close();
+      }
+    });
+    document.addEventListener('astro:before-swap', () => menu()?.close());
+  })();
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in oklab, var(--background) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 24px;
+    height: var(--header-h);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .brand :global(.hark-logo) {
+    box-shadow: 0 0 0 1px var(--border);
+    transition: rotate 400ms var(--ease-out);
+  }
+  .brand:hover :global(.hark-logo) { rotate: -8deg; }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+  .nav-link:hover { color: var(--foreground); background: var(--hover); }
+  .nav-link[aria-current='page'] { color: var(--foreground); }
+  .nav-link :global(.ext) { opacity: 0.6; }
+
+  .actions { display: flex; align-items: center; gap: 6px; }
+
+  /* Looks like an input, behaves like a button. */
+  .search {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    width: 240px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--subtle);
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .search:hover { background: var(--hover); color: var(--foreground); }
+  .search-label { flex: 1; text-align: left; }
+
+  .search { width: 200px; }
+  @media (max-width: 1060px) {
+    .search { width: auto; }
+    .search-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+
+  .menu-btn { display: none; }
+  /* The smallest phones keep the icon and lose the word, so the bar fits. */
+  @media (max-width: 359px) {
+    .menu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+
+  /* Phones: brand, search, theme and a Menu button. The links open in a sheet. */
+  @media (max-width: 860px) {
+    .bar { grid-template-columns: 1fr auto; }
+    .nav { display: none; }
+    .search { width: 36px; padding: 0; justify-content: center; }
+    .search :global(.search-kbd) { display: none; }
+    .search-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--background);
+      color: var(--foreground);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .menu-btn:hover { background: var(--hover); }
+  }
+
+  .sheet {
+    position: fixed;
+    inset: 0 0 auto 0;
+    width: 100%;
+    max-width: none;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 8px var(--gutter) max(20px, env(safe-area-inset-bottom));
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-lg);
+  }
+  .sheet::backdrop { background: var(--overlay); }
+  .sheet[open] { animation: sheet-in 220ms var(--ease-out); }
+  @keyframes sheet-in { from { translate: 0 -16px; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; height: 48px; }
+  .sheet-title { font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+  .sheet-list { display: grid; margin: 0; padding: 0; list-style: none; }
+  .sheet-list li + li { border-top: 1px solid var(--border); }
+  .sheet-link {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    height: 52px;
+    padding: 0 4px;
+    border-radius: 0;
+    font-size: 18px;
+    font-weight: 550;
+    color: var(--foreground);
+  }
+  .sheet-link[aria-current='page'] { color: var(--foreground); text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .sheet-link:hover { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+
+  /*
+    Under 340px (a Galaxy Fold's cover screen is 280) the name, the theme
+    toggle and the menu button do not fit on one line, and the menu fell off
+    the right edge. The logo stays and is still the home link; the name stays
+    for screen readers.
+  */
+  @media (max-width: 339px) {
+    .brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+</style>

@@ -1,0 +1,1062 @@
+@import 'tailwindcss' source(none);
+@source '../';
+@source '../../../lib';
+
+@font-face {
+  /* Gurmukhi letters only. The package's Latin subsets are left out: Latin
+     text set in this stack falls through to Geist, which is already loaded. */
+  font-family: 'Noto Sans Gurmukhi Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../../../../node_modules/@fontsource-variable/noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0951-0952, U+0964-0965, U+0A01-0A76, U+200C-200D, U+20B9, U+25CC, U+262C, U+A830-A839;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Geist, the font pack from Vercel (SIL Open Font License). The `geist`
+  package is made for Next.js, so the site loads its font files directly.
+
+  Two families only: Geist for everything said, Geist Mono for everything
+  measured (dates, counts, lengths, coordinates).
+*/
+@font-face {
+  font-family: 'Geist';
+  src: url('../../../fonts/geist-sans-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('../../../fonts/geist-sans-italic-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../../fonts/geist-mono-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../../fonts/geist-mono-italic-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+/*
+  Tales of Hark, the monochrome edition.
+
+  Black, white, and the greys between them. One colour, signal red, taken from
+  the turban, and it only ever means "this is live": the sound is on, the page
+  you are on, the thing under the cursor. Photographs are printed in grey and
+  bloom into colour when you look at them. The painting in the footer does the
+  same as you reach the end of the page.
+
+  Every line on the site is 1px. Every corner is square. The page sits between
+  two hairline rails, and a small cross marks each place a rule meets a rail.
+
+  Dark is the default. Light is one press away and gets the same care.
+*/
+
+@theme inline {
+  --font-sans: 'Geist', system-ui, sans-serif;
+  /* There is no serif any more. The token stays so older markup that asks for
+     it gets the sans, not Georgia. */
+  --font-serif: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-gurmukhi: 'Geist', 'Noto Sans Gurmukhi Variable', 'Mukta Mahee', sans-serif;
+
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+}
+
+:root {
+  color-scheme: light;
+
+  /* Contrast is measured against --paper. */
+  --paper: #fafafa;
+  --raised: #ffffff;
+  --sunk: #f2f2f2;
+  --ink: #171717;   /* 17.2:1 */
+  --ink-2: #4d4d4d; /*  8.2:1 */
+  --ink-3: #666666; /*  5.5:1, the quietest text */
+  --rule: #e3e3e3;
+  --rule-2: #c9c9c9;
+  --accent: #d42a12; /*  4.9:1, signal red */
+  --focus: #171717;
+  --on-accent: #ffffff;
+
+  /* Kept for components that still read them. Both are greys now. */
+  --gold: var(--ink);
+  --sea: var(--ink-2);
+  --night: #0a0a0a;
+  --on-night: #ededed;
+
+  /* Type. Three steps for body text, a heading, and a display. */
+  --type-1: 13px;
+  --type-2: 13px;
+  --type-3: 14px;
+  --type-4: 16px;
+  --type-5: 18px;
+  --type-6: 20px;
+  --type-7: 28px;
+  --type-8: 44px;
+  --type-h2: clamp(28px, 3.6vw, 44px);
+  --type-display: clamp(64px, 15vw, 216px);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  --corner: 0;
+  --corner-round: 50%;
+  --line: 1px solid var(--rule);
+  --line-strong: 1px solid var(--ink);
+
+  /* The frame: two rails, a gutter outside them, padding inside them. */
+  --wide: 1200px;
+  --gutter: clamp(10px, 3vw, 40px);
+  --pad: clamp(16px, 2.6vw, 32px);
+  --frame: min(calc(100vw - var(--gutter) * 2), var(--wide));
+  --measure: 680px;
+  --rest: max(var(--pad), calc(var(--frame) - var(--measure) - var(--pad)));
+
+  /* Snappy. Nothing on this site takes longer than a third of a second. */
+  --time-1: 120ms;
+  --time-2: 180ms;
+  --time-3: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --ease-in-out: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --paper: #0a0a0a;
+  --raised: #111111;
+  --sunk: #141414;
+  --ink: #ededed;   /* 16.9:1 */
+  --ink-2: #a1a1a1; /*  7.7:1 */
+  --ink-3: #8f8f8f; /*  6.1:1 */
+  --rule: #242424;
+  --rule-2: #3a3a3a;
+  --accent: #ff4d2e; /*  6.0:1 */
+  --focus: #ededed;
+  --on-accent: #0a0a0a;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    scroll-padding-top: 72px;
+  }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    font-feature-settings: 'ss01' off;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h1 { font-size: clamp(36px, 5vw, 56px); letter-spacing: -0.045em; line-height: 1; }
+  h2 { font-size: var(--type-h2); letter-spacing: -0.04em; }
+  h3 { font-size: 18px; letter-spacing: -0.02em; }
+  h4 { font-size: 16px; letter-spacing: -0.01em; }
+
+  a { color: inherit; }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 0;
+  }
+
+  .skip-link {
+    position: absolute;
+    top: -100px;
+    left: var(--gutter);
+    z-index: 80;
+    padding: 10px 14px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .skip-link:focus { top: 8px; }
+
+  /* Less movement, never less feedback: colour and opacity still ease. */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-property:
+        color, background-color, border-color, text-decoration-color,
+        outline-color, fill, stroke, opacity, filter !important;
+    }
+  }
+}
+
+/* ── The rails ─────────────────────────────────────────────────────── */
+
+/*
+  Two hairlines down the whole page at the edges of the frame. Fixed, so they
+  cost one layer and no layout. Behind everything, so a photo is never cut.
+*/
+body::after {
+  content: '';
+  position: fixed;
+  inset-block: 0;
+  left: 50%;
+  width: var(--frame);
+  translate: -50% 0;
+  border-inline: 1px solid var(--rule);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ── Page navigation ───────────────────────────────────────────────── */
+
+#main {
+  view-transition-name: hark-main;
+  position: relative;
+}
+
+/* The bird flies under the page. Inside the frame it is quietened to a
+   ghost so text on top stays sharp; outside the rails it flies at full
+   strength. */
+.backdrop {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: var(--frame);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; }
+::view-transition-old(hark-main) { animation: 120ms var(--ease-out) both hark-fade-out; }
+::view-transition-new(hark-main) { animation: 160ms var(--ease-out) both hark-fade-in; }
+@keyframes hark-fade-out { to { opacity: 0; } }
+@keyframes hark-fade-in { from { opacity: 0; } }
+
+/* Theme change wipes down from the top edge, like a shutter. */
+.theme-vt #main { view-transition-name: none; }
+.theme-vt::view-transition-old(root) { animation: none; }
+.theme-vt::view-transition-new(root) { animation: 420ms var(--ease-in-out) both hark-shutter; }
+@keyframes hark-shutter {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* ── The frame ─────────────────────────────────────────────────────── */
+
+.wide {
+  width: var(--frame);
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+/* The frame, with text held to the reading measure at its left edge. */
+.column {
+  width: var(--frame);
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--pad) var(--rest);
+}
+
+/*
+  A section of the frame. A rule across it, rail to rail, and a small cross
+  where the rule meets each rail. The crosses are drawn with two gradients
+  each, so they are pixel exact at any zoom.
+*/
+.sec {
+  position: relative;
+  border-top: 1px solid var(--rule);
+}
+.sec::before,
+.sec::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(var(--ink-3), var(--ink-3)) center / 1px 100% no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) center / 100% 1px no-repeat;
+  pointer-events: none;
+}
+.sec::before { left: -6px; }
+.sec::after { right: -6px; }
+
+/* A section head: a title on the left, a small mono note or link on the right. */
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.head .note,
+.head a.note {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.head a.note:hover { color: var(--ink); }
+
+/*
+  The hairline grid. The gap is the line: the grid is painted in the rule
+  colour and each cell in the page colour, so every line is exactly 1px and
+  lines never double up where two cells meet.
+*/
+.cells {
+  display: grid;
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.cells > * { background: var(--paper); min-width: 0; }
+
+/*
+  Registration marks: four corner brackets around a piece of media, the way a
+  print shop marks a sheet. Eight gradients, no extra elements. Put .reg on
+  a wrapper with a little padding.
+*/
+.reg {
+  --m: 14px;
+  --c: var(--ink-3);
+  padding: 10px;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / var(--m) 1px,
+    linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--m),
+    linear-gradient(var(--c), var(--c)) 100% 0 / var(--m) 1px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--m),
+    linear-gradient(var(--c), var(--c)) 0 100% / var(--m) 1px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--m),
+    linear-gradient(var(--c), var(--c)) 100% 100% / var(--m) 1px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--m);
+  background-repeat: no-repeat;
+  background-color: var(--paper);
+}
+
+/*
+  Bloom. Photos and clips print in grey and come up in colour when you hover,
+  focus inside, or tap them. A finger has no hover, so on touch the photo
+  blooms while it is centred on screen (see Base.astro).
+*/
+.bloom :is(img, video),
+img.bloom,
+video.bloom {
+  filter: grayscale(1) contrast(1.06);
+  transition: filter var(--time-3) ease;
+}
+.bloom:hover :is(img, video),
+.bloom:focus-within :is(img, video),
+.bloom.is-lit :is(img, video),
+img.bloom:hover,
+img.bloom.is-lit,
+video.bloom.is-lit {
+  filter: none;
+}
+
+/* ── Small shared pieces ───────────────────────────────────────────── */
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.mono { font-family: var(--font-mono); }
+.serif { font-family: var(--font-sans); }
+.gurmukhi { font-family: var(--font-gurmukhi); letter-spacing: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Pads a small link to a full target without moving it. */
+.tap {
+  padding-block: 11px;
+  margin-block: -11px;
+  padding-inline: 8px;
+  margin-inline: -8px;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--rule-2);
+  text-underline-offset: 3px;
+  transition: color var(--time-1) ease, text-decoration-color var(--time-1) ease;
+}
+.link:hover,
+.link:focus-visible {
+  color: var(--ink);
+  text-decoration-color: var(--accent);
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+/* An arrow that leans one step on hover. */
+.arr {
+  display: inline-block;
+  font-family: var(--font-mono);
+  transition: translate var(--time-2) var(--ease-out), color var(--time-1) ease;
+}
+a:hover > .arr,
+a:focus-visible > .arr { translate: 3px 0; color: var(--accent); }
+a:hover > .arr.out,
+a:focus-visible > .arr.out { translate: 2px -2px; }
+
+/* ── Reading ───────────────────────────────────────────────────────── */
+
+.prose {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+}
+.prose > * + * { margin-top: 1.2em; }
+.prose h2 {
+  margin-top: 2.4em;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.prose h3 { font-size: 18px; margin-top: 2em; }
+.prose h2 + *, .prose h3 + * { margin-top: 0.7em; }
+
+.prose a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--rule-2);
+  text-underline-offset: 3px;
+  transition: color var(--time-1) ease, text-decoration-color var(--time-1) ease;
+}
+.prose a:hover,
+.prose a:focus-visible { text-decoration-color: var(--accent); }
+
+.prose strong { font-weight: 600; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose ul { list-style: square; }
+.prose ol { list-style: decimal; }
+.prose li::marker { color: var(--ink-3); }
+.prose li + li { margin-top: 0.4em; }
+
+.prose blockquote {
+  margin-inline: 0;
+  border-left: 1px solid var(--ink);
+  padding-left: 1em;
+  color: var(--ink-2);
+}
+
+.prose img,
+.prose video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin-block: 2.5em;
+}
+
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--rule);
+  background: var(--sunk);
+}
+.prose pre {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 16px;
+  overflow-x: auto;
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+}
+.prose pre code { font-size: inherit; }
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.prose th, .prose td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.prose th {
+  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* Theme-aware image pairs in a post body, matched on filename. Keyed to
+   .dark, not the OS, because the site has its own switch. */
+.prose figure:has(img[src$="-dark.svg"]) { display: none; }
+.dark .prose figure:has(img[src$="-dark.svg"]) { display: block; }
+.dark .prose figure:has(img[src$="-light.svg"]) { display: none; }
+.prose figure:has(img[src$="portrait-light.svg"]) img,
+.prose figure:has(img[src$="portrait-dark.svg"]) img {
+  width: 330px;
+  max-width: 100%;
+}
+
+/* ── Motion shared by every page ───────────────────────────────────── */
+
+/* Reveal on scroll: short, small, and only armed once JS has run. */
+.js [data-reveal] {
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 360ms var(--ease-out),
+    translate 360ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 40ms);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--time-1) ease,
+    color var(--time-1) ease,
+    border-color var(--time-1) ease,
+    scale var(--time-1) var(--ease-out);
+}
+.btn:hover { background: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
+.btn:active { scale: 0.98; }
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-2);
+}
+.btn.ghost:hover { border-color: var(--ink); background: var(--raised); }
+.btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ── Reading progress, on posts and poems ──────────────────────────── */
+
+.progress {
+  display: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 1px;
+  z-index: 70;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  scale: 0 1;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  body:has(main article) .progress {
+    display: block;
+    animation: hark-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes hark-progress { to { scale: 1 1; } }
+
+.is-off,
+.is-off * { animation-play-state: paused !important; }
+
+/* ── Lists of things ───────────────────────────────────────────────── */
+
+/*
+  A row in a list of posts, poems or tags. A mono date in its own column, the
+  title, and an arrow at the end. Hover lifts the row onto the raised grey and
+  the arrow steps forward. Nothing slides.
+*/
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 16px 12px;
+  margin-inline: -12px;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+  transition: background-color var(--time-1) ease;
+}
+.row .title {
+  font-size: clamp(17px, 1.6vw, 20px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.row .meta { white-space: nowrap; }
+.row:hover,
+.row:focus-visible { background: var(--raised); }
+.row:hover .arr { translate: 3px 0; color: var(--accent); }
+@media (min-width: 700px) {
+  .row.dated { grid-template-columns: 9ch minmax(0, 1fr) auto; }
+}
+@media (max-width: 699px) {
+  .row.dated .meta:first-child { grid-column: 1 / -1; order: -1; }
+}
+
+/* The page title on a list page: very large, very tight. */
+.display {
+  margin: 0;
+  font-size: var(--type-display);
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.065em;
+  text-wrap: nowrap;
+}
+
+/*
+  A list page opens with a masthead: the big title, a count, and one line of
+  why. The rule under it runs rail to rail.
+*/
+.masthead {
+  display: grid;
+  gap: 20px;
+  padding-block: clamp(40px, 7vw, 96px) clamp(28px, 4vw, 48px);
+}
+.masthead .lede {
+  margin: 0;
+  max-width: 40ch;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.masthead .count {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+@media (min-width: 900px) {
+  .masthead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-items: end;
+  }
+  .masthead > :last-child { justify-self: end; text-align: right; }
+}
+
+/* Tags and small words: mono, no box, so they never look like controls. */
+.tag {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/* Older pieces the dating and tea pages still reach for. */
+.cta {
+  font-size: var(--type-4);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--time-1) ease;
+}
+.cta:hover,
+.cta:focus-visible { text-decoration-color: var(--accent); }
+
+.field { display: grid; gap: var(--space-2); }
+.field label { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.field input,
+.field textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-2);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.field input:hover,
+.field textarea:hover { border-color: var(--ink); }
+
+/* The header lives inside a Tina island's wrapper div, which is exactly as
+   tall as the header, so a sticky header would have no room to stick. The
+   wrapper sticks instead. */
+body > div:has(> header.bar) {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+/* ── Prose pages (hawky, recommendations, any new page in Tina) ────── */
+
+.page-prose { padding-top: clamp(40px, 7vw, 96px); }
+.page-title {
+  margin-bottom: clamp(28px, 4vw, 48px);
+  padding-bottom: clamp(20px, 3vw, 32px);
+  border-bottom: 1px solid var(--rule);
+  font-size: clamp(38px, 10.5vw, 128px);
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  overflow-wrap: break-word;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Recommendations: a catalogue ──────────────────────────────────── */
+
+:root { --bar-h: 61px; }
+
+.page-recommendations .page-prose { padding-inline: var(--pad); }
+.page-recommendations .page-title {
+  margin-bottom: 0;
+  border-bottom: 0;
+  font-size: clamp(40px, 6.4vw, 88px);
+}
+
+.rec-bar {
+  position: sticky;
+  top: var(--bar-h);
+  z-index: 40;
+  margin-top: 0;
+  border-block: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--paper) 97%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.page-recommendations { display: flex; flex-direction: column; }
+.page-recommendations > .rec-bar { order: 1; }
+.page-recommendations > :not(.rec-bar) { order: 2; }
+.bar-in {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 52px;
+}
+.jump {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  /* The links are added by script; the row is held open so nothing jumps. */
+  min-height: 44px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* A long fade so the last shelf reads as more to scroll, not a cut. */
+.jump[data-more] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
+}
+.jump::-webkit-scrollbar { display: none; }
+.jump a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.jump a:first-child { margin-left: -10px; }
+.jump a:hover { color: var(--ink); }
+.jump a.on { color: var(--ink); }
+.jump a.on::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 1px;
+  background: var(--accent);
+}
+.jump .n, .prose h2 .n {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.tools { display: flex; align-items: center; gap: 12px; flex: none; }
+.filter input {
+  width: 140px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--rule-2);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  border-radius: 0;
+}
+.filter input:focus-visible { outline-offset: 0; border-color: var(--ink); }
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+@media (max-width: 699px) {
+  .bar-in { flex-wrap: wrap; padding-block: 0 6px; }
+  .jump { flex-basis: 100%; }
+  .tools { width: 100%; justify-content: space-between; }
+  .filter { flex: 1; }
+  .filter input { width: 100%; }
+}
+
+/* A square switch: a 1px box, filled with ink when on. */
+.switch input,
+.prose .tick {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background:
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 4px / 16px 1px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 19px / 16px 1px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 4px / 1px 16px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 19px 4px / 1px 16px no-repeat;
+  cursor: pointer;
+  flex: none;
+  translate: none !important;
+}
+.switch input::before,
+.prose .tick::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: var(--ink);
+  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
+  scale: 0.62;
+  opacity: 0;
+  transition: opacity var(--time-1) ease;
+}
+.switch input:checked,
+.prose .tick:checked {
+  background: var(--ink) content-box;
+  padding: 4px;
+}
+.switch input:checked::before,
+.prose .tick:checked::before {
+  opacity: 1;
+  background: var(--paper);
+}
+.switch input:hover,
+.prose .tick:hover {
+  background-image:
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink));
+}
+
+.page-recommendations .prose {
+  max-width: none;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.page-recommendations .prose > p:first-of-type {
+  max-width: 52ch;
+  margin-top: 16px;
+  font-size: clamp(17px, 1.6vw, 20px);
+  color: var(--ink-2);
+}
+.page-recommendations .prose h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 56px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ink);
+  font-size: clamp(24px, 3vw, 36px);
+  letter-spacing: -0.04em;
+  scroll-margin-top: calc(var(--bar-h) + 70px);
+}
+.page-recommendations .prose h3 {
+  margin-top: 32px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+.page-recommendations .prose ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 32px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+.page-recommendations .prose li > :is(p, div) { margin: 0; }
+.page-recommendations .prose li {
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  transition: color var(--time-1) ease;
+}
+.page-recommendations .prose[data-checklist-ready] li {
+  display: block;
+  position: relative;
+  padding-left: 34px;
+  cursor: pointer;
+}
+.page-recommendations .prose[data-checklist-ready] li:hover { background: var(--raised); }
+.page-recommendations .prose li .tick {
+  position: absolute;
+  left: -4px;
+  top: 8px;
+}
+.page-recommendations .prose li a {
+  text-decoration-color: transparent;
+}
+.page-recommendations .prose li a:hover { text-decoration-color: var(--accent); }
+.page-recommendations .prose li .sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.page-recommendations .prose li .dur {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.page-recommendations .prose li[data-done='1'] {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--rule-2);
+}
+.page-recommendations .prose li[data-done='1'] a { color: inherit; }
+.prose.hide-done li[data-done='1'],
+.prose li.is-filtered { display: none !important; }
+.page-recommendations .checklist {
+  min-height: 24px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* Design switcher skin (src/components/DesignSwitcher.astro). */
+:root {
+  --ds-bg: var(--raised); --ds-fg: var(--ink); --ds-muted: var(--ink-2); --ds-rule: var(--rule);
+  --ds-sunk: var(--sunk); --ds-radius: 0; --ds-radius-sm: 0; --ds-font: var(--font-sans);
+  --ds-shadow: none; --ds-border: 1px solid var(--ink);
+}
+
+/* A recommendation with a cover: the tick sits level with the middle of it. */
+.prose[data-checklist-ready] li.rc .tick { top: 50%; translate: 0 -50%; }
+
+/*
+  Long URLs, video titles and table cells wrap instead of widening the page.
+  On a 280px screen a bare link like github.com/JuliusBrussee/caveman was wider
+  than the column and the whole page scrolled sideways. `anywhere` only breaks
+  inside a word when the word cannot fit on a line of its own.
+*/
+main :where(p, li, dd, dt, td, th, figcaption, blockquote, h1, h2, h3, h4) { overflow-wrap: anywhere; }

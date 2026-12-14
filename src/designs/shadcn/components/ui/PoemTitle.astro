@@ -1,0 +1,22 @@
+---
+/**
+ * A poem title. Punjabi titles carry an English gloss, e.g.
+ * "ਭੂਆ (Bhua - my aunt, dad's elder sister)". Only the Gurmukhi half goes in
+ * lang="pa" and the Gurmukhi face; the gloss stays in the site sans.
+ */
+interface Props { title?: string | null; lang?: string | null }
+const { title = '', lang } = Astro.props;
+const raw = title ?? '';
+const isPa = (lang ?? '').toLowerCase() === 'punjabi';
+const m = raw.match(/^(.*?)\s*(\(.+\))\s*$/);
+const main = m ? m[1] : raw;
+const gloss = m ? m[2] : '';
+---
+{isPa ? (
+  <><span class="pt-pa gurmukhi" lang="pa">{main}</span>{gloss && <span class="pt-gloss">{gloss}</span>}</>
+) : raw}
+
+<style>
+  .pt-pa { font-size: 1.25em; line-height: 1.5; }
+  .pt-gloss { display: block; font-family: var(--font-sans, inherit); font-size: 0.875em; font-weight: 400; line-height: 1.4; color: var(--muted-foreground); }
+</style>

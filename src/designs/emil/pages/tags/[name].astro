@@ -1,0 +1,61 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listPosts } from '../../../../lib/data';
+
+const slugify = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+
+export async function getStaticPaths() {
+  const posts = await listPosts();
+  const toSlug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+  const names = new Set<string>();
+  for (const p of posts) {
+    for (const t of p.tags ?? []) {
+      if (t?.tag?.name) names.add(toSlug(t.tag.name));
+    }
+  }
+  return [...names].map((name) => ({ params: { name } }));
+}
+
+const name = (Astro.params.name ?? '').toString();
+const posts = (await listPosts()).filter((p) =>
+  (p.tags ?? []).some((t) => t?.tag?.name && slugify(t.tag.name) === name)
+);
+
+const pretty =
+  posts
+    .flatMap((p) => p.tags ?? [])
+    .find((t) => t?.tag?.name && slugify(t.tag.name) === name)?.tag?.name ?? name;
+
+const shortDate = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+---
+
+<Base title={pretty} description={`Writing tagged ${pretty}.`}>
+  <div class="column">
+    <header class="page-head" data-enter>
+      <p class="crumb"><a href="/tags" class="more">Tags</a> <span aria-hidden="true">/</span></p>
+      <h1>{pretty}</h1>
+      <p>{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
+    </header>
+
+    <ul class="rows">
+      {posts.map((p) => (
+        <li>
+          <a href={`/posts/${p._sys.filename}`} class="row">
+            <span class="title">{p.title}</span>
+            <span class="meta">{shortDate(p.date)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .crumb {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0 0 6px !important;
+  }
+</style>

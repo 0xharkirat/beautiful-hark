@@ -1,0 +1,319 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsGlobal } from '../../../lib/data';
+import ThemeToggle from './ThemeToggle.astro';
+import DesignButton from './DesignButton.astro';
+import ExternalMark from './richtext/ExternalMark.astro';
+import { isExternal } from '../../../lib/links';
+
+interface Props {
+  config?: CmsGlobal | null;
+}
+
+const { config } = Astro.props;
+const header = config?.header ?? null;
+const nav = (header?.nav ?? []).filter((n) => n !== null);
+const path = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/');
+
+/*
+  A nav item may now point off-site, so each one is decided rather than assumed.
+
+  An external link can never be the current page, so it gets neither is-active
+  nor aria-current. Both would be a lie to a screen reader, which reads
+  aria-current="page" as "you are here".
+
+  Same isExternal the body text and the footer use. Deciding it a fourth time in
+  a fourth file is how the footer and the rich-text renderer ended up disagreeing
+  about target="_blank" in the first place.
+*/
+const external = (href: string | null | undefined) => isExternal(href, Astro.site);
+
+/*
+  Resolved through URL, not string-compared, so this agrees with the sync script
+  at the bottom of this file.
+
+  Those two had drifted: the script was taught to resolve absolute hrefs and this
+  was not, so a same-origin absolute URL got no aria-current from the server and
+  then got one from the script on the next navigation. Nothing in the nav is
+  written that way today, which is exactly why it would have sat here unnoticed.
+
+  Trailing slashes vary by host and by dev vs build, so '/about/' has to count as
+  '/about'. Home is compared exactly, or it would match every path.
+*/
+const isActive = (href: string) => {
+  if (!href || external(href)) return false;
+  let h: string;
+  try {
+    // A base is required for relative hrefs; the origin is discarded either way
+    // because external ones already returned above.
+    h = new URL(href, 'http://h').pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    return false;
+  }
+  const p = path.replace(/\/+$/, '') || '/';
+  return h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
+};
+---
+
+<!-- Persist across swaps so the nav does not flash on every navigation. -->
+<header class="bar" transition:persist>
+  <div class="wide inner">
+    <a href="/" class="brand" aria-label="Hark Singh, home">
+      <!-- The mark is a tabla seen from above: the skin, and the black syahi
+           in the middle of it. -->
+      <svg class="mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.25" />
+        <circle cx="12" cy="12" r="7.25" fill="none" stroke="currentColor" stroke-width="0.75" opacity="0.5" />
+        <circle class="syahi" cx="12" cy="12" r="4.5" fill="currentColor" />
+      </svg>
+      <span class="name">{header?.name ?? 'Tales of Hark'}</span>
+    </a>
+
+    <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav" data-menu>
+      <span class="burger" aria-hidden="true"><span></span><span></span></span>
+      <span class="menu-word">Menu</span>
+    </button>
+
+    <nav aria-label="Primary" class="nav-row" id="site-nav">
+      {nav.map((item) => {
+        const href = item.href ?? '#';
+        const off = external(href);
+        return (
+          <a
+            href={href}
+            data-tina-field={tinaField(item, 'label')}
+            class:list={['nav', { 'is-active': !off && isActive(href) }]}
+            aria-current={!off && isActive(href) ? 'page' : undefined}
+            target={off ? '_blank' : undefined}
+            rel={off ? 'noopener noreferrer' : undefined}
+          >
+            {item.label}{off && <ExternalMark />}
+          </a>
+        );
+      })}
+      <button type="button" class="nav ds-menu-item" data-ds-open>Change design</button>
+    </nav>
+
+    <div class="end"><DesignButton /><ThemeToggle /></div>
+  </div>
+</header>
+
+<script is:inline>
+  /*
+    Recompute which tab is current after every client-side navigation.
+
+    transition:persist above carries this header across swaps as the same DOM
+    node, which is what stops it flashing - but it also means the is-active
+    class baked in at build time is the one for whatever page the reader first
+    landed on, and it never changes again. Going Home -> /hawky left Home lit;
+    going About -> /hawky left About lit. A fresh load of /hawky was always
+    correct, which is why this hid: it only shows up when you click.
+
+    Reads each link's own href and applies the same rule as the server, so the
+    two cannot drift apart into different answers.
+  */
+  (() => {
+    const sync = () => {
+      const p = location.pathname.replace(/\/+$/, '') || '/';
+      for (const a of document.querySelectorAll('header a.nav')) {
+        /*
+          Resolve through URL rather than string-matching the raw href.
+
+          A nav item can now be an absolute URL. An off-site one must never light
+          up, and a same-origin absolute URL must still light up on its own page.
+          Comparing the raw attribute got the second case wrong: the server
+          marked it current and this loop unmarked it on the next navigation,
+          because "https://harksingh.com/about" never startsWith "/about".
+        */
+        const raw = a.getAttribute('href') || '';
+        let u;
+        try { u = new URL(raw, location.origin); } catch { continue; }
+        if (u.origin !== location.origin) {
+          a.classList.remove('is-active');
+          a.removeAttribute('aria-current');
+          continue;
+        }
+        const h = u.pathname.replace(/\/+$/, '') || '/';
+        const on = h === '/' ? p === '/' : p === h || p.startsWith(h + '/');
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      }
+    };
+    // page-load fires on first load and after every view transition.
+    document.addEventListener('astro:page-load', sync);
+    sync();
+
+    /*
+      The phone menu. A disclosure: one button, aria-expanded, the nav under
+      it. Escape, a tap outside, or picking a page closes it, and focus goes
+      back to the button when it was inside the panel.
+    */
+    const bar = document.querySelector('header.bar');
+    const btn = bar && bar.querySelector('[data-menu]');
+    if (btn && !btn.dataset.bound) {
+      btn.dataset.bound = '1';
+      const set = (open, refocus) => {
+        bar.classList.toggle('is-open', open);
+        btn.setAttribute('aria-expanded', String(open));
+        const w = btn.querySelector('.menu-word');
+        if (w) w.textContent = open ? 'Close' : 'Menu';
+        if (open) {
+          const first = bar.querySelector('#site-nav a');
+          if (first) first.focus();
+        } else if (refocus) btn.focus();
+      };
+      btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true', false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && bar.classList.contains('is-open')) set(false, true);
+      });
+      document.addEventListener('click', (e) => {
+        if (bar.classList.contains('is-open') && !bar.contains(e.target)) set(false, false);
+      });
+      bar.querySelector('#site-nav').addEventListener('click', (e) => {
+        if (e.target.closest('a')) set(false, false);
+      });
+      document.addEventListener('astro:after-swap', () => set(false, false));
+      window.matchMedia('(min-width: 900px)').addEventListener('change', () => set(false, false));
+    }
+  })();
+</script>
+
+<style>
+  /*
+    One thin bar, stuck to the top. It is the page colour at 80% with a blur,
+    so whatever scrolls under it goes soft instead of colliding with the links.
+  */
+  .bar {
+    border-bottom: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  }
+  .inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    min-height: 60px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    text-decoration: none;
+  }
+  .name {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .mark { flex: none; }
+  .syahi {
+    transform-origin: 12px 12px;
+    transition: scale var(--time-2) var(--ease-out);
+  }
+  /* A press on the mark is a stroke on the drum: the syahi dips. */
+  .brand:hover .syahi { scale: 0.8; }
+  .brand:active .syahi { scale: 0.6; }
+
+  .nav-row {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+  }
+  .nav {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--ink-3);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--time-1) ease, background-color var(--time-1) ease;
+  }
+  .nav:hover { color: var(--ink); background: var(--raised); }
+  .nav.is-active { color: var(--ink); }
+  /* The current page: a 1px line in signal red, sat on the bar's own rule. */
+  .nav.is-active::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -12px;
+    height: 1px;
+    background: var(--accent);
+  }
+  .end { justify-self: end; display: flex; gap: 8px; }
+
+  .menu-btn { display: none; }
+
+  /*
+    Phones: the links fold into a Menu button. Open, they drop as a sheet of
+    full-width rows under the bar, each 52px tall, the current page marked
+    with the red rule.
+  */
+  @media (max-width: 899px) {
+    .bar { position: relative; }
+    .inner { grid-template-columns: 1fr auto auto; gap: 8px; min-height: 60px; }
+    .menu-btn {
+      grid-column: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .menu-btn:hover { border-color: var(--rule-2); background: var(--raised); }
+    .burger { display: grid; gap: 4px; width: 14px; }
+    .burger span {
+      display: block;
+      height: 1px;
+      background: currentColor;
+      transition: translate var(--time-1) var(--ease-out), rotate var(--time-1) var(--ease-out);
+    }
+    .is-open .burger span:first-child { translate: 0 2.5px; rotate: 45deg; }
+    .is-open .burger span:last-child { translate: 0 -2.5px; rotate: -45deg; }
+    .end { grid-column: 3; }
+
+    .nav-row {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      z-index: 50;
+      flex-direction: column;
+      padding: 8px var(--pad) 16px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--paper);
+    }
+    .is-open .nav-row { display: flex; animation: drop var(--time-2) var(--ease-out); }
+    .nav {
+      min-height: 52px;
+      padding: 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: var(--ink-2);
+    }
+    .nav:hover { background: none; color: var(--ink); }
+    .nav.is-active { color: var(--ink); }
+    .nav.is-active::after { left: auto; right: 0; top: 50%; bottom: auto; width: 24px; translate: 0 -50%; }
+  }
+  @keyframes drop {
+    from { opacity: 0; translate: 0 -6px; }
+  }
+</style>

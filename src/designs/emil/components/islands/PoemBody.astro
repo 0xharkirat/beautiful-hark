@@ -1,0 +1,190 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import type { CmsPoem } from '../../../../lib/data';
+import { richTextComponents } from '../../lib/richtext';
+
+interface Props { data?: CmsPoem | null; }
+
+const { data } = Astro.props;
+const isPa = (data?.language ?? '').toLowerCase() === 'punjabi';
+const date = data?.date
+  ? new Date(data.date).toLocaleDateString('en-AU', { year: 'numeric', month: 'long' })
+  : '';
+const lines = (data?.lines ?? []).filter((l) => l !== null);
+const translated = lines.some((l) => (l?.translation ?? '').trim());
+const description = (data as any)?.description ?? null;
+const hasDescription = Array.isArray(description?.children) && description.children.length > 0;
+---
+
+{data && (
+  <article class="column poem-page">
+    <header class="head" data-enter>
+      <h1 data-tina-field={tinaField(data, 'title')} class:list={{ gurmukhi: isPa }} lang={isPa ? 'pa' : undefined}>
+        {data.title}
+      </h1>
+      <p class="meta">{[data.language, date].filter(Boolean).join(' · ')}</p>
+    </header>
+
+    {hasDescription && (
+      <details class="about" data-tina-field={tinaField(data as any, 'description')}>
+        <summary>
+          <span>About this poem</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </summary>
+        <div class="about-body">
+          <TinaMarkdown content={description} components={richTextComponents} />
+        </div>
+      </details>
+    )}
+
+    {translated && (
+      <!--
+        Show the translation or not. Two radios styled as a segmented control,
+        so it is one tab stop with arrow keys, and the whole thing is CSS: the
+        poem below reads the checked radio with :has().
+      -->
+      <fieldset class="view">
+        <legend class="sr-only">Show</legend>
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <label><input type="radio" name="poem-view" value="both" checked /> <span>With translation</span></label>
+        <label><input type="radio" name="poem-view" value="original" /> <span>Original only</span></label>
+      </fieldset>
+    )}
+
+    <div data-tina-field={tinaField(data, 'lines')} class="poem">
+      {lines.map((line) => {
+        const text = line?.text ?? '';
+        const translation = line?.translation?.trim() ?? '';
+        return (
+          <p class:list={['line', { blank: !text.trim() }]}>
+            <span class:list={['original', { gurmukhi: isPa }]} lang={isPa ? 'pa' : undefined}>{text || ' '}</span>
+            {translation && <span class="translation">{translation}</span>}
+          </p>
+        );
+      })}
+    </div>
+  </article>
+)}
+
+<style>
+  .poem-page { padding-top: 56px; }
+  .head { margin-bottom: 24px; }
+  h1.gurmukhi { font-size: 30px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
+  .head .meta { margin: 4px 0 0; }
+
+  /* A quiet disclosure. The chevron turns, the text fades up. */
+  .about {
+    margin-bottom: 28px;
+    border-radius: var(--radius);
+    background: var(--sunken);
+  }
+  .about summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink-2);
+    cursor: pointer;
+    list-style: none;
+    border-radius: inherit;
+  }
+  .about summary::-webkit-details-marker { display: none; }
+  .about summary svg { transition: rotate var(--time-2) var(--ease-out); }
+  .about[open] summary svg { rotate: 180deg; }
+  .about-body {
+    padding: 0 14px 12px;
+    font-size: var(--text-sm);
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+  .about-body :global(p) { margin: 0; }
+  .about-body :global(p + p) { margin-top: 0.7em; }
+  .about-body :global(a) { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--rule-2); }
+  @media (prefers-reduced-motion: no-preference) {
+    .about[open] .about-body { animation: about-in 360ms var(--ease-out); }
+  }
+  @keyframes about-in { from { opacity: 0; translate: 0 -4px; } }
+
+  /* Segmented control. The thumb slides under the checked option. */
+  .view {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0 0 32px;
+    padding: 3px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--sunken);
+  }
+  .view label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 30px;
+    padding: 0 12px;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color var(--time-1) ease;
+  }
+  .view input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .view label:has(input:checked) { color: var(--ink); }
+  .view label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 7px; }
+  .seg-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 7px;
+    background: var(--raised);
+    box-shadow: var(--shadow-sm);
+    transition: translate 300ms var(--ease-out);
+  }
+  .view:has(input[value='original']:checked) .seg-thumb { translate: 100% 0; }
+  .view label:active span { scale: 0.97; }
+  .view label span { transition: scale var(--time-press) var(--ease-out); }
+
+  .poem {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1em;
+  }
+  .line {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  .line.blank { min-height: 0; margin-block: -0.3em; }
+  .original {
+    font-size: var(--text-lg);
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  /* Gurmukhi carries its matras above and below the line, so it gets a bigger
+     size and more air than Latin at the same reading distance. */
+  .original.gurmukhi {
+    font-size: clamp(21px, 1.2rem + 0.6vw, 24px);
+    line-height: 1.85;
+  }
+  /* The English is there to be read, not glanced at: body size, ink-2. */
+  .translation {
+    font-size: var(--text-lg);
+    line-height: 1.6;
+    color: var(--ink-2);
+    transition: opacity var(--time-2) ease;
+  }
+  .poem-page:has(input[value='original']:checked) .translation { display: none; }
+</style>

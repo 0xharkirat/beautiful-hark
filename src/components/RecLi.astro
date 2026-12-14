@@ -1,0 +1,57 @@
+---
+/*
+  A rich-text list item that gets a cover when it is a recommendation.
+
+  Registered as the `li` override in every design's rich-text map. It renders
+  the item as usual, reads its visible text, and looks that up in the covers
+  tools/recs-covers.mjs fetched. A match gets a poster, book cover or video
+  thumbnail beside it, and a plain title becomes a link to the film (IMDb),
+  book (Open Library) or video. Every other list item on the site has no
+  match and renders exactly as before.
+
+  The item's text does not change, so the checklist keeps every tick: it keys
+  each tick by a hash of the li's text, and the cover adds no text.
+*/
+import RecCover from './RecCover.astro';
+import { coverFor, keyOfHtml, sourceName } from '../lib/rec-covers';
+
+const html = await Astro.slots.render('default');
+const cover = coverFor(keyOfHtml(html));
+const hasLink = /<a\s/i.test(html);
+---
+
+{cover ? (
+  <li class="rc">
+    <div class="rc-row">
+    <RecCover cover={cover} />
+    <div class="rc-text">
+      {hasLink || !cover.href ? (
+        <Fragment set:html={html} />
+      ) : (
+        <a class="rc-title" href={cover.href} target="_blank" rel="noopener noreferrer" title={`Open on ${sourceName(cover.href)}`}>
+          <Fragment set:html={html} />
+        </a>
+      )}
+    </div>
+    </div>
+  </li>
+) : (
+  <li><Fragment set:html={html} /></li>
+)}
+
+<style is:global>
+  /*
+    The cover and the words stay together in .rc-row, whatever each design's
+    checklist does to the li around them (prepends a tick, wraps the content
+    in a label).
+  */
+  /* Designs line the tick up on the text baseline; beside a poster that puts
+     it at the poster's foot. Centre it instead. */
+  li.rc { display: flex !important; gap: 12px; }
+  li.rc, li.rc > :is(label, .rec-row) { align-items: center !important; }
+  li.rc > :is(label, .rec-row) { flex: 1; min-width: 0; }
+  .rc-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .rc-row .rc-text { min-width: 0; flex: 1; }
+  .rc-title { color: inherit; text-decoration: none; }
+  .rc-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+</style>

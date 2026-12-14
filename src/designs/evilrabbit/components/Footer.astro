@@ -1,0 +1,361 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsGlobal } from '../../../lib/data';
+import { isExternal } from '../../../lib/links';
+import ExternalMark from './richtext/ExternalMark.astro';
+
+interface Props {
+  config?: CmsGlobal | null;
+}
+
+const LABELS: Record<string, string> = {
+  FaGithub: 'GitHub',
+  FaXTwitter: 'X',
+  FaLinkedin: 'LinkedIn',
+  FaYoutube: 'YouTube',
+  FaFacebookF: 'Facebook',
+  AiFillInstagram: 'Instagram',
+  'ssw-icon': 'SSW',
+};
+
+function label(raw?: string | null) {
+  if (!raw) return '';
+  if (LABELS[raw]) return LABELS[raw];
+  return raw.replace(/^(Fa6?|Ai(Fill|Outline)?|Bi)/i, '').toLowerCase() || raw;
+}
+
+const { config } = Astro.props;
+const footer = config?.footer ?? null;
+const social = (footer?.social ?? []).filter((s) => s !== null);
+const tagline = footer?.tagline ?? null;
+const colophon = footer?.colophon ?? null;
+const columns = (footer?.columns ?? []).filter((c) => c !== null);
+
+// These three URLs come from Tina, so "external" is a fact about the data, not
+// something to hardcode. They were all unconditionally target="_blank", which
+// is wrong the moment someone points the tagline at a page on this site: a new
+// tab for an internal link is never what a reader wants.
+const ext = (u?: string | null) => isExternal(u, Astro.site);
+---
+
+<footer class="foot">
+  <div class="wide sec top">
+    <div class="sign">
+      <p class="title">Tales of Hark</p>
+      {tagline?.label && (
+        <p class="tagline">
+          <a
+            href={tagline.url ?? '#'}
+            target={ext(tagline.url) ? '_blank' : undefined}
+            rel={ext(tagline.url) ? 'noopener noreferrer' : undefined}
+            data-tina-field={tinaField(tagline, 'label')}
+            class="link"
+          >{tagline.label}{ext(tagline.url) && <ExternalMark />}</a>{tagline.suffix && (
+            <span data-tina-field={tinaField(tagline, 'suffix')}>{tagline.suffix}</span>
+          )}
+        </p>
+      )}
+    </div>
+
+    {columns.map((col) => (
+      <nav class="col" aria-label={col.heading ?? undefined} data-tina-field={tinaField(col)}>
+        {col.heading && <p class="col-head" data-tina-field={tinaField(col, 'heading')}>{col.heading}</p>}
+        <ul>
+          {(col.links ?? []).filter((l) => l !== null).map((l) => (
+            <li>
+              <a href={l.href ?? '#'} class="flink" data-tina-field={tinaField(l, 'label')}>{l.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ))}
+
+    <!-- Hardcoded, not in the Tina nav: these are invitations and easter eggs,
+         not sections of the site. -->
+    <nav class="col" aria-label="Also here">
+      <p class="col-head">Also here</p>
+      <ul>
+        <li><a href="/recommendations" class="flink">Recommendations</a></li>
+        <li><a href="/tea" class="flink">Tea with me</a></li>
+        <li><a href="/hawky" class="flink">Hawky the phoenix</a></li>
+        <li><a href="/tags" class="flink">Tags</a></li>
+      </ul>
+    </nav>
+
+    <nav class="col" aria-label="Elsewhere">
+      <p class="col-head">Elsewhere</p>
+      <ul>
+        {social.map((s) => (
+          <li>
+            <a
+              href={s.url ?? '#'}
+              target={ext(s.url) ? '_blank' : undefined}
+              rel={ext(s.url) ? 'noopener noreferrer' : undefined}
+              data-tina-field={tinaField(s, 'url')}
+              class="flink"
+            >
+              {label(s.icon?.name)}{ext(s.url) && <span class="arr out" aria-hidden="true">↗</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+
+  <!--
+    The painting, in full colour. Two files, one per theme, and only the
+    visible one loads: a display:none image with loading=lazy is never
+    requested.
+
+    Wide screens show it whole. A phone is too narrow for a 4:1 panorama, so
+    there it folds into two rows, like a strip of film cut in half: Amritsar
+    on top, Newcastle below, the same water running through both. Both rows
+    point at the same file, so it is still one download.
+  -->
+  <figure class="art">
+    <div class="canvas">
+      <div class="pane whole">
+        <img
+          class="day"
+          src="/art/amritsar-newcastle-day-1920.webp"
+          srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+          sizes="min(1200px, 100vw)"
+          width="1920"
+          height="440"
+          alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="night"
+          src="/art/amritsar-newcastle-night-1920.webp"
+          srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+          sizes="min(1200px, 100vw)"
+          width="1920"
+          height="440"
+          alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="lamp" aria-hidden="true"></span>
+      </div>
+      {['a', 'b'].map((half) => (
+        <div class:list={['pane half', half]} aria-hidden={half === 'b' ? 'true' : undefined}>
+          <img
+            class="day"
+            src="/art/amritsar-newcastle-day-1920.webp"
+            srcset="/art/amritsar-newcastle-day-960.webp 960w, /art/amritsar-newcastle-day-1920.webp 1920w"
+            sizes="200vw"
+            width="1920"
+            height="440"
+            alt={half === 'a' ? 'Watercolour. On top, the Golden Temple of Amritsar in its pool. Below, the same water becomes the sea at Nobbys Lighthouse in Newcastle.' : ''}
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            class="night"
+            src="/art/amritsar-newcastle-night-1920.webp"
+            srcset="/art/amritsar-newcastle-night-960.webp 960w, /art/amritsar-newcastle-night-1920.webp 1920w"
+            sizes="200vw"
+            width="1920"
+            height="440"
+            alt={half === 'a' ? 'The same painting at night. The Golden Temple is lit gold, and below it Nobbys Lighthouse throws a beam over the harbour.' : ''}
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="tag mono" aria-hidden="true">{half === 'a' ? 'Amritsar' : 'Newcastle'}</span>
+          {half === 'b' && <span class="lamp" aria-hidden="true"></span>}
+        </div>
+      ))}
+    </div>
+    <figcaption class="wide legend">
+      <span class="pin">
+        <span class="where"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar</span>
+        <span class="why">Where I was born</span>
+      </span>
+      <span class="what">One water, two homes.</span>
+      <span class="pin end">
+        <span class="where">Newcastle</span>
+        <span class="why">Where I live</span>
+      </span>
+    </figcaption>
+  </figure>
+
+  <div class="wide sec base">
+    {colophon?.label && (
+      <p class="colophon">
+        {colophon.prefix && (
+          <span data-tina-field={tinaField(colophon, 'prefix')}>{colophon.prefix}</span>
+        )}<a
+          href={colophon.url ?? '#'}
+          target={ext(colophon.url) ? '_blank' : undefined}
+          rel={ext(colophon.url) ? 'noopener noreferrer' : undefined}
+          data-tina-field={tinaField(colophon, 'label')}
+          class="link"
+        >{colophon.label}{ext(colophon.url) && <ExternalMark />}</a>, Astro and Geist.
+      </p>
+    )}
+  </div>
+</footer>
+
+
+<style>
+  .foot { margin-top: clamp(32px, 5vw, 64px); }
+
+  .top {
+    display: grid;
+    gap: 32px 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 40px 48px;
+  }
+  .sign { grid-column: 1 / -1; }
+  @media (min-width: 900px) {
+    .top { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); }
+    .sign { grid-column: auto; }
+  }
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .tagline {
+    margin: 8px 0 0;
+    max-width: 30ch;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+  .col-head {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .flink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    min-width: 24px;
+    padding-right: 4px;
+    font-size: 14px;
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: color var(--time-1) ease;
+  }
+  .flink:hover { color: var(--ink); }
+  .flink .arr { font-size: 12px; color: var(--ink-3); }
+
+  /* ── The painting ── */
+
+  .art {
+    margin: 0;
+    border-top: 1px solid var(--rule);
+  }
+  /* Inside the same frame as every other row, so the painting stops at the
+     side rules instead of running to the edges of the window. */
+  .canvas {
+    position: relative;
+    width: var(--frame);
+    margin-inline: auto;
+    border-inline: 1px solid var(--rule);
+    overflow: hidden;
+    background: var(--paper);
+  }
+  :global(.dark) .canvas { background: #000; }
+  .pane { position: relative; overflow: hidden; }
+  .pane img { display: block; width: 100%; height: auto; }
+  .pane .night { display: none; }
+  :global(.dark) .pane .day { display: none; }
+  :global(.dark) .pane .night { display: block; }
+  .half { display: none; }
+
+  .tag {
+    position: absolute;
+    top: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 2px 6px;
+    background: var(--paper);
+    color: var(--ink-2);
+    border: 1px solid var(--rule);
+  }
+  .a .tag { left: var(--pad); }
+  .b .tag { right: var(--pad); }
+
+  @media (max-width: 699px) {
+    .whole { display: none; }
+    .half { display: block; }
+    .half img { width: 200%; max-width: none; }
+    .b img { margin-left: -100%; }
+    .b { border-top: 1px dashed var(--rule-2); }
+  }
+
+  /* The lighthouse lamp, only at night. */
+  .lamp { display: none; }
+  :global(.dark) .lamp {
+    display: block;
+    position: absolute;
+    left: 82.4%;
+    top: 36.6%;
+    width: 1.1%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: #fff6cf;
+    box-shadow: 0 0 22px 10px rgba(255, 232, 160, 0.8);
+    animation: lamp 4.2s ease-in-out infinite;
+  }
+  :global(.dark) .b .lamp { left: 64.8%; width: 2.2%; }
+  @keyframes lamp {
+    0%, 62%, 100% { scale: 0.4; filter: brightness(0.4); }
+    74% { scale: 1; filter: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.dark) .lamp { animation: none; }
+  }
+
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 16px 24px;
+    padding-block: 16px;
+  }
+  .pin { display: grid; gap: 2px; }
+  .pin.end { text-align: right; }
+  .where { font-size: 14px; font-weight: 500; }
+  .where .gurmukhi { margin-right: 6px; color: var(--ink-2); font-weight: 400; }
+  .why {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .what {
+    align-self: center;
+    font-size: clamp(16px, 1.6vw, 20px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+  @media (max-width: 699px) {
+    .legend { grid-template-columns: 1fr 1fr; }
+    .what { grid-column: 1 / -1; grid-row: 1; text-align: left; }
+  }
+
+  .base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-block: 18px max(18px, calc(10px + env(safe-area-inset-bottom)));
+  }
+  .colophon {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+</style>

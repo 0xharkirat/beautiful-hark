@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listPoems } from '../../../../lib/data';
+
+const poems = await listPoems();
+const shortDate = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short' }) : '';
+---
+
+<Base title="Poems" description="Poems by Hark Singh, in Punjabi and English.">
+  <div class="column">
+    <header class="page-head" data-enter>
+      <h1>Poems</h1>
+      <p>Poems in Punjabi and English. The Punjabi ones have the English under each line.</p>
+    </header>
+
+    <ul class="rows poems">
+      {poems.map((p) => {
+        const pa = (p.language ?? '').toLowerCase() === 'punjabi';
+        return (
+          <li>
+            <a href={`/poems/${p._sys.filename}`} class="row">
+              <span class:list={['title', { gurmukhi: pa }]} lang={pa ? 'pa' : undefined}>{p.title}</span>
+              <span class="meta">{[p.language, shortDate(p.date)].filter(Boolean).join(' · ')}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .poems :global(.gurmukhi) { font-size: 18px; }
+</style>

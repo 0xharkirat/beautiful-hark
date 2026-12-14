@@ -1,0 +1,311 @@
+---
+/*
+  The design switcher. One shared dialog, skinned by each design through
+  --ds-* tokens set in that design's global.css.
+
+  Why buttons and not radios: a radio group changes on arrow keys, and every
+  change here reloads the page, so browsing the options with the keyboard
+  would throw you into each design in turn. Four buttons, one per design, with
+  aria-pressed on the current one, keep "look" and "choose" apart.
+
+  Switching sets a `design` cookie and reloads the same URL. Vercel serves the
+  chosen design's static file at that URL (see integrations/designs.mjs). The
+  reload is a cross-document view transition where the browser has one, so
+  the old design fades into the new one.
+*/
+import config from '../lib/designs.json';
+
+interface Props {
+  /** The design this page was built in. */
+  current: string;
+}
+const { current } = Astro.props;
+---
+
+<!--
+  Without JavaScript the switcher cannot open, so its buttons and the home
+  page hint would be dead controls. Hide them; the site still reads fine in
+  whichever design the visitor already has.
+-->
+<noscript><style>[data-ds-open], [data-ds-hint] { display: none !important; }</style></noscript>
+<dialog class="ds" data-ds aria-labelledby="ds-title" aria-describedby="ds-sub">
+  <div class="ds-panel">
+    <header class="ds-head">
+      <div>
+        <h2 id="ds-title">Pick a design</h2>
+        <p id="ds-sub">Same words, four ways to read them. Your pick is saved in this browser.</p>
+      </div>
+      <form method="dialog">
+        <button class="ds-close" type="submit" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+        </button>
+      </form>
+    </header>
+
+    <ul class="ds-list" role="list">
+      {config.designs.map((d) => (
+        <li>
+          <button
+            class="ds-option"
+            type="button"
+            data-ds-pick={d.id}
+            aria-pressed={d.id === current ? 'true' : 'false'}
+            aria-describedby={`ds-blurb-${d.id}`}
+          >
+            <span class="ds-shot" aria-hidden="true">
+              <picture class="ds-light">
+                <source media="(max-width: 560px)" srcset={`/designs/${d.id}-light-m.avif`} width="160" height="200" />
+                <img src={`/designs/${d.id}-light.avif`} width="640" height="400" alt="" loading="lazy" decoding="async" />
+              </picture>
+              <picture class="ds-dark">
+                <source media="(max-width: 560px)" srcset={`/designs/${d.id}-dark-m.avif`} width="160" height="200" />
+                <img src={`/designs/${d.id}-dark.avif`} width="640" height="400" alt="" loading="lazy" decoding="async" />
+              </picture>
+            </span>
+            <span class="ds-meta">
+              <span class="ds-name">
+                {d.name}
+                {d.id === current && <span class="ds-badge">Current</span>}
+              </span>
+              <span class="ds-blurb" id={`ds-blurb-${d.id}`}>{d.blurb}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+
+    <footer class="ds-foot">
+      <button class="ds-link" type="button" data-ds-surprise>Surprise me</button>
+      <span class="ds-note">Light or dark still follows the theme toggle.</span>
+    </footer>
+  </div>
+</dialog>
+
+
+<script is:inline define:vars={{ ids: config.designs.map((d) => d.id), fallback: config.default }}>
+  (function () {
+    if (window.__dsBound) return;
+    window.__dsBound = true;
+    var root = document.documentElement;
+    var ONE_YEAR = 60 * 60 * 24 * 365;
+
+    function cookie() {
+      var m = document.cookie.match(/(?:^|;\s*)design=([^;]+)/);
+      return m && ids.indexOf(m[1]) >= 0 ? m[1] : fallback;
+    }
+    function save(id) {
+      document.cookie = 'design=' + id + '; Max-Age=' + ONE_YEAR + '; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+    }
+    function go(id) {
+      if (id === root.dataset.design) return close();
+      save(id);
+      try { sessionStorage.setItem('ds-switched', id); } catch (e) {}
+      close();
+      // replace() to the same URL: a fresh navigation, so it lands at the top
+      // of the page (or the #hash) instead of a restored offset that means
+      // nothing in a different layout. No new history entry.
+      try { history.scrollRestoration = 'manual'; } catch (e) {}
+      var url = new URL(location.href);
+      url.searchParams.delete('design');
+      location.replace(url.href);
+    }
+    function dialog() { return document.querySelector('[data-ds]'); }
+    function open() {
+      var d = dialog();
+      if (!d || d.open) return;
+      // Close a phone menu sheet first, so the switcher is the only dialog.
+      document.querySelectorAll('dialog[open]').forEach(function (o) { if (o !== d) o.close(); });
+      d.showModal();
+      var cur = d.querySelector('[aria-pressed="true"]');
+      (cur || d.querySelector('[data-ds-pick]')).focus();
+      hideHint();
+    }
+    function close() { var d = dialog(); if (d && d.open) d.close(); }
+    function hideHint() {
+      try { localStorage.setItem('ds-hint', 'seen'); } catch (e) {}
+      root.classList.add('ds-hint-seen');
+    }
+
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!(t instanceof Element)) return;
+      if (t.closest('[data-ds-open]')) { e.preventDefault(); return open(); }
+      var pick = t.closest('[data-ds-pick]');
+      if (pick) return go(pick.getAttribute('data-ds-pick'));
+      if (t.closest('[data-ds-surprise]')) {
+        var others = ids.filter(function (i) { return i !== root.dataset.design; });
+        return go(others[Math.floor(Math.random() * others.length)]);
+      }
+      if (t.closest('[data-ds-hint-close]')) return hideHint();
+      // A click on the backdrop lands on the <dialog> itself.
+      if (t.matches('[data-ds]')) close();
+    });
+
+    // Arrow keys move between the four options, like a menu. They never switch.
+    document.addEventListener('keydown', function (e) {
+      var d = dialog();
+      if (!d || !d.open) return;
+      var opts = Array.prototype.slice.call(d.querySelectorAll('[data-ds-pick]'));
+      var i = opts.indexOf(document.activeElement);
+      if (i < 0) return;
+      var next = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (e.key === 'Home') next = -i;
+      if (e.key === 'End') next = opts.length - 1 - i;
+      if (next === undefined) return;
+      e.preventDefault();
+      opts[(i + next + opts.length) % opts.length].focus();
+    });
+
+    // A shared link like /posts/x?design=jakub becomes the reader's choice.
+    var q = new URLSearchParams(location.search).get('design');
+    if (q && ids.indexOf(q) >= 0) {
+      save(q);
+      var clean = new URL(location.href);
+      clean.searchParams.delete('design');
+      history.replaceState(history.state, '', clean.href);
+    }
+
+    // Back/forward cache: a page restored from memory may be in the design
+    // you just left. Reload it into the one you picked.
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted && cookie() !== root.dataset.design) location.reload();
+    });
+
+    // Announce the change once, after the reload.
+    function announce() {
+      var id;
+      try { id = sessionStorage.getItem('ds-switched'); sessionStorage.removeItem('ds-switched'); } catch (e) {}
+      if (!id) return;
+      if (!location.hash) scrollTo(0, 0);
+      var live = document.createElement('p');
+      live.className = 'ds-sr';
+      live.setAttribute('role', 'status');
+      document.body.appendChild(live);
+      var name = (document.querySelector('[data-ds-pick="' + id + '"] .ds-name') || {}).firstChild;
+      setTimeout(function () { live.textContent = 'Design changed to ' + (name ? name.textContent.trim() : id) + '.'; }, 400);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', announce);
+    else announce();
+  })();
+</script>
+
+
+<style is:global>
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+  }
+
+  .ds {
+    margin: auto;
+    width: min(720px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 0;
+    border: var(--ds-border, 1px solid var(--ds-rule));
+    border-radius: var(--ds-radius, 12px);
+    background: var(--ds-bg);
+    color: var(--ds-fg);
+    font-family: var(--ds-font, inherit);
+    box-shadow: var(--ds-shadow, 0 24px 64px -16px rgb(0 0 0 / 0.35));
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .ds::backdrop {
+    background: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ds[open] { animation: ds-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+    .ds[open]::backdrop { animation: ds-fade 220ms ease; }
+  }
+  @keyframes ds-in { from { opacity: 0; translate: 0 8px; scale: 0.98; } }
+  @keyframes ds-fade { from { opacity: 0; } }
+
+  .ds-panel { padding: clamp(16px, 4vw, 28px); }
+  .ds-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .ds-head h2 { margin: 0; font-family: var(--ds-heading-font, inherit); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: var(--ds-fg); }
+  .ds-head p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--ds-muted); }
+  .ds-close {
+    display: grid; place-items: center; flex: none;
+    width: 36px; height: 36px; padding: 0;
+    border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-sm, 8px);
+    background: transparent; color: var(--ds-muted); cursor: pointer;
+  }
+  .ds-close:hover { color: var(--ds-fg); border-color: var(--ds-fg); }
+
+  .ds-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+
+  .ds-option {
+    display: flex; flex-direction: column; gap: 0; width: 100%; height: 100%;
+    padding: 0; text-align: left; font: inherit; color: inherit;
+    border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-sm, 8px);
+    background: var(--ds-card, transparent); cursor: pointer; overflow: hidden;
+    transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  }
+  .ds-option:hover { border-color: var(--ds-fg); }
+  .ds-option:active { transform: scale(0.985); }
+  .ds-option:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-fg)); outline-offset: 2px; }
+  .ds-option[aria-pressed='true'] { border-color: var(--ds-fg); box-shadow: 0 0 0 1px var(--ds-fg); }
+
+  .ds-shot { display: block; aspect-ratio: 16 / 9; background: var(--ds-sunk, rgb(127 127 127 / 0.12)); border-bottom: 1px solid var(--ds-rule); }
+  .ds-shot picture { display: block; width: 100%; height: 100%; }
+  .ds-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .ds-dark { display: none !important; }
+  .dark .ds-light { display: none !important; }
+  .dark .ds-dark { display: block !important; }
+
+  .ds-meta { display: grid; gap: 3px; padding: 10px 14px 12px; }
+  .ds-name { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--ds-fg); }
+  .ds-badge {
+    padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 500; line-height: 18px;
+    background: var(--ds-fg); color: var(--ds-bg);
+  }
+  .ds-blurb { font-size: 13.5px; line-height: 1.45; color: var(--ds-muted); }
+
+  .ds-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 18px; font-size: 13px; color: var(--ds-muted); }
+  .ds-link {
+    min-height: 36px; padding: 0 12px; font: inherit; font-weight: 500; color: var(--ds-fg);
+    border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-sm, 8px); background: transparent; cursor: pointer;
+  }
+  .ds-link:hover { border-color: var(--ds-fg); }
+
+  .ds-hint {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 6px 12px; font-size: 13px; line-height: 1.4;
+    background: var(--ds-sunk, rgb(127 127 127 / 0.1)); color: var(--ds-muted);
+    border-bottom: 1px solid var(--ds-rule);
+  }
+  .ds-hint p { margin: 0; }
+  .ds-hint-open {
+    padding: 0; border: 0; background: none; font: inherit; color: var(--ds-fg);
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  .ds-hint-close {
+    display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+    border: 0; background: none; color: var(--ds-muted); cursor: pointer;
+  }
+  .ds-hint-close:hover, .ds-hint-open:hover { color: var(--ds-fg); }
+  .ds-hint-seen .ds-hint { display: none; }
+
+  /* A phone gets a compact list: a small preview beside the words, so all
+     four fit on one screen without scrolling. */
+  @media (max-width: 560px) {
+    .ds-list { grid-template-columns: 1fr; gap: 8px; }
+    .ds-option { flex-direction: row; align-items: stretch; }
+    .ds-shot { flex: none; width: 76px; aspect-ratio: 4 / 5; border-bottom: 0; border-right: 1px solid var(--ds-rule); }
+    .ds-meta { align-content: center; padding: 10px 12px; gap: 2px; }
+    .ds-name { font-size: 14.5px; }
+    .ds-blurb { font-size: 13px; }
+      .ds-head { margin-bottom: 14px; }
+    .ds-head h2 { font-size: 18px; }
+    .ds { margin: auto auto 12px; }
+  }
+
+  /* "Change design" inside each design's phone menu. A button dressed as the
+     menu's links. The menus in Monochrome and Editorial are also the desktop
+     nav, so there it only shows on the narrowest phones, where the header
+     has no room for the switcher button. */
+  .ds-menu-item { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; }
+  .ds-menu-item:not(.ds-menu-always) { display: none !important; }
+  @media (max-width: 399px) { .ds-menu-item:not(.ds-menu-always) { display: flex !important; } }
+  .ds-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

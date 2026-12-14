@@ -1,0 +1,64 @@
+---
+// A square switch with a half-filled circle: the one glyph that means
+// "light and dark" without picking a side.
+---
+<button data-theme-toggle class="theme" type="button" aria-label="Toggle colour theme" title="Toggle colour theme">
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1" />
+    <path class="half" d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" />
+  </svg>
+  <span class="word light-only">Dark</span>
+  <span class="word dark-only">Light</span>
+</button>
+
+<style>
+  button[data-theme-toggle] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: color var(--time-1) ease, border-color var(--time-1) ease, scale var(--time-1) var(--ease-out);
+  }
+  button[data-theme-toggle]:hover { color: var(--ink); border-color: var(--ink); }
+  button[data-theme-toggle]:active { scale: 0.96; }
+  .half { transition: rotate var(--time-3) var(--ease-out); transform-origin: 8px 8px; }
+  :global(.dark) .half { rotate: 180deg; }
+  .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dark-only { display: none; }
+  :global(.dark) .light-only { display: none; }
+  :global(.dark) .dark-only { display: inline; }
+</style>
+
+<script is:inline>
+  // Delegate from document so the handler survives DOM swaps from Astro's
+  // ClientRouter and Tina's visual-editor re-renders.
+  if (!window.__themeToggleBound) {
+    window.__themeToggleBound = true;
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-theme-toggle]')) return;
+      const root = document.documentElement;
+      const flip = () => {
+        const isDark = root.classList.toggle('dark');
+        localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      };
+      // The new theme opens as a circle from the click. See .theme-vt in
+      // global.css. Without the API, or with reduced motion, it just flips.
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!document.startViewTransition || still) return flip();
+      root.style.setProperty('--tx', e.clientX + 'px');
+      root.style.setProperty('--ty', e.clientY + 'px');
+      root.classList.add('theme-vt');
+      const done = () => root.classList.remove('theme-vt');
+      document.startViewTransition(flip).finished.then(done, done);
+    });
+  }
+</script>

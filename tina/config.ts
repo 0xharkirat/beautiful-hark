@@ -7,6 +7,7 @@ import { AuthorCollection } from './collections/author';
 import { GlobalCollection } from './collections/global';
 import { DatingCollection } from './collections/dating';
 import { TeaCollection } from './collections/tea';
+import { HomeCollection } from './collections/home';
 
 const branch =
   process.env.GITHUB_BRANCH ||
@@ -38,6 +39,7 @@ export default defineConfig({
       GlobalCollection,
       DatingCollection,
       TeaCollection,
+      HomeCollection,
     ],
   },
 });

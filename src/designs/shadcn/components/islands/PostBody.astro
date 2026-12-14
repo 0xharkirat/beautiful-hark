@@ -1,0 +1,120 @@
+---
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import { richTextComponents } from '../../lib/richtext';
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsPost } from '../../../../lib/data';
+import { type RichNode, slugify, textOf } from '../../../../lib/recs';
+
+interface Props {
+  data?: CmsPost | null;
+}
+
+const { data } = Astro.props;
+const post = data as (CmsPost & { heroImg?: string; heroImgWidth?: string; author?: { name?: string; avatar?: string }; _body?: RichNode }) | null | undefined;
+const date = post?.date
+  ? new Date(post.date).toLocaleDateString('en-AU', { year: 'numeric', month: 'long', day: 'numeric' })
+  : '';
+const hero = post?.heroImg;
+const heroWidth = post?.heroImgWidth || 'md';
+const author = post?.author;
+const tags = (post?.tags ?? []).map((t) => t?.tag?.name).filter((n): n is string => !!n);
+
+const words = textOf(post?._body).split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 230));
+
+// A post needs 3 headings to get a table of contents.
+const headings = (post?._body?.children ?? []).filter((n) => n.type === 'h2').map((n) => textOf(n).trim()).filter(Boolean);
+const showToc = headings.length >= 3;
+const tagSlug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+---
+
+{post && (
+  <div class="docs page reading post">
+    <div class="docs-main">
+      <nav aria-label="Breadcrumb">
+        <ol class="crumbs">
+          <li><a href="/">Home</a></li>
+          <li><a href="/posts">Blog</a></li>
+          <li><span aria-current="page" class="crumb-title">{post.title}</span></li>
+        </ol>
+      </nav>
+
+      <header class="page-head head">
+        {tags.length > 0 && (
+          <div class="tags" data-tina-field={tinaField(post, 'tags')}>
+            {tags.map((t) => <a class="badge" href={`/tags/${tagSlug(t)}`}>#{t}</a>)}
+          </div>
+        )}
+        {post.title && <h1 data-tina-field={tinaField(post, 'title')}>{post.title}</h1>}
+        <p class="byline">
+          {author?.name && (
+            <span class="who" data-tina-field={tinaField(post, 'author')}>
+              {author.avatar && <img class="avatar" src={author.avatar} alt="" width="24" height="24" decoding="async" />}
+              <span>{author.name}</span>
+            </span>
+          )}
+          {date && <span data-tina-field={tinaField(post, 'date')}>{date}</span>}
+          <span>{minutes} min read</span>
+        </p>
+      </header>
+
+      {hero && (
+        <figure class="hero" data-hero-width={heroWidth} data-tina-field={tinaField(post, 'heroImg')}>
+          <img src={hero} alt={post.title ?? ''} loading="eager" fetchpriority="high" decoding="async" />
+        </figure>
+      )}
+
+      {post._body && (
+        <div data-tina-field={tinaField(post, '_body')} class="prose body">
+          <TinaMarkdown content={post._body} components={richTextComponents} />
+        </div>
+      )}
+    </div>
+
+    {showToc && (
+      <aside class="docs-rail">
+        <nav class="toc" aria-label="On this page" data-toc data-toc-auto=".post .body h2">
+          <p class="toc-title">On this page</p>
+          <ol>
+            {headings.map((h) => <li><a href={`#${slugify(h)}`}>{h}</a></li>)}
+          </ol>
+          <a class="top" href="#main">Back to top</a>
+        </nav>
+      </aside>
+    )}
+  </div>
+)}
+
+<style>
+  .head { margin-top: 20px; }
+  .crumb-title {
+    display: inline-block;
+    max-width: min(32ch, 55vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .byline > span + span::before { content: ''; display: inline-block; width: 3px; height: 3px; margin-right: 16px; border-radius: 50%; background: var(--input); vertical-align: middle; }
+  .who { display: inline-flex; align-items: center; gap: 8px; color: var(--foreground); font-weight: 500; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
+
+  .hero { margin: 32px 0 0; }
+  .hero img { display: block; width: 100%; height: auto; border-radius: var(--radius-xl); border: 1px solid var(--border); }
+  .hero[data-hero-width='sm'] img { max-width: 320px; }
+  .hero[data-hero-width='md'] img { max-width: 480px; }
+
+  .body { margin-top: 36px; }
+  .toc .top { display: inline-block; margin-top: 16px; padding: 0; border: 0; font-size: 13px; color: var(--muted-foreground); text-decoration: none; }
+  .toc .top:hover { color: var(--foreground); }
+</style>

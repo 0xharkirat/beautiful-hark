@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listPosts } from '../../../../lib/data';
+
+const slugify = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+
+export async function getStaticPaths() {
+  const posts = await listPosts();
+  const toSlug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+  const names = new Set<string>();
+  for (const p of posts) {
+    for (const t of p.tags ?? []) {
+      if (t?.tag?.name) names.add(toSlug(t.tag.name));
+    }
+  }
+  return [...names].map((name) => ({ params: { name } }));
+}
+
+const name = (Astro.params.name ?? '').toString();
+const posts = (await listPosts()).filter((p) =>
+  (p.tags ?? []).some((t) => t?.tag?.name && slugify(t.tag.name) === name)
+);
+
+const pretty =
+  posts
+    .flatMap((p) => p.tags ?? [])
+    .find((t) => t?.tag?.name && slugify(t.tag.name) === name)?.tag?.name ?? name;
+
+const shortDate = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+---
+
+<Base title={pretty} description={`Writing by Hark Singh tagged ${pretty}.`}>
+  <div class="wide">
+    <header class="masthead">
+      <div class="t">
+        <a href="/tags" class="back meta"><span aria-hidden="true">←</span> Tags</a>
+        <h1 class="display">{pretty}</h1>
+      </div>
+      <p class="count">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
+    </header>
+  </div>
+  <section class="wide sec">
+    <ul class="rows">
+      {posts.map((p) => (
+        <li>
+          <a href={`/posts/${p._sys.filename}`} class="row dated">
+            <span class="meta">{shortDate(p.date)}</span>
+            <span class="title">{p.title}</span>
+            <span class="arr" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .sec { padding-top: 24px; }
+  .rows { border-top: 0; }
+  .t { display: grid; gap: 16px; min-width: 0; }
+  .t .display { font-size: clamp(48px, 10vw, 140px); text-wrap: wrap; overflow-wrap: anywhere; }
+  .back { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; text-decoration: none; justify-self: start; }
+  .back:hover { color: var(--ink); }
+</style>

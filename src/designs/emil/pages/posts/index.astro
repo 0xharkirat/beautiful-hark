@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listPosts } from '../../../../lib/data';
+
+const posts = await listPosts();
+
+// listPosts() is newest first, so the groups come out in order.
+const byYear = new Map<string, typeof posts>();
+for (const p of posts) {
+  const year = p.date ? String(new Date(p.date).getFullYear()) : 'Undated';
+  const bucket = byYear.get(year) ?? [];
+  bucket.push(p);
+  byYear.set(year, bucket);
+}
+
+const shortDate = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
+---
+
+<Base title="Writing" description="Posts by Hark Singh on engineering, AI, Azure, and life.">
+  <div class="column">
+    <header class="page-head" data-enter>
+      <h1>Writing</h1>
+      <p>Engineering notes, AI, Azure, and the odd thing about life. {posts.length} posts.</p>
+    </header>
+
+    {[...byYear.entries()].map(([year, group]) => (
+      <section class="year" aria-label={year}>
+        <h2>{year}</h2>
+        <ul class="rows">
+          {group.map((p) => (
+            <li>
+              <a href={`/posts/${p._sys.filename}`} class="row">
+                <span class="title">{p.title}</span>
+                <span class="meta">{shortDate(p.date)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .year + .year { margin-top: 40px; }
+  .year h2 {
+    margin-bottom: 6px;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

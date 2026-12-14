@@ -1,0 +1,110 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/ui/Icon.astro';
+import { listPoems } from '../../../../lib/data';
+
+const poems = await listPoems();
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'long' }) : '');
+const split = (raw: string) => {
+  const m = raw.match(/^(.*?)\s*\((.+)\)\s*$/);
+  return m ? { title: m[1], gloss: m[2] } : { title: raw, gloss: '' };
+};
+const langs = [...new Set(poems.map((p) => p.language).filter((l): l is string => !!l))];
+const preview = (p: (typeof poems)[number]) =>
+  (p.lines ?? [])
+    .map((l) => l?.text?.trim() ?? '')
+    .filter(Boolean)
+    .slice(0, 2);
+---
+
+<Base title="Poems | Tales of Hark" description="Poems by Hark Singh, in Punjabi and English, with translations.">
+  <div class="container page">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="/">Home</a></li>
+        <li><span aria-current="page">Poems</span></li>
+      </ol>
+    </nav>
+    <header class="page-head head">
+      <h1>Poems</h1>
+      <p class="lead">Poems in Punjabi and English. The Punjabi ones have an English line under each line, so everyone can read along.</p>
+    </header>
+
+    <div data-tabs class="wrap">
+      <div class="tabs-list" role="tablist" aria-label="Language">
+        <button type="button" class="tab" role="tab" id="pt-all" data-panel="pp-all" aria-selected="true" tabindex="0">
+          All <span class="count">{poems.length}</span>
+        </button>
+        {langs.map((l) => (
+          <button type="button" class="tab" role="tab" id={`pt-${l.toLowerCase()}`} data-panel={`pp-${l.toLowerCase()}`} aria-selected="false" tabindex="-1">
+            {l} <span class="count">{poems.filter((p) => p.language === l).length}</span>
+          </button>
+        ))}
+      </div>
+
+      {[{ id: 'all', list: poems }, ...langs.map((l) => ({ id: l.toLowerCase(), list: poems.filter((p) => p.language === l) }))].map((group, gi) => (
+        <div class="grid" id={`pp-${group.id}`} role="tabpanel" aria-labelledby={`pt-${group.id}`} hidden={gi !== 0}>
+          {group.list.map((p) => {
+            const pa = (p.language ?? '').toLowerCase() === 'punjabi';
+            const t = split(p.title ?? '');
+            return (
+              <a class="card poem" href={`/poems/${p._sys.filename}`}>
+                <div class="card-header">
+                  <div class="top">
+                    <span class="badge">{p.language}</span>
+                    <span class="muted date">{fmt(p.date)}</span>
+                  </div>
+                  <h2 class:list={['title', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>{t.title}</h2>
+                  {t.gloss && <p class="card-description">{t.gloss}</p>}
+                </div>
+                <div class="card-content">
+                  <blockquote class:list={['lines', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>
+                    {preview(p).map((l) => <span>{l}</span>)}
+                  </blockquote>
+                </div>
+                <div class="card-footer">
+                  <span class="read">Read <Icon name="arrowRight" size={14} /></span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .head { margin-top: 20px; }
+  .wrap { margin-top: 32px; }
+  .grid {
+    display: grid;
+    gap: 16px;
+    margin-top: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  }
+  .grid[hidden] { display: none; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .date { font-size: 13px; }
+  .title { margin-top: 10px; font-size: 24px; font-weight: 600; line-height: 1.35; }
+  .title.serif { font-weight: 400; letter-spacing: -0.02em; }
+  .title.gurmukhi { font-size: 28px; line-height: 1.5; font-weight: 600; }
+  .lines.gurmukhi { font-size: 20px; line-height: 1.8; }
+  .lines.serif { font-size: 17px; }
+  /* The newest poem leads, twice the width. */
+  @media (min-width: 760px) {
+    .grid > .poem:first-child { grid-column: span 2; }
+    .grid > .poem:first-child .title { font-size: 34px; }
+  }
+  .lines {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  .read { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
+  .poem:hover .read :global(svg) { translate: 2px 0; }
+  .read :global(svg) { transition: translate 200ms var(--ease-out); }
+</style>

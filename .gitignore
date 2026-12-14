@@ -87,3 +87,6 @@ __pycache__/
 # a date even after an edit removes it.
 about-draft*.md
 *-draft.md
+
+# Film renders
+film/out

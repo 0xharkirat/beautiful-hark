@@ -1,0 +1,112 @@
+---
+import Base from '../../layouts/Base.astro';
+import Comments from '../../components/Comments.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import PostBody from '../../components/islands/PostBody.astro';
+import { getPost, listPosts } from '../../../../lib/data';
+import { islands } from '../../lib/islands';
+import { postLd } from '../../../../lib/seo';
+
+export async function getStaticPaths() {
+  const posts = await listPosts();
+  return posts.map((node, i) => ({
+    params: { slug: node._sys.filename },
+    props: {
+      prev: posts[i + 1]
+        ? { slug: posts[i + 1]._sys.filename, title: posts[i + 1].title }
+        : null,
+      next: posts[i - 1]
+        ? { slug: posts[i - 1]._sys.filename, title: posts[i - 1].title }
+        : null,
+    },
+  }));
+}
+
+const slug = (Astro.params.slug ?? '').toString();
+const { prev, next } = Astro.props as any;
+const post = await getPost(slug);
+const data = post.data?.post;
+if (!data) return new Response('Not Found', { status: 404 });
+
+function flatten(rich: any): string {
+  if (!rich) return '';
+  return (rich.children ?? [])
+    .flatMap((c: any) => c?.children ?? [])
+    .map((c: any) => c?.text ?? '')
+    .join(' ')
+    .trim();
+}
+
+const excerpt = flatten((data as any).excerpt);
+const description = excerpt
+  ? excerpt.slice(0, 200)
+  : `Read "${data.title}" on Tales of Hark.`;
+---
+
+<Base
+  title={data.title ?? 'Post'}
+  description={description}
+  image={(data as any).heroImg ?? undefined}
+  type="article"
+  published={data.date}
+  jsonLd={[
+    postLd(Astro.site ?? new URL(Astro.url.origin), {
+      slug,
+      title: data.title ?? 'Post',
+      description,
+      date: data.date,
+      image: (data as any).heroImg,
+    }),
+  ]}
+>
+  <TinaIsland
+    name="post"
+    wrapper={islands.post.wrapper}
+    params={{ slug }}
+    primary
+  >
+    <PostBody data={data} />
+  </TinaIsland>
+
+  {(prev || next) && (
+    <nav class="wide sec adj" aria-label="More writing">
+      <div class="cells pair">
+        {prev ? (
+          <a href={`/posts/${prev.slug}`} class="adjacent">
+            <span class="meta"><span aria-hidden="true">←</span> Older</span>
+            <span class="t">{prev.title}</span>
+          </a>
+        ) : <span aria-hidden="true"></span>}
+        {next ? (
+          <a href={`/posts/${next.slug}`} class="adjacent end">
+            <span class="meta">Newer <span aria-hidden="true">→</span></span>
+            <span class="t">{next.title}</span>
+          </a>
+        ) : <span aria-hidden="true"></span>}
+      </div>
+    </nav>
+  )}
+  <Comments term={`/posts/${slug}`} />
+</Base>
+
+<style>
+  .adj { margin-top: clamp(64px, 9vw, 112px); padding-top: 32px; }
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adjacent {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-height: 120px;
+    padding: 20px;
+    text-decoration: none;
+    transition: background-color var(--time-1) ease;
+  }
+  .adjacent:hover, .adjacent:focus-visible { background: var(--raised); }
+  .adjacent.end { text-align: right; }
+  .t { font-size: clamp(16px, 1.6vw, 20px); font-weight: 500; line-height: 1.3; letter-spacing: -0.02em; }
+  @media (max-width: 599px) {
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .pair > span { display: none; }
+    .adjacent.end { text-align: left; }
+  }
+</style>

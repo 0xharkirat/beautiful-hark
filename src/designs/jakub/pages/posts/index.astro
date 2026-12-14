@@ -25,14 +25,16 @@ const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '');
 const full = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const latestExcerpt = latest ? plain(rich(latest, 'excerpt')) : '';
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Writing" description="Posts by Hark Singh on engineering, AI, Azure and life.">
+<Base title={ui.posts?.heading ?? ''} description="Posts by Hark Singh on engineering, AI, Azure and life.">
   <div class="wide">
     <header class="page-head">
       <div>
-        <h1>Writing <span class="count">{posts.length}</span></h1>
-        <p class="lede">Engineering notes, AI experiments, Azure for dummies, and the odd post about life.</p>
+        <h1>{ui.posts?.heading} <span class="count">{posts.length}</span></h1>
+        {ui.posts?.intro && <p class="lede">{ui.posts.intro}</p>}
       </div>
       <figure class="tile-photo"><Photo name="ssw-tv-talk" sizes="168px" eager /></figure>
     </header>

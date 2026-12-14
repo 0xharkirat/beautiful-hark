@@ -4,27 +4,29 @@ import Photo from '../components/Photo.astro';
 import Icon from '../components/ui/Icon.astro';
 import Kbd from '../components/ui/Kbd.astro';
 
+import { getUi } from '../../../lib/ui';
+import type { IconName } from '../../../lib/icons';
+const nf = (await getUi()).notFound;
+// The words come from Tina; the icon is this design's, picked by where a link goes.
+const icons: Record<string, IconName> = {
+  '/': 'home', '/posts': 'file', '/poems': 'feather', '/recommendations': 'list', '/about': 'user', '/tea': 'coffee',
+};
 const links = [
-  { href: '/', label: 'Home', icon: 'home' as const, note: 'Start again' },
-  { href: '/posts', label: 'Blog', icon: 'file' as const, note: 'Engineering, AI, life' },
-  { href: '/poems', label: 'Poems', icon: 'feather' as const, note: 'Punjabi and English' },
-  { href: '/recommendations', label: 'Recommendations', icon: 'list' as const, note: 'Films, books, talks' },
-];
+  { href: '/', label: nf?.home, note: nf?.homeNote },
+  ...(nf?.links ?? []).filter((l) => l?.href && l.label).map((l) => ({ href: l!.href!, label: l!.label, note: l!.note })),
+].map((l) => ({ ...l, icon: icons[l.href] ?? ('file' as IconName) }));
 ---
 
-<Base title="404 | Tales of Hark" description="This page is not here.">
+<Base title={`404 | ${nf?.heading ?? ''}`} description={nf?.body ?? ''}>
   <div class="container page wrap">
     <div class="card box">
       <Photo class="shrug" name="hark-shrug" sizes="(min-width: 700px) 320px, 80vw" eager />
       <div class="text">
         <span class="badge"><span class="dot" aria-hidden="true"></span>Error 404</span>
-        <h1 class="h1">Page not found</h1>
-        <p class="lead">
-          It may have moved, or the link is wrong. (A sign that said "Error 404 -
-          Developer Not Found" is how I got my job at SSW.)
-        </p>
+        <h1 class="h1">{nf?.heading}</h1>
+        {nf?.body && <p class="lead">{nf.body}</p>}
         <button type="button" class="btn outline search" data-cmdk-open>
-          <Icon name="search" /> Search the site <Kbd />
+          <Icon name="search" /> {nf?.search} <Kbd />
         </button>
       </div>
     </div>

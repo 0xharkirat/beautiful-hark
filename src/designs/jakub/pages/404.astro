@@ -1,29 +1,27 @@
 ---
 import Base from '../layouts/Base.astro';
 import Photo from '../components/Photo.astro';
+import { getUi } from '../../../lib/ui';
+const nf = (await getUi()).notFound;
+const links = (nf?.links ?? []).filter((l) => l?.href && l.label);
 ---
 
-<Base title="Not found" description="This page is not here.">
+<Base title={nf?.heading ?? '404'} description={nf?.body ?? ''}>
   <div class="wide lost">
     <figure class="print" data-tilt="6">
       <span class="glare" aria-hidden="true"></span>
       <Photo name="hark-shrug" sizes="(min-width: 700px) 420px, 80vw" eager />
       <figcaption>
-        <span>Error 404, page not found</span>
+        <span>Error 404</span>
         <span class="num">404</span>
       </figcaption>
     </figure>
     <div class="words">
-      <h1>This page is not here.</h1>
-      <p class="lede">
-        It may have moved, or the link is wrong. (A sign that said "Error 404 - Developer Not Found" is how I got my job at SSW.)
-      </p>
+      <h1>{nf?.heading}</h1>
+      {nf?.body && <p class="lede">{nf.body}</p>}
       <nav class="ways" aria-label="Places that do exist">
-        <a class="btn" href="/">Go home <span class="arrow" aria-hidden="true">&rarr;</span></a>
-        <a class="chip" href="/posts">Writing</a>
-        <a class="chip" href="/poems">Poems</a>
-        <a class="chip" href="/about">About</a>
-        <a class="chip" href="/tea">Tea</a>
+        <a class="btn" href="/">{nf?.home} <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        {links.map((l) => <a class="chip" href={l!.href}>{l!.label}</a>)}
       </nav>
     </div>
   </div>

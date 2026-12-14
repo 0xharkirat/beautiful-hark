@@ -17,15 +17,17 @@ const day = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
 const tagsOf = (p: (typeof posts)[number]) =>
   (p.tags ?? []).map((t) => t?.tag?.name).filter((n): n is string => !!n);
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Writing" description="Posts by Hark Singh on engineering, AI, Azure, and life.">
+<Base title={ui.posts?.heading ?? ''} description="Posts by Hark Singh on engineering, AI, Azure, and life.">
   <div class="wide">
     <header class="masthead">
-      <h1 class="display">Writing</h1>
+      <h1 class="display">{ui.posts?.heading}</h1>
       <div>
-        <p class="lede">Mostly code, AI and Azure. Sometimes life.</p>
-        <p class="count">{posts.length} posts. <a class="link" href="/tags">By tag</a>, or <a class="link" href="/feed.xml">RSS</a>.</p>
+        {ui.posts?.intro && <p class="lede">{ui.posts.intro}</p>}
+        <p class="count">{posts.length} posts. <a class="link" href="/tags">{ui.tags?.heading}</a>, or <a class="link" href="/feed.xml">RSS</a>.</p>
       </div>
     </header>
   </div>

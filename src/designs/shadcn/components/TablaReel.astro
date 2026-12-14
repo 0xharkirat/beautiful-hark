@@ -25,6 +25,8 @@ const { tabla } = (await getHomeSections()).copy;
 const first = hostedReels[0];
 const ar = (x: { w?: number; h?: number }) => `${x.w ?? 9} / ${x.h ?? 16}`;
 const others = reels.filter((x) => !x.src);
+import { getUi } from '../../../lib/ui';
+const media = (await getUi()).media;
 ---
 
 <section class="tabla container" aria-labelledby="tabla-h" data-reel>
@@ -68,7 +70,7 @@ const others = reels.filter((x) => !x.src);
         <button type="button" class="ctl sound" data-reel-sound data-on="false">
           <Icon name="volumeOff" class="off" />
           <Icon name="volume" class="on" />
-          <span data-reel-sound-label>Sound off, tap to unmute</span>
+          <span data-reel-sound-label data-on={media?.soundOn} data-off={media?.soundOff}>{media?.soundOff}</span>
         </button>
         <button type="button" class="ctl icon" data-reel-play aria-label="Play the video" data-playing="false">
           <Icon name="pause" class="pause" />
@@ -86,14 +88,14 @@ const others = reels.filter((x) => !x.src);
         <p class="now-line">
           <span class="muted">Playing:</span> <strong>{h.title}</strong>
           {h.seconds && <span class="muted tabular"> · {h.seconds}s</span>}
-          <a class="link" href={h.url} target="_blank" rel="noopener noreferrer">Watch on Instagram<span class="sr-only"> (opens in a new tab)</span></a>
+          <a class="link" href={h.url} target="_blank" rel="noopener noreferrer">{media?.watch}<span class="sr-only"> (opens in a new tab)</span></a>
         </p>
         {/* The first reel's note is the heading above, so it is not repeated. */}
         {i !== 0 && <p class="now-note">{h.note}</p>}
       </div>
     ))}
 
-    <p class="more-head">More reels</p>
+    <p class="more-head">{media?.moreReels}</p>
     <ul class="more">
       {others.map((o) => (
         <li>
@@ -138,7 +140,7 @@ const others = reels.filter((x) => !x.src);
       let user = false;
       const paint = () => {
         sound.dataset.on = String(!video.muted);
-        if (label) label.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+        if (label) label.textContent = (video.muted ? label.dataset.off : label.dataset.on) ?? '';
         play.dataset.playing = String(!video.paused);
         play.setAttribute('aria-label', video.paused ? 'Play the video' : 'Pause the video');
       };

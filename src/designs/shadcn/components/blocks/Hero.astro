@@ -17,6 +17,8 @@ const imgSrc = data.image?.src;
 // The film has a 16:9 and a 9:16 cut. The card is 16:9 on every screen, so
 // the wide one plays everywhere and its poster shows until it starts.
 const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefined;
+import { getUi } from '../../../../lib/ui';
+const words = (await getUi()).media;
 ---
 
 <section class="hero container">
@@ -77,7 +79,7 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefine
         <span class="film-ctl">
           <button type="button" class="btn outline sm" data-film-sound data-on="false">
             <Icon name="volumeOff" class="off" /><Icon name="volume" class="on" />
-            <span data-film-sound-label>Sound off, tap to unmute</span>
+            <span data-film-sound-label data-on={words?.soundOn} data-off={words?.soundOff}>{words?.soundOff}</span>
           </button>
           <button type="button" class="btn outline sm icon" data-film-play data-playing="true" aria-label="Pause the video">
             <Icon name="pause" class="pause" /><Icon name="play" class="play" />
@@ -125,7 +127,7 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefine
 
       const paint = () => {
         sound.dataset.on = String(!video.muted);
-        if (label) label.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+        if (label) label.textContent = (video.muted ? label.dataset.off : label.dataset.on) ?? '';
         play.dataset.playing = String(!video.paused);
         play.setAttribute('aria-label', video.paused ? 'Play the video' : 'Pause the video');
       };

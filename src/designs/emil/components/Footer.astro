@@ -30,6 +30,12 @@ const footer = config?.footer ?? null;
 const social = (footer?.social ?? []).filter((s) => s !== null);
 const tagline = footer?.tagline ?? null;
 const colophon = footer?.colophon ?? null;
+const painting = footer?.painting ?? null;
+// This footer is one short row, so a "more" link that the header nav already
+// has is left out here, and the RSS link from the columns is added.
+const inNav = new Set((config?.header?.nav ?? []).map((n) => n?.href));
+const feed = (footer?.columns ?? []).flatMap((c) => c?.links ?? []).find((l) => l?.href === '/feed.xml');
+const quick = [...(footer?.more?.links ?? []).filter((l) => l && !inNav.has(l.href)), ...(feed ? [feed] : [])];
 
 // These three URLs come from Tina, so "external" is a fact about the data, not
 // something to hardcode. They were all unconditionally target="_blank", which
@@ -41,12 +47,9 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
 <footer class="site-footer">
   <div class="column">
     <div class="links">
-      <!-- Hardcoded beside the socials: hawky is an easter egg and tea is an
+      <!-- Beside the socials: hawky is an easter egg and tea is an
            invitation, and neither wants a place in the main nav. -->
-      <a href="/tea" class="quiet">Tea</a>
-      <a href="/hawky" class="quiet">Hawky</a>
-      <a href="/tags" class="quiet">Tags</a>
-      <a href="/feed.xml" class="quiet">RSS</a>
+      {quick.map((l) => <a href={l!.href ?? '#'} class="quiet" data-tina-field={tinaField(l!, 'label')}>{l!.label}</a>)}
       <span class="sep" aria-hidden="true"></span>
       {social.map((s) => (
         <a
@@ -182,9 +185,9 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
       </div>
     </div>
     <figcaption class="column">
-      <span class="place"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar<span class="long">, where I was born</span></span>
-      <span class="what">One water, two homes.</span>
-      <span class="place end">Newcastle<span class="long">, where I live</span></span>
+      <span class="place">{painting?.leftPunjabi && <span class="gurmukhi" lang="pa">{painting.leftPunjabi}</span>} {painting?.left}{painting?.leftNote && <span class="long">, {painting.leftNote}</span>}</span>
+      <span class="what">{painting?.title}{painting?.title && !/[.!?]$/.test(painting.title) ? '.' : ''}</span>
+      <span class="place end">{painting?.right}{painting?.rightNote && <span class="long">, {painting.rightNote}</span>}</span>
     </figcaption>
   </figure>
 </footer>

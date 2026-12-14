@@ -113,6 +113,105 @@
       "prefix": "Built with ",
       "label": "TinaCMS",
       "url": "https://tina.io"
+    },
+    "more": {
+      "heading": "Also here",
+      "links": [
+        {
+          "label": "Recommendations",
+          "href": "/recommendations"
+        },
+        {
+          "label": "Tea with me",
+          "href": "/tea"
+        },
+        {
+          "label": "Hawky the phoenix",
+          "href": "/hawky"
+        },
+        {
+          "label": "Tags",
+          "href": "/tags"
+        }
+      ]
+    },
+    "elsewhere": "Elsewhere",
+    "painting": {
+      "title": "One water, two homes",
+      "left": "Amritsar",
+      "leftPunjabi": "ਅੰਮ੍ਰਿਤਸਰ",
+      "leftNote": "where I was born",
+      "right": "Newcastle",
+      "rightNote": "where I live"
+    }
+  },
+  "ui": {
+    "menu": "Menu",
+    "close": "Close",
+    "changeDesign": "Change design",
+    "search": "Search",
+    "teaLink": "Tea with me",
+    "designHint": {
+      "text": "This site comes in four designs.",
+      "link": "Try another one"
+    },
+    "switcher": {
+      "title": "Pick a design",
+      "body": "The same site in four designs. Your pick is saved in this browser.",
+      "current": "Current",
+      "surprise": "Surprise me",
+      "themeNote": "Light or dark still follows the theme toggle."
+    },
+    "notFound": {
+      "heading": "Page not found",
+      "body": "It may have moved, or the link is wrong. (A sign that said \"Error 404 - Developer Not Found\" is how I got my job at SSW.)",
+      "home": "Go home",
+      "homeNote": "Start again",
+      "search": "Search the site",
+      "links": [
+        {
+          "label": "Writing",
+          "href": "/posts",
+          "note": "Code, AI and Azure"
+        },
+        {
+          "label": "Poems",
+          "href": "/poems",
+          "note": "Punjabi and English"
+        },
+        {
+          "label": "About",
+          "href": "/about",
+          "note": "How I got here"
+        },
+        {
+          "label": "Recommendations",
+          "href": "/recommendations",
+          "note": "Films, books, talks"
+        }
+      ]
+    },
+    "posts": {
+      "heading": "Writing",
+      "intro": "Mostly code, AI and Azure. Sometimes life."
+    },
+    "poems": {
+      "heading": "Poems",
+      "intro": "Poems in Punjabi and English. Each Punjabi line has its English beside it."
+    },
+    "tags": {
+      "heading": "Tags",
+      "intro": "The same posts, sorted by what they are about.",
+      "allTags": "All tags"
+    },
+    "media": {
+      "soundOff": "Sound off, tap to unmute",
+      "soundOn": "Sound on, tap to mute",
+      "play": "Play",
+      "pause": "Pause",
+      "watch": "Watch on Instagram",
+      "moreReels": "More reels",
+      "drums": "Tap the drums to play them. The low one, the bayan, is on the left."
     }
   }
 }

@@ -13,14 +13,16 @@ const taste = (p: unknown) =>
     .filter(Boolean)
     .slice(0, 2);
 const tilts = [-1.2, 0.8, -0.6, 1.1, -0.9];
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Poems" description="Poems by Hark Singh, in Punjabi and English.">
+<Base title={ui.poems?.heading ?? ''} description="Poems by Hark Singh, in Punjabi and English.">
   <div class="wide">
     <header class="page-head">
       <div>
-        <h1>Poems <span class="count">{poems.length}</span></h1>
-        <p class="lede">Poems in Punjabi and English.</p>
+        <h1>{ui.poems?.heading} <span class="count">{poems.length}</span></h1>
+        {ui.poems?.intro && <p class="lede">{ui.poems.intro}</p>}
       </div>
       <figure class="tile-photo"><Photo name="hark-listen" sizes="168px" eager /></figure>
     </header>

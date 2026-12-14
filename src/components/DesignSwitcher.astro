@@ -20,6 +20,8 @@ interface Props {
   current: string;
 }
 const { current } = Astro.props;
+import { getUi } from '../lib/ui';
+const ui = await getUi();
 ---
 
 <!-- Without JavaScript the switcher cannot open. NoScript.astro hides its
@@ -28,8 +30,8 @@ const { current } = Astro.props;
   <div class="ds-panel">
     <header class="ds-head">
       <div>
-        <h2 id="ds-title">Pick a design</h2>
-        <p id="ds-sub">The same site in four designs. Your pick is saved in this browser.</p>
+        <h2 id="ds-title">{ui.switcher?.title}</h2>
+        <p id="ds-sub">{ui.switcher?.body}</p>
       </div>
       <form method="dialog">
         <button class="ds-close" type="submit" aria-label="Close">
@@ -61,7 +63,7 @@ const { current } = Astro.props;
             <span class="ds-meta">
               <span class="ds-name">
                 {d.name}
-                {d.id === current && <span class="ds-badge">Current</span>}
+                {d.id === current && <span class="ds-badge">{ui.switcher?.current}</span>}
               </span>
               <span class="ds-blurb" id={`ds-blurb-${d.id}`}>{d.blurb}</span>
             </span>
@@ -71,8 +73,8 @@ const { current } = Astro.props;
     </ul>
 
     <footer class="ds-foot">
-      <button class="ds-link" type="button" data-ds-surprise>Surprise me</button>
-      <span class="ds-note">Light or dark still follows the theme toggle.</span>
+      <button class="ds-link" type="button" data-ds-surprise>{ui.switcher?.surprise}</button>
+      <span class="ds-note">{ui.switcher?.themeNote}</span>
     </footer>
   </div>
 </dialog>

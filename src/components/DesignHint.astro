@@ -6,6 +6,8 @@
   Styles live with the switcher in DesignSwitcher.astro.
 */
 const isHome = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/') === '/';
+import { getUi } from '../lib/ui';
+const ui = await getUi();
 ---
 <script is:inline>
   try { if (localStorage.getItem('ds-hint')) document.documentElement.classList.add('ds-hint-seen'); } catch (e) {}
@@ -14,8 +16,8 @@ const isHome = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/') === '/';
 {isHome && (
   <aside class="ds-hint" data-ds-hint aria-label="Site designs">
     <p>
-      This site comes in four designs.
-      <button type="button" class="ds-hint-open" data-ds-open>Try another one</button>
+      {ui.designHint?.text}
+      <button type="button" class="ds-hint-open" data-ds-open>{ui.designHint?.link}</button>
     </p>
     <button type="button" class="ds-hint-close" data-ds-hint-close aria-label="Dismiss">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>

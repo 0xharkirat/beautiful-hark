@@ -13,6 +13,7 @@ interface Props {
 
 const { config } = Astro.props;
 const header = config?.header ?? null;
+const ui = config?.ui;
 const nav = (header?.nav ?? []).filter((n) => n !== null);
 const path = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/');
 
@@ -66,7 +67,7 @@ const isActive = (href: string) => {
 
     <button type="button" class="menu-btn" aria-expanded="false" aria-controls="primary-nav" data-menu-btn>
       <span class="burger" aria-hidden="true"><span></span><span></span></span>
-      <span data-menu-label>Menu</span>
+      <span data-menu-label data-open-label={ui?.close} data-closed-label={ui?.menu}>{ui?.menu}</span>
     </button>
     <nav aria-label="Primary" class="nav-row" id="primary-nav" data-menu>
       {nav.map((item) => {
@@ -85,7 +86,7 @@ const isActive = (href: string) => {
           </a>
         );
       })}
-      <button type="button" class="nav ds-menu-item" data-ds-open>Change design</button>
+      <button type="button" class="nav ds-menu-item" data-ds-open>{ui?.changeDesign}</button>
     </nav>
     <DesignButton />
     <ThemeToggle />
@@ -108,7 +109,7 @@ const isActive = (href: string) => {
     const set = (open, focusBtn) => {
       head.toggleAttribute('data-open', open);
       btn.setAttribute('aria-expanded', String(open));
-      if (label) label.textContent = open ? 'Close' : 'Menu';
+      if (label) label.textContent = (open ? label.dataset.openLabel : label.dataset.closedLabel) ?? '';
       if (open) menu.querySelector('a')?.focus({ preventScroll: true });
       else if (focusBtn) btn.focus({ preventScroll: true });
     };

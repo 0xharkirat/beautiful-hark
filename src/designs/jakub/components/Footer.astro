@@ -32,6 +32,10 @@ const colophon = footer?.colophon ?? null;
 type Col = { heading?: string | null; links?: ({ label?: string | null; href?: string | null } | null)[] | null };
 const columns = (((footer as any)?.columns ?? []) as (Col | null)[]).filter((c): c is Col => c !== null);
 const year = new Date().getFullYear();
+const more = footer?.more ?? null;
+const moreLinks = (more?.links ?? []).filter((l) => l !== null);
+const painting = footer?.painting ?? null;
+const place = (name?: string | null, note?: string | null) => [name, note].filter(Boolean).join(', ');
 
 // These three URLs come from Tina, so "external" is a fact about the data, not
 // something to hardcode. They were all unconditionally target="_blank", which
@@ -77,9 +81,9 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
         </div>
       </div>
       <figcaption>
-        <span class="place"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
-        <span class="plate">One water, two homes</span>
-        <span class="place end">Newcastle, where I live</span>
+        <span class="place">{painting?.leftPunjabi && <span class="gurmukhi" lang="pa">{painting.leftPunjabi}</span>} {place(painting?.left, painting?.leftNote)}</span>
+        <span class="plate">{painting?.title}</span>
+        <span class="place end">{place(painting?.right, painting?.rightNote)}</span>
       </figcaption>
     </div>
   </figure>
@@ -135,7 +139,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
         </div>
       ))}
       <div class="col">
-        <p class="col-head">Elsewhere</p>
+        <p class="col-head">{footer?.elsewhere}</p>
         <ul>
           {social.map((s) => (
             <li>
@@ -153,11 +157,11 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
         </ul>
       </div>
       <div class="col">
-        <p class="col-head">Also here</p>
+        <p class="col-head">{more?.heading}</p>
         <ul>
-          <li><a href="/tea" class="quiet">Tea with me</a></li>
-          <li><a href="/hawky" class="quiet">Hawky the phoenix</a></li>
-          <li><a href="/tags" class="quiet">Tags</a></li>
+          {moreLinks.map((l) => (
+            <li><a href={l.href ?? '#'} class="quiet" data-tina-field={tinaField(l, 'label')}>{l.label}</a></li>
+          ))}
         </ul>
       </div>
     </nav>

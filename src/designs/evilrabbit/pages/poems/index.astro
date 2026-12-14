@@ -8,17 +8,19 @@ const when = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short' }) : '';
 const langs = [...new Set(poems.map((p) => p.language).filter(Boolean))] as string[];
 const tally = langs.map((l) => `${poems.filter((p) => p.language === l).length} in ${l}`).join(', ');
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
 <Base
-  title="Poems"
+  title={ui.poems?.heading ?? ''}
   description="Poems by Hark Singh, in Punjabi and English."
 >
   <div class="wide">
     <header class="masthead">
-      <h1 class="display">Poems</h1>
+      <h1 class="display">{ui.poems?.heading}</h1>
       <div>
-        <p class="lede">Poems in Punjabi and English. The Punjabi ones have the English next to each line.</p>
+        {ui.poems?.intro && <p class="lede">{ui.poems.intro}</p>}
         <p class="count">{poems.length} poems. {tally}.</p>
       </div>
     </header>

@@ -47,7 +47,7 @@ const spec: [string, string, string?][] = [
     <div class="copy">
       {data.tagline && (
         <p data-tina-field={tinaField(data, 'tagline')} class="tagline whitespace-pre-line">
-          {`I write software at SSW, play tabla and drink tea all day.\n${data.tagline.trim()}`}
+          {`I write software at SSW in Newcastle. Outside work I play tabla, write the odd poem, and drink tea all day.\n${data.tagline.trim()}`}
         </p>
       )}
 
@@ -149,7 +149,7 @@ const spec: [string, string, string?][] = [
         // If the browser refuses (Low Power Mode), the button says Play.
         afterLoad(() => {
           if (video.paused) void video.play().catch(() => show(true));
-        });
+        }, () => show(true));
       }
       pause?.addEventListener('click', () => {
         if (video.paused) { void video.play().catch(() => {}); show(false); }

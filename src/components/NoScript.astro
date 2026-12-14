@@ -1,0 +1,71 @@
+---
+/*
+  What a reader with JavaScript off gets. Everything here is inside
+  <noscript>, so it costs nothing for everyone else.
+
+  1. A plain bar of links under the skip link: every page in the nav (on
+     phones, where the nav sits behind a Menu button), and the four designs. Phone menus, the design switcher and the theme toggle all
+     need a script, so without one a phone reader had no way to reach
+     another page except the footer. A design link is ?design=<id> on the
+     current page; Vercel sets the design cookie from it (see
+     integrations/designs.mjs), so the choice holds on the next page too.
+
+  2. Hides the controls that only a script can work: menu and theme buttons,
+     search, the video and reel controls, the tabla pads, filters. The
+     content behind them stays, so a reel shows its poster and the Watch on
+     Instagram link, and the Docs home shows posts and poems together.
+
+  Reading content never needs JavaScript on this site. Only these extras do.
+*/
+import global from '../content/global/index.json';
+import config from '../lib/designs.json';
+
+interface Props {
+  /** The design this page was built in. */
+  current: string;
+}
+const { current } = Astro.props;
+const nav = global.header.nav;
+---
+
+<noscript>
+  <style is:inline>
+    [data-menu], [data-menu-btn], [data-menu-open], [data-sheet-open],
+    [data-theme-toggle],
+    [data-cmdk-open],
+    [data-ds-open], [data-ds-hint],
+    [data-film-pause], [data-film-play], [data-film-sound], [data-hero-film] .pause,
+    [data-reel-play], [data-reel-pick], [data-reel-sound], [data-reel-tab],
+    button[data-pick], button[data-play], button[data-toggle], button[data-sound], input[data-seek],
+    .drums-wrap, .drums-row, [data-drum],
+    [data-deck-prev], [data-deck-next],
+    [data-rec-bar] .tools, [data-recs-tools] .find, .toolbar .filter, .toolbar .tools, [data-rec-clear],
+    [data-view], [data-panel] { display: none !important; }
+    /* The Docs home and poems page show every panel when tabs cannot switch. */
+    [role='tabpanel'][id='p-poems'][hidden] { display: block !important; margin-top: 16px; }
+
+    .nojs {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px;
+      padding: 8px 16px; font-size: 14px; line-height: 1.5;
+      background: var(--ds-sunk, rgb(127 127 127 / 0.1)); color: var(--ds-muted, inherit);
+      border-bottom: 1px solid var(--ds-rule, rgb(127 127 127 / 0.3));
+    }
+    .nojs ul { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; }
+    .nojs a { color: var(--ds-fg, inherit); text-decoration: underline; text-underline-offset: 3px; }
+    .nojs a[aria-current] { font-weight: 600; text-decoration: none; }
+    .nojs-label { font-weight: 500; }
+    /* From 900px every design shows its own nav links, so only the designs. */
+    @media (min-width: 900px) { .nojs-pages { display: none !important; } }
+  </style>
+  <nav class="nojs" aria-label="Pages and designs">
+    <ul class="nojs-pages">
+      {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+    </ul>
+    <span class="nojs-label">Design:</span>
+    <ul>
+      {config.designs.map((d) => (
+        <li><a href={`?design=${d.id}`} aria-current={d.id === current ? 'true' : undefined}>{d.name}</a></li>
+      ))}
+    </ul>
+  </nav>
+</noscript>

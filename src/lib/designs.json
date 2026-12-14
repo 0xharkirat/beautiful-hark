@@ -4,22 +4,22 @@
     {
       "id": "evilrabbit",
       "name": "Monochrome",
-      "blurb": "Black and white, sharp grid, nothing extra."
+      "blurb": "Black and white, on a strict grid."
     },
     {
       "id": "emil",
       "name": "Soft",
-      "blurb": "Warm, quiet, with small motion that feels right."
+      "blurb": "Warm colours and small, gentle animations."
     },
     {
       "id": "jakub",
       "name": "Editorial",
-      "blurb": "Serif headings, photo stacks, a magazine feel."
+      "blurb": "Serif headings and stacks of photos, like a magazine."
     },
     {
       "id": "shadcn",
       "name": "Docs",
-      "blurb": "Clean components, a sidebar, and Cmd K search."
+      "blurb": "Cards, a sidebar, and Cmd K search."
     }
   ]
 }

@@ -77,6 +77,19 @@ export default function designs() {
 				if (cfg.routes.some((/** @type {any} */ r) => r.__designs)) return;
 				/** @type {any[]} */
 				const routes = [];
+				// ?design=<id> also sets the cookie, here at the edge, so the choice
+				// sticks with JavaScript off: the no-JS design links (NoScript.astro)
+				// are plain ?design= links. `continue` lets the routes below still
+				// pick the file. With JavaScript on, the switcher sets the same cookie.
+				for (const id of DESIGN_IDS) {
+					routes.push({
+						src: PAGE_PATH,
+						has: [{ type: 'query', key: 'design', value: id }],
+						headers: { 'Set-Cookie': `design=${id}; Max-Age=31536000; Path=/; SameSite=Lax; Secure` },
+						continue: true,
+						__designs: true,
+					});
+				}
 				// ?design=<id> wins over the cookie, so a design can be linked to and
 				// measured. The switcher script turns it into a cookie on load.
 				for (const id of DESIGN_IDS) {

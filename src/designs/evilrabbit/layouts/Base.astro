@@ -8,6 +8,7 @@ import { getGlobal } from '../../../lib/data';
 import { islands } from '../lib/islands';
 import DesignSwitcher from '../../../components/DesignSwitcher.astro';
 import DesignHint from '../../../components/DesignHint.astro';
+import NoScript from '../../../components/NoScript.astro';
 
 interface Props {
   title: string;
@@ -42,6 +43,7 @@ const config = (await getGlobal()).data?.global ?? null;
   <body class="min-h-dvh flex flex-col">
     <a href="#main" class="skip-link">Skip to content</a>
     <DesignHint />
+    <NoScript current="evilrabbit" />
     <div class="progress" aria-hidden="true"></div>
     <TinaIsland name="global" wrapper={islands.global.wrapper}>
       <Header config={config} />
@@ -57,6 +59,7 @@ const config = (await getGlobal()).data?.global ?? null;
     <Phoenix />
 
     <script>
+      import { slowNetwork } from '../../../lib/after-load';
       /*
         Small behaviours every page shares.
 
@@ -106,7 +109,7 @@ const config = (await getGlobal()).data?.global ?? null;
       let reels: IntersectionObserver | null = null;
       function playVisible() {
         reels?.disconnect();
-        if (still.matches || !('IntersectionObserver' in window)) return;
+        if (still.matches || slowNetwork() || !('IntersectionObserver' in window)) return;
         // A clip starts only once it has been half on screen for a moment,
         // so scrolling past a row of them does not download every one.
         const waits = new WeakMap<Element, number>();

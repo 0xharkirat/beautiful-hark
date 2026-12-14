@@ -8,6 +8,7 @@ import { getGlobal } from '../../../lib/data';
 import { islands } from '../lib/islands';
 import DesignSwitcher from '../../../components/DesignSwitcher.astro';
 import DesignHint from '../../../components/DesignHint.astro';
+import NoScript from '../../../components/NoScript.astro';
 
 interface Props {
   title: string;
@@ -42,6 +43,7 @@ const config = (await getGlobal()).data?.global ?? null;
   <body class="min-h-dvh">
     <a href="#main" class="skip-link">Skip to content</a>
     <DesignHint />
+    <NoScript current="emil" />
     <div class="progress" aria-hidden="true"></div>
     <!--
       .app is everything that steps back when a bottom sheet opens. It has no

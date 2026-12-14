@@ -21,28 +21,28 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefine
 
 <section class="hero container">
   <div class="copy">
-    <a class="badge announce" href="/about">
-      <span class="dot" aria-hidden="true"></span>
-      Software engineer at SSW, Newcastle
-      <Icon name="arrowRight" size={12} />
-    </a>
+    {data.role && (
+      <a class="badge announce" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'role')}>
+        <span class="dot" aria-hidden="true"></span>
+        {data.role}
+        <Icon name="arrowRight" size={12} />
+      </a>
+    )}
 
     {data.headline && (
       <h1 data-tina-field={tinaField(data, 'headline')}>{data.headline}</h1>
     )}
-    <p class="native gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</p>
+    {data.nativeName && <p class="native gurmukhi" lang="pa" data-tina-field={tinaField(data, 'nativeName')}>{data.nativeName}</p>}
 
     {data.tagline && (
       <p data-tina-field={tinaField(data, 'tagline')} class="tagline">{data.tagline}</p>
     )}
 
-    <p class="hello">
-      Outside work I play tabla, write the odd poem, and drink tea all day.
-    </p>
+    {data.lede && <p class="hello" data-tina-field={tinaField(data, 'lede')}>{data.lede}</p>}
 
     <div class="actions">
-      <a class="btn lg" href="/about">Read my story <Icon name="arrowRight" /></a>
-      <a class="btn outline lg" href="/tea"><Icon name="coffee" /> Have a tea with me</a>
+      {data.primaryLabel && <a class="btn lg" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'primaryLabel')}>{data.primaryLabel} <Icon name="arrowRight" /></a>}
+      {data.secondaryLabel && <a class="btn outline lg" href={data.secondaryHref ?? '/tea'} data-tina-field={tinaField(data, 'secondaryLabel')}><Icon name="coffee" /> {data.secondaryLabel}</a>}
     </div>
 
     <p class="hint">
@@ -72,7 +72,7 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefine
       <figcaption class="film-bar">
         <span class="film-title">
           <span class="badge secondary">Video</span>
-          <span class="muted">Me, sitting still</span>
+          <span class="muted" data-tina-field={tinaField(data, 'filmCaption')}>{data.filmCaption}</span>
         </span>
         <span class="film-ctl">
           <button type="button" class="btn outline sm" data-film-sound data-on="false">

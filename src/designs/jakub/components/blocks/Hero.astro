@@ -3,7 +3,7 @@ import { localMedia } from '../../../../lib/media';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { HeroBlock } from '../../../../lib/data';
 import Photo from '../Photo.astro';
-import type { PhotoName } from '../../../../lib/photos';
+import { photos, type PhotoName } from '../../../../lib/photos';
 
 interface Props { data: HeroBlock }
 
@@ -11,15 +11,12 @@ const { data } = Astro.props;
 
 /*
   A stack of prints you can flick through. Drag the top one sideways, tap it,
-  or press the button. Captions are facts from the about page and photos.ts.
+  or press the button. Photos and captions come from the hero block in Tina
+  (Home page > Hero > Photo stack).
 */
-const stack: { photo: PhotoName; caption: string; pos?: string }[] = [
-  { photo: 'hark-laugh', caption: 'Me, mid laugh', pos: '50% 14%' },
-  { photo: 'slashnew-wall', caption: 'SlashNEW 2026, in the shirt that says Ignore all previous instructions' },
-  { photo: 'ssw-tv-talk', caption: 'A talk at the SSW TV desk' },
-  { photo: 'hark-backend-door', caption: 'The door of The Backend room at SSW' },
-  { photo: 'office-pizza-selfie', caption: 'Pizza night in the Newcastle office' },
-];
+const stack = (data.photos ?? []).flatMap((p) =>
+  p?.photo && p.photo in photos ? [{ photo: p.photo as PhotoName, caption: p.caption ?? '', pos: p.focus ?? undefined, src: p }] : [],
+);
 const tilts = [-3, 4, -6, 2, -1, 3];
 // The hero film goes on top of the stack as the first print. It is the
 // tall cut, cropped to the print's 4:5 by object-fit.
@@ -31,17 +28,17 @@ const off = tallFilm ? 1 : 0;
 
 <section class="wide hero">
   <div class="intro">
-    <p class="kicker"><span class="dot" aria-hidden="true"></span>Newcastle, Australia <span class="gurmukhi" lang="pa">ਹਰਕੀਰਤ ਸਿੰਘ</span></p>
-    <h1>Hi, I'm <span class="name" data-tina-field={tinaField(data, 'headline')}>{data.headline ?? 'Hark Singh'}</span>.</h1>
+    <p class="kicker"><span class="dot" aria-hidden="true"></span><span data-tina-field={tinaField(data, 'location')}>{data.location}</span> {data.nativeName && <span class="gurmukhi" lang="pa" data-tina-field={tinaField(data, 'nativeName')}>{data.nativeName}</span>}</p>
+    <h1>{data.greeting ? `${data.greeting} ` : ''}<span class="name" data-tina-field={tinaField(data, 'headline')}>{data.headline ?? 'Hark Singh'}</span>.</h1>
 
-    <p class="lede">I write software at SSW in Newcastle. Outside work I play tabla, write the odd poem, and drink tea all day.</p>
+    {data.lede && <p class="lede" data-tina-field={tinaField(data, 'lede')}>{data.lede}</p>}
     {data.tagline && (
       <p class="tagline" data-tina-field={tinaField(data, 'tagline')}>{data.tagline.trim()}</p>
     )}
 
     <div class="actions">
-      <a class="btn" href="/about">Read my story <span class="arrow" aria-hidden="true">&rarr;</span></a>
-      <a class="cta" href="/tea">Book a tea <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      {data.primaryLabel && <a class="btn" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'primaryLabel')}>{data.primaryLabel} <span class="arrow" aria-hidden="true">&rarr;</span></a>}
+      {data.secondaryLabel && <a class="cta" href={data.secondaryHref ?? '/tea'} data-tina-field={tinaField(data, 'secondaryLabel')}>{data.secondaryLabel} <span class="arrow" aria-hidden="true">&rarr;</span></a>}
     </div>
   </div>
 
@@ -59,13 +56,13 @@ const off = tallFilm ? 1 : 0;
             preload="none"
             width="1080"
             height="1350"
-            aria-label="Me, sitting still"
+            aria-label={data.filmCaption ?? 'Me, sitting still'}
           >
             <source src={tallFilm} type="video/webm" />
             <source src={tallFilm.replace(/\.webm$/, '.mp4')} type="video/mp4" />
           </video>
           <figcaption>
-            <span>Me, sitting still</span>
+            <span data-tina-field={tinaField(data, 'filmCaption')}>{data.filmCaption}</span>
             <span class="n num">1/{total}</span>
           </figcaption>
         </figure>
@@ -79,7 +76,7 @@ const off = tallFilm ? 1 : 0;
         >
           <Photo name={s.photo} sizes="(min-width: 900px) 380px, 80vw" eager={i < 2} />
           <figcaption>
-            <span>{s.caption}</span>
+            <span data-tina-field={tinaField(s.src, 'caption')}>{s.caption}</span>
             <span class="n num">{i + 1}/{total}</span>
           </figcaption>
         </figure>

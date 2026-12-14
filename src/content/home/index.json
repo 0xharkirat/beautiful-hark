@@ -93,5 +93,97 @@
       "photo": "beach-quad-bike",
       "caption": "A day off, on a quad bike"
     }
-  ]
+  ],
+  "tabla": {
+    "heading": "I play tabla",
+    "body": "I started in Year 5, back in Amritsar. Now I play at the Newcastle Gurdwara on Saturdays and Sundays, and sometimes along to songs I like."
+  },
+  "journeyIntro": {
+    "heading": "Amritsar to Newcastle",
+    "sub": "How I ended up at SSW.",
+    "moreLabel": "The long version"
+  },
+  "found": {
+    "where": "Newcastle, waiting for a tram",
+    "signLabel": "The sign on the SSW office wall said: Error 404 - Developer Not Found, with the word Not crossed out.",
+    "steps": [
+      {
+        "when": "Jan 2024",
+        "text": "I finally read the sign on the SSW office wall. My tram was 8 minutes away, so I went in."
+      },
+      {
+        "when": "10 min later",
+        "text": "I emailed the hiring manager, from the tram."
+      },
+      {
+        "when": "That year",
+        "text": "The spots were full. I kept emailing, about every 3 months, for a year."
+      },
+      {
+        "when": "Apr 2025",
+        "text": "Intern at SSW."
+      },
+      {
+        "when": "5 months on",
+        "text": "Full time at SSW."
+      }
+    ]
+  },
+  "work": {
+    "heading": "What I do",
+    "sub": "What I spend my time on.",
+    "software": {
+      "title": "Software",
+      "headline": "I work on EagleEye at SSW",
+      "body": "At SSW I work on [EagleEye](https://ssweagleeye.com), in C#, .NET and Azure, with Playwright for tests and Flutter for mobile. I also do developer relations for [TinaCMS](https://tina.io/).\n",
+      "stack": [
+        "C#",
+        ".NET",
+        "Azure",
+        "Playwright",
+        "Flutter"
+      ],
+      "productLabel": "EagleEye",
+      "productUrl": "https://ssweagleeye.com",
+      "linkLabel": "Projects on GitHub",
+      "linkUrl": "https://github.com/0xharkirat"
+    },
+    "videos": {
+      "title": "Videos",
+      "headline": "Videos with SSW TV",
+      "body": "I make videos with the SSW TV team.",
+      "linkLabel": "Watch on YouTube",
+      "linkUrl": "https://www.youtube.com/@TalesofHark"
+    },
+    "words": {
+      "title": "Words",
+      "headline": "Posts and poems",
+      "body": "Posts about code, AI and Azure. Poems in Punjabi and English.",
+      "verse": "ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ",
+      "verseFrom": "Bhua",
+      "verseHref": "/poems/bhua",
+      "linkLabel": "Read the poems",
+      "linkUrl": "/poems"
+    },
+    "tea": {
+      "title": "Tea with strangers",
+      "body": "I agree with him. Tea or coffee is on me, in Newcastle or online.",
+      "linkLabel": "Book a tea"
+    },
+    "recs": {
+      "title": "Recommendations",
+      "body": "Films, shows, books, talks and clips I recommend. Tick them off as you go."
+    }
+  },
+  "wallIntro": {
+    "heading": "Life at SSW",
+    "sub": "Photos and short clips from the office and SSW events.",
+    "hint": "Hover a frame for colour"
+  },
+  "lists": {
+    "latest": "Latest",
+    "writing": "Writing",
+    "poems": "Poems",
+    "all": "All"
+  }
 }

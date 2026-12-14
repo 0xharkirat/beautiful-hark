@@ -10,6 +10,9 @@
  * its own poster, the way Instagram shows it, so there are no black bars.
  */
 import { hostedReels, reels } from '../../../lib/reels';
+import { getHomeSections } from '../../../lib/home';
+
+const { tabla } = (await getHomeSections()).copy;
 
 const others = reels.filter((r) => !r.src);
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -86,11 +89,8 @@ const titled = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
   </div>
 
   <div class="copy">
-    <h2 id="tabla-title">Tabla</h2>
-    <p class="lede">
-      I have played since Year 5, back in Amritsar. Now I play at the Newcastle Gurdwara on Saturdays and Sundays, and
-      sometimes along to songs I like.
-    </p>
+    <h2 id="tabla-title">{tabla?.heading}</h2>
+    {tabla?.body && <p class="lede">{tabla.body}</p>}
     <ul class="notes">
       {hostedReels.map((r, i) => (
         <li class="note" data-note={r.slug} data-active={i === 0 ? 'true' : 'false'}>

@@ -5,13 +5,17 @@ import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
 import { getPage, getTea, listPoems, listPosts } from '../../../lib/data';
 import { getHomeSections } from '../../../lib/home';
+import { inlineText } from '../../../lib/inline-text';
 import { hostedReels, reels } from '../../../lib/reels';
 import Photo from '../components/Photo.astro';
 import Clip from '../components/Clip.astro';
 import { islands } from '../lib/islands';
 
 const home = await getPage('home');
-const { journey, wall } = await getHomeSections();
+const { journey, wall, copy } = await getHomeSections();
+const { tabla, journeyIntro, work, wallIntro, lists } = copy;
+// This design ends its section headings with a full stop; the shared words in Tina don't.
+const dot = (s?: string | null) => (s && !/[.!?]$/.test(s) ? `${s}.` : s);
 const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();
@@ -46,11 +50,8 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
   <!-- ── The tabla reel, hung like an exhibit on the grid ── -->
   <section class="wide sec exhibit" id="tabla" aria-labelledby="tabla-title">
     <div class="ex-copy" data-reveal>
-      <h2 id="tabla-title">I play tabla.</h2>
-      <p>
-        I started in Year 5, back in Amritsar. Now I play at the Newcastle
-        Gurdwara on Saturdays and Sundays, and sometimes along to songs I like.
-      </p>
+      <h2 id="tabla-title">{dot(tabla?.heading)}</h2>
+      {tabla?.body && <p>{tabla.body}</p>}
 
       <div class="controls">
         <button type="button" class="btn ghost" data-reel-play aria-pressed="false">
@@ -166,10 +167,10 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
   <!-- ── The route. A real sequence, so the years are the index. ── -->
   <section class="wide sec route" aria-labelledby="route-title">
     <div class="head" data-reveal>
-      <h2 id="route-title">Amritsar to Newcastle.</h2>
-      <a class="note" href="/about">The long version <span class="arr" aria-hidden="true">→</span></a>
+      <h2 id="route-title">{dot(journeyIntro?.heading)}</h2>
+      {journeyIntro?.moreLabel && <a class="note" href="/about">{journeyIntro.moreLabel} <span class="arr" aria-hidden="true">→</span></a>}
     </div>
-    <p class="sub" data-reveal>How I ended up at SSW.</p>
+    {journeyIntro?.sub && <p class="sub" data-reveal>{journeyIntro.sub}</p>}
 
     <ol class="legs">
       {journey.map((stop, i) => (
@@ -194,52 +195,50 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
   <!-- ── What I make: an uneven grid, two rows. ── -->
   <section class="wide sec make" aria-labelledby="make-title">
     <div class="head" data-reveal>
-      <h2 id="make-title">What I do.</h2>
+      <h2 id="make-title">{dot(work?.heading)}</h2>
     </div>
 
     <div class="cells bench">
       <article class="cell sw bloom" data-reveal>
         <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 900px) 640px, 92vw" />
         <div class="body">
-          <h3>Software</h3>
-          <p>
-            At SSW I work on
-            <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>.
-            I also do developer relations for TinaCMS.
-          </p>
-          <a class="go" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">GitHub <span class="arr out" aria-hidden="true">↗</span></a>
+          <h3>{work?.software?.title}</h3>
+          {inlineText(work?.software?.body).map((para) => (
+            <p>{para.map((x) => (x.url ? <a class="link" href={x.url} target={x.url.startsWith('http') ? '_blank' : undefined} rel={x.url.startsWith('http') ? 'noopener noreferrer' : undefined}>{x.text}</a> : x.text))}</p>
+          ))}
+          {work?.software?.linkLabel && <a class="go" href={work.software.linkUrl ?? '#'} target="_blank" rel="noopener noreferrer">{work.software.linkLabel} <span class="arr out" aria-hidden="true">↗</span></a>}
         </div>
       </article>
 
       <article class="cell vid bloom" data-reveal style="--i:1">
         <Photo class="shot" name="slashnew-camera" sizes="(min-width: 900px) 460px, 92vw" />
         <div class="body">
-          <h3>Videos</h3>
-          <p>I make videos with the SSW TV team.</p>
-          <a class="go" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">YouTube <span class="arr out" aria-hidden="true">↗</span></a>
+          <h3>{work?.videos?.title}</h3>
+          {work?.videos?.body && <p>{work.videos.body}</p>}
+          {work?.videos?.linkLabel && <a class="go" href={work.videos.linkUrl ?? '#'} target="_blank" rel="noopener noreferrer">{work.videos.linkLabel} <span class="arr out" aria-hidden="true">↗</span></a>}
         </div>
       </article>
 
       <article class="cell words" data-reveal style="--i:2">
         <div class="body">
-          <h3>Words</h3>
-          <p>Posts about code, AI and Azure. Poems in Punjabi and English.</p>
-          <p class="verse gurmukhi" lang="pa">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
-          <a class="go" href="/poems">Read the poems <span class="arr" aria-hidden="true">→</span></a>
+          <h3>{work?.words?.title}</h3>
+          {work?.words?.body && <p>{work.words.body}</p>}
+          {work?.words?.verse && <p class="verse gurmukhi" lang="pa">{work.words.verse}</p>}
+          {work?.words?.linkLabel && <a class="go" href={work.words.linkUrl ?? '/poems'}>{work.words.linkLabel} <span class="arr" aria-hidden="true">→</span></a>}
         </div>
       </article>
 
       <article class="cell tea bloom" data-reveal style="--i:3">
         <div class="body">
-          <h3>Tea with strangers</h3>
+          <h3>{work?.tea?.title}</h3>
           {tea?.quote && (
             <blockquote>
               <p>&ldquo;{tea.quote}&rdquo;</p>
               {tea.quoteSource && <cite class="meta">{tea.quoteSource}</cite>}
             </blockquote>
           )}
-          <p>I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
-          <a class="btn" href="/tea">Book a tea <span class="arr" aria-hidden="true">→</span></a>
+          {work?.tea?.body && <p>{work.tea.body}</p>}
+          {work?.tea?.linkLabel && <a class="btn" href="/tea">{work.tea.linkLabel} <span class="arr" aria-hidden="true">→</span></a>}
         </div>
         <Photo class="you" name="hark-point" sizes="(min-width: 900px) 220px, 40vw" />
       </article>
@@ -251,8 +250,8 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
     {posts.length > 0 && (
       <div class="writing">
         <div class="head" data-reveal>
-          <h2>Writing</h2>
-          <a class="note" href="/posts">All {allPosts.length} <span class="arr" aria-hidden="true">→</span></a>
+          <h2>{lists?.writing}</h2>
+          <a class="note" href="/posts">{lists?.all} {allPosts.length} <span class="arr" aria-hidden="true">→</span></a>
         </div>
         <ul class="rows">
           {posts.map((p, i) => (
@@ -271,8 +270,8 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
     {poems.length > 0 && (
       <div class="poems">
         <div class="head" data-reveal>
-          <h2>Poems</h2>
-          <a class="note" href="/poems">All {allPoems.length} <span class="arr" aria-hidden="true">→</span></a>
+          <h2>{lists?.poems}</h2>
+          <a class="note" href="/poems">{lists?.all} {allPoems.length} <span class="arr" aria-hidden="true">→</span></a>
         </div>
         <ul class="rows">
           {poems.map((p, i) => {
@@ -294,8 +293,8 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
   <!-- ── Life at SSW: a contact sheet. No order, so no numbers. ── -->
   <section class="wide sec life" aria-labelledby="life-title">
     <div class="head" data-reveal>
-      <h2 id="life-title">Life at SSW.</h2>
-      <span class="note">Hover a frame for colour</span>
+      <h2 id="life-title">{dot(wallIntro?.heading)}</h2>
+      {wallIntro?.hint && <span class="note">{wallIntro.hint}</span>}
     </div>
     <ul class="cells sheet">
       {wall.map((item, i) => (

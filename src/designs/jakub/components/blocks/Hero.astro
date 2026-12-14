@@ -99,6 +99,7 @@ const off = tallFilm ? 1 : 0;
 
 <script>
   import { afterLoad } from '../../../../lib/after-load';
+  import { heroSound } from '../../../../lib/hero-sound';
 
   /*
     The deck. Each card has a --pos: 0 is on top. Moving on sends the top card
@@ -113,6 +114,10 @@ const off = tallFilm ? 1 : 0;
     const status = deck.querySelector<HTMLElement>('[data-deck-status]');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     let order = cards.map((_, i) => i);
+    // Hover for sound on the film print. A tap here moves the deck, so no click toggle.
+    const filmCard = deck.querySelector<HTMLElement>('.print.film');
+    const filmVideo = filmCard?.querySelector('video');
+    if (filmCard && filmVideo) heroSound(filmCard, filmVideo, { click: false });
     let busy = false;
 
     const paint = () => {

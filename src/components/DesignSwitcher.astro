@@ -22,18 +22,14 @@ interface Props {
 const { current } = Astro.props;
 ---
 
-<!--
-  Without JavaScript the switcher cannot open, so its buttons and the home
-  page hint would be dead controls. Hide them; the site still reads fine in
-  whichever design the visitor already has.
--->
-<noscript><style>[data-ds-open], [data-ds-hint] { display: none !important; }</style></noscript>
+<!-- Without JavaScript the switcher cannot open. NoScript.astro hides its
+     buttons and offers plain ?design= links instead. -->
 <dialog class="ds" data-ds aria-labelledby="ds-title" aria-describedby="ds-sub">
   <div class="ds-panel">
     <header class="ds-head">
       <div>
         <h2 id="ds-title">Pick a design</h2>
-        <p id="ds-sub">Same words, four ways to read them. Your pick is saved in this browser.</p>
+        <p id="ds-sub">The same site in four designs. Your pick is saved in this browser.</p>
       </div>
       <form method="dialog">
         <button class="ds-close" type="submit" aria-label="Close">

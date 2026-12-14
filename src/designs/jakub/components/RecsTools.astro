@@ -47,7 +47,8 @@ if (firstH2 !== -1) {
       if (!m) return part;
       const title = strip(m[2]);
       const id = slugify(title);
-      const count = (part.match(/<li>/g) ?? []).length;
+      // Any <li>, with or without attributes: items with a cover are <li class="rc">.
+      const count = (part.match(/<li[\s>]/g) ?? []).length;
       sections.push({ id, title, count });
       const h2 = `<h2${m[1]} id="${id}">${m[2]}<span class="rec-count num">${count}</span></h2>`;
       return `<section class="rec-group" data-group="${id}">${h2}${part.slice(m[0].length)}</section>`;

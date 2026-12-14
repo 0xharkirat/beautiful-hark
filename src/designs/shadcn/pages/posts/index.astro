@@ -22,19 +22,21 @@ const excerpt = (p: (typeof posts)[number]) => {
   return t.length > 160 ? `${t.slice(0, 157).trimEnd()}...` : t;
 };
 const tagsOf = (p: (typeof posts)[number]) => (p.tags ?? []).map((t) => t?.tag?.name).filter((n): n is string => !!n);
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Blog | Tales of Hark" description="Posts on engineering, AI, Azure and life, by Hark Singh.">
+<Base title={`${ui.posts?.heading ?? ''} | Tales of Hark`} description="Posts on engineering, AI, Azure and life, by Hark Singh.">
   <div class="container page" data-posts>
     <nav aria-label="Breadcrumb">
       <ol class="crumbs">
         <li><a href="/">Home</a></li>
-        <li><span aria-current="page">Blog</span></li>
+        <li><span aria-current="page">{ui.posts?.heading}</span></li>
       </ol>
     </nav>
     <header class="page-head head">
-      <h1>Blog</h1>
-      <p class="lead">Mostly code, AI and Azure. Sometimes life. {posts.length} posts.</p>
+      <h1>{ui.posts?.heading}</h1>
+      <p class="lead">{ui.posts?.intro} {posts.length} posts.</p>
     </header>
 
     <div class="tools">

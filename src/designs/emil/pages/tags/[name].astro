@@ -28,12 +28,14 @@ const pretty =
 
 const shortDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
 <Base title={pretty} description={`Writing tagged ${pretty}.`}>
   <div class="column">
     <header class="page-head" data-enter>
-      <p class="crumb"><a href="/tags" class="more">Tags</a> <span aria-hidden="true">/</span></p>
+      <p class="crumb"><a href="/tags" class="more">{ui.tags?.allTags}</a> <span aria-hidden="true">/</span></p>
       <h1>{pretty}</h1>
       <p>{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
     </header>

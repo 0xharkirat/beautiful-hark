@@ -7,9 +7,12 @@ import TablaReel from '../components/TablaReel.astro';
 import { getPage, getTea, listPoems, listPosts } from '../../../lib/data';
 import { getHomeSections } from '../../../lib/home';
 import { islands } from '../lib/islands';
+import { inlineText } from '../../../lib/inline-text';
 
 const home = await getPage('home');
-const { journey, wall } = await getHomeSections();
+const { journey, wall, copy } = await getHomeSections();
+const { journeyIntro, work, wallIntro, lists } = copy;
+const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();
@@ -42,17 +45,12 @@ const out =
 
     <section class="section" aria-labelledby="work-h">
       <div class="section-head">
-        <h2 id="work-h">Work</h2>
+        <h2 id="work-h">{work?.heading}</h2>
       </div>
-      <p class="body">
-        I'm a software engineer at
-        <a class="link" href="https://www.ssw.com.au/" target="_blank" rel="noopener noreferrer">SSW</a>, on
-        <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>.
-        C#, .NET and Azure, with Playwright for tests and Flutter for mobile. I also do developer relations for
-        <a class="link" href="https://tina.io/" target="_blank" rel="noopener noreferrer">TinaCMS</a>
-        and make videos with the SSW TV team.
-      </p>
-      <ul class="strip" aria-label="Life at SSW">
+      {inlineText(work?.software?.body).map((para) => (
+        <p class="body">{para.map((x) => (x.url ? <a class="link" href={x.url} {...ext(x.url)}>{x.text}</a> : x.text))}</p>
+      ))}
+      <ul class="strip" aria-label={wallIntro?.heading ?? undefined}>
         {strip.map((w) => (
           <li>
             <figure>
@@ -62,16 +60,18 @@ const out =
           </li>
         ))}
       </ul>
-      <a class="more" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">
-        Projects on GitHub <Fragment set:html={out} />
-      </a>
+      {work?.software?.linkLabel && work.software.linkUrl && (
+        <a class="more" href={work.software.linkUrl} {...ext(work.software.linkUrl)}>
+          {work.software.linkLabel} <Fragment set:html={out} />
+        </a>
+      )}
     </section>
 
     {posts.length > 0 && (
       <section class="section" aria-labelledby="writing-h">
         <div class="section-head">
-          <h2 id="writing-h">Writing</h2>
-          <a class="more" href="/posts">All {allPosts.length} <Fragment set:html={arrow} /></a>
+          <h2 id="writing-h">{lists?.writing}</h2>
+          <a class="more" href="/posts">{lists?.all} {allPosts.length} <Fragment set:html={arrow} /></a>
         </div>
         <ul class="rows">
           {posts.map((p) => (
@@ -89,8 +89,8 @@ const out =
     {poems.length > 0 && (
       <section class="section" aria-labelledby="poems-h">
         <div class="section-head">
-          <h2 id="poems-h">Poems</h2>
-          <a class="more" href="/poems">All {allPoems.length} <Fragment set:html={arrow} /></a>
+          <h2 id="poems-h">{lists?.poems}</h2>
+          <a class="more" href="/poems">{lists?.all} {allPoems.length} <Fragment set:html={arrow} /></a>
         </div>
         <ul class="rows">
           {poems.map((p) => {
@@ -110,8 +110,8 @@ const out =
 
     <section class="section" aria-labelledby="road-h">
       <div class="section-head">
-        <h2 id="road-h">How I got here</h2>
-        <a class="more" href="/about">The long version <Fragment set:html={arrow} /></a>
+        <h2 id="road-h">{journeyIntro?.heading}</h2>
+        {journeyIntro?.moreLabel && <a class="more" href="/about">{journeyIntro.moreLabel} <Fragment set:html={arrow} /></a>}
       </div>
       <ol class="road">
         {journey.map((stop) => (
@@ -128,12 +128,12 @@ const out =
 
     <section class="section" aria-labelledby="recs-h">
       <div class="section-head">
-        <h2 id="recs-h">Recommendations</h2>
+        <h2 id="recs-h">{work?.recs?.title}</h2>
       </div>
       <a class="recs-card" href="/recommendations">
         <span>
-          <span class="rc-title">Recommendations</span>
-          <span class="meta">Films, shows, books, talks and clips I recommend. Tick them off as you go.</span>
+          <span class="rc-title">{work?.recs?.title}</span>
+          <span class="meta">{work?.recs?.body}</span>
         </span>
         <span class="rc-go" aria-hidden="true"><Fragment set:html={arrow} /></span>
       </a>
@@ -141,7 +141,7 @@ const out =
 
     <section class="section tea" aria-labelledby="tea-h">
       <div class="section-head">
-        <h2 id="tea-h">Tea</h2>
+        <h2 id="tea-h">{work?.tea?.title}</h2>
       </div>
       {tea?.quote && (
         <blockquote>
@@ -149,8 +149,8 @@ const out =
           {tea.quoteSource && <cite class="meta">{tea.quoteSource}</cite>}
         </blockquote>
       )}
-      <p class="body">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
-      <a class="btn" href="/tea">Book a tea</a>
+      {work?.tea?.body && <p class="body">{work.tea.body}</p>}
+      {work?.tea?.linkLabel && <a class="btn" href="/tea">{work.tea.linkLabel}</a>}
     </section>
   </div>
 </Base>

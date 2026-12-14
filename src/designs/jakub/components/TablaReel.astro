@@ -10,6 +10,9 @@
  * its own poster, the way Instagram shows it, so there are no black bars.
  */
 import { hostedReels, reels } from '../../../lib/reels';
+import { getHomeSections } from '../../../lib/home';
+
+const { tabla } = (await getHomeSections()).copy;
 
 const others = reels.filter((r) => !r.src);
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -18,6 +21,8 @@ const total = first.seconds ?? 0;
 const tall = (r: (typeof hostedReels)[number]) => !r.w || !r.h || r.h / r.w > 1.7;
 /** "Title." unless the title already ends in punctuation. */
 const titled = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
+import { getUi } from '../../../lib/ui';
+const media = (await getUi()).media;
 ---
 
 <section class="wide tabla" aria-labelledby="tabla-title">
@@ -81,27 +86,24 @@ const titled = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
         <path class="wave" d="M12.5 5a4.2 4.2 0 0 1 0 6M15 2.5a8 8 0 0 1 0 11" />
         <path class="mute" d="M12.5 5.5l5 5m0-5l-5 5" />
       </svg>
-      <span data-sound-label>Sound off, tap to unmute</span>
+      <span data-sound-label data-on={media?.soundOn} data-off={media?.soundOff}>{media?.soundOff}</span>
     </button>
   </div>
 
   <div class="copy">
-    <h2 id="tabla-title">Tabla</h2>
-    <p class="lede">
-      I have played since Year 5, back in Amritsar. Now I play at the Newcastle Gurdwara on Saturdays and Sundays, and
-      sometimes along to songs I like.
-    </p>
+    <h2 id="tabla-title">{tabla?.heading}</h2>
+    {tabla?.body && <p class="lede">{tabla.body}</p>}
     <ul class="notes">
       {hostedReels.map((r, i) => (
         <li class="note" data-note={r.slug} data-active={i === 0 ? 'true' : 'false'}>
           <span class="serif">{titled(r.title)}</span> {r.note}
-          <a class="link ig" href={r.url} target="_blank" rel="noopener noreferrer">Watch on Instagram<span class="sr-only">: {r.title} (opens in a new tab)</span></a>
+          <a class="link ig" href={r.url} target="_blank" rel="noopener noreferrer">{media?.watch}<span class="sr-only">: {r.title} (opens in a new tab)</span></a>
         </li>
       ))}
     </ul>
 
     <div class="more">
-      <p class="more-head">More reels on Instagram</p>
+      <p class="more-head">{media?.moreReels}</p>
       <ul>
         {others.map((r) => (
           <li>
@@ -125,7 +127,7 @@ const titled = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
           <span class="skin"><span class="syahi"></span></span>
         </button>
       </div>
-      <p class="drums-note">Tap the drums to play them. The low one, the bayan, is on the left.</p>
+      <p class="drums-note">{media?.drums}</p>
     </div>
   </div>
 </section>
@@ -213,7 +215,7 @@ const titled = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
       video.muted = muted;
       if (!muted && video.paused) { chosePause = false; play(); }
       sound.setAttribute('aria-pressed', String(!muted));
-      soundLabel.textContent = muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+      soundLabel.textContent = (muted ? soundLabel.dataset.off : soundLabel.dataset.on) ?? '';
     });
 
     // Switching: pause the old reel, show the new one in the same frame, and

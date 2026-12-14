@@ -1,7 +1,9 @@
 ---
 /* Opens the shared design switcher. Same soft square as the theme toggle. */
+import { getUi } from '../../../lib/ui';
+const label = (await getUi()).changeDesign ?? undefined;
 ---
-<button data-ds-open class="ds-btn" type="button" aria-haspopup="dialog" aria-label="Change design" title="Change design">
+<button data-ds-open class="ds-btn" type="button" aria-haspopup="dialog" aria-label={label} title={label}>
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" /></svg>
 </button>
 

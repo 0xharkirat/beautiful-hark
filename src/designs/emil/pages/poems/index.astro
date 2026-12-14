@@ -5,13 +5,15 @@ import { listPoems } from '../../../../lib/data';
 const poems = await listPoems();
 const shortDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { year: 'numeric', month: 'short' }) : '';
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Poems" description="Poems by Hark Singh, in Punjabi and English.">
+<Base title={ui.poems?.heading ?? ''} description="Poems by Hark Singh, in Punjabi and English.">
   <div class="column">
     <header class="page-head" data-enter>
-      <h1>Poems</h1>
-      <p>Poems in Punjabi and English. The Punjabi ones have the English under each line.</p>
+      <h1>{ui.poems?.heading}</h1>
+      {ui.poems?.intro && <p>{ui.poems.intro}</p>}
     </header>
 
     <ul class="rows poems">

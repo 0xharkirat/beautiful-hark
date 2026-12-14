@@ -30,6 +30,10 @@ const social = (footer?.social ?? []).filter((s) => s !== null);
 const tagline = footer?.tagline ?? null;
 const colophon = footer?.colophon ?? null;
 const columns = (footer?.columns ?? []).filter((c) => c !== null);
+const more = footer?.more ?? null;
+const moreLinks = (more?.links ?? []).filter((l) => l !== null);
+const painting = footer?.painting ?? null;
+const cap = (s?: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 // These three URLs come from Tina, so "external" is a fact about the data, not
 // something to hardcode. They were all unconditionally target="_blank", which
@@ -70,20 +74,20 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
       </nav>
     ))}
 
-    <!-- Hardcoded, not in the Tina nav: these are invitations and easter eggs,
-         not sections of the site. -->
-    <nav class="col" aria-label="Also here">
-      <p class="col-head">Also here</p>
-      <ul>
-        <li><a href="/recommendations" class="flink">Recommendations</a></li>
-        <li><a href="/tea" class="flink">Tea with me</a></li>
-        <li><a href="/hawky" class="flink">Hawky the phoenix</a></li>
-        <li><a href="/tags" class="flink">Tags</a></li>
-      </ul>
-    </nav>
+    <!-- Invitations and easter eggs, not sections of the site, so not in the header nav. -->
+    {more?.heading && (
+      <nav class="col" aria-label={more.heading} data-tina-field={tinaField(more)}>
+        <p class="col-head" data-tina-field={tinaField(more, 'heading')}>{more.heading}</p>
+        <ul>
+          {moreLinks.map((l) => (
+            <li><a href={l.href ?? '#'} class="flink" data-tina-field={tinaField(l, 'label')}>{l.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    )}
 
-    <nav class="col" aria-label="Elsewhere">
-      <p class="col-head">Elsewhere</p>
+    <nav class="col" aria-label={footer?.elsewhere ?? undefined}>
+      <p class="col-head" data-tina-field={footer ? tinaField(footer, 'elsewhere') : undefined}>{footer?.elsewhere}</p>
       <ul>
         {social.map((s) => (
           <li>
@@ -163,20 +167,20 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
             loading="lazy"
             decoding="async"
           />
-          <span class="tag mono" aria-hidden="true">{half === 'a' ? 'Amritsar' : 'Newcastle'}</span>
+          <span class="tag mono" aria-hidden="true">{half === 'a' ? painting?.left : painting?.right}</span>
           {half === 'b' && <span class="lamp" aria-hidden="true"></span>}
         </div>
       ))}
     </div>
     <figcaption class="wide legend">
       <span class="pin">
-        <span class="where"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar</span>
-        <span class="why">Where I was born</span>
+        <span class="where">{painting?.leftPunjabi && <span class="gurmukhi" lang="pa">{painting.leftPunjabi}</span>} {painting?.left}</span>
+        <span class="why">{cap(painting?.leftNote)}</span>
       </span>
-      <span class="what">One water, two homes.</span>
+      <span class="what">{painting?.title}{painting?.title && !/[.!?]$/.test(painting.title) ? '.' : ''}</span>
       <span class="pin end">
-        <span class="where">Newcastle</span>
-        <span class="why">Where I live</span>
+        <span class="where">{painting?.right}</span>
+        <span class="why">{cap(painting?.rightNote)}</span>
       </span>
     </figcaption>
   </figure>

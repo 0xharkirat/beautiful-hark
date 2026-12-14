@@ -15,19 +15,21 @@ const preview = (p: (typeof poems)[number]) =>
     .map((l) => l?.text?.trim() ?? '')
     .filter(Boolean)
     .slice(0, 2);
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Poems | Tales of Hark" description="Poems by Hark Singh, in Punjabi and English, with translations.">
+<Base title={`${ui.poems?.heading ?? ''} | Tales of Hark`} description="Poems by Hark Singh, in Punjabi and English, with translations.">
   <div class="container page">
     <nav aria-label="Breadcrumb">
       <ol class="crumbs">
         <li><a href="/">Home</a></li>
-        <li><span aria-current="page">Poems</span></li>
+        <li><span aria-current="page">{ui.poems?.heading}</span></li>
       </ol>
     </nav>
     <header class="page-head head">
-      <h1>Poems</h1>
-      <p class="lead">Poems in Punjabi and English. The Punjabi ones have an English line under each line, so everyone can read along.</p>
+      <h1>{ui.poems?.heading}</h1>
+      {ui.poems?.intro && <p class="lead">{ui.poems.intro}</p>}
     </header>
 
     <div data-tabs class="wrap">

@@ -13,13 +13,15 @@ for (const p of posts) {
 const all = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 const max = Math.max(1, ...all.map(([, n]) => n));
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Tags" description="Browse Hark Singh's writing by tag.">
+<Base title={ui.tags?.heading ?? ''} description="Browse Hark Singh's writing by tag.">
   <div class="wide">
     <header class="page-head">
       <div>
-        <h1>Tags <span class="count">{all.length}</span></h1>
+        <h1>{ui.tags?.heading} <span class="count">{all.length}</span></h1>
         <p class="lede">{all.length} tags across {posts.length} posts.</p>
       </div>
     </header>

@@ -16,6 +16,9 @@
  * shape (9:16 for one, about 8:9 for the other) so nothing is letterboxed.
  */
 import { hostedReels, reels } from '../../../lib/reels';
+import { getHomeSections } from '../../../lib/home';
+
+const { tabla } = (await getHomeSections()).copy;
 
 const reel = hostedReels[0];
 const others = reels.filter((r) => !r.src);
@@ -30,11 +33,13 @@ const reelData = hostedReels.map((r) => ({
   h: r.h ?? 16,
 }));
 const igProfile = 'https://www.instagram.com/talesofhark/reels/';
+import { getUi } from '../../../lib/ui';
+const media = (await getUi()).media;
 ---
 
 <section class="tabla" aria-labelledby="tabla-h" data-reel-root>
   <div class="section-head">
-    <h2 id="tabla-h">Tabla</h2>
+    <h2 id="tabla-h">{tabla?.heading}</h2>
     <a class="more" href={igProfile} target="_blank" rel="noopener noreferrer">
       All reels
       <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -95,29 +100,25 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
             <path class="w2" d="M12.5 4a5.6 5.6 0 0 1 0 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             <path class="x" d="m10.5 6 4 4m0-4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
-          <span class="sound-label" data-reel-sound-label>Sound off, tap to unmute</span>
+          <span class="sound-label" data-reel-sound-label data-on={media?.soundOn} data-off={media?.soundOff}>{media?.soundOff}</span>
         </button>
       </figure>
     </div>
 
     <div class="text">
-      <p class="lede">
-        I have played tabla since Year 5. These days I play at the Newcastle
-        Gurdwara on Saturdays and Sundays, and sometimes I play along to songs
-        I like and film it.
-      </p>
+      {tabla?.body && <p class="lede">{tabla.body}</p>}
 
       <p class="now-playing" aria-live="polite">
         <span class="oc-title" data-reel-title>{reel.title}</span>
         <span class="meta" data-reel-note>{reel.note}</span>
         <a class="more ig" href={reel.url} data-reel-ig target="_blank" rel="noopener noreferrer">
-          Watch on Instagram
+          {media?.watch}
           <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <span class="sr-only">(opens in a new tab)</span>
         </a>
       </p>
 
-      <h3 class="others-h">More reels</h3>
+      <h3 class="others-h">{media?.moreReels}</h3>
       <ul class="others rows" aria-label="More tabla reels on Instagram">
         {others.map((r) => (
           <li>
@@ -162,7 +163,7 @@ const igProfile = 'https://www.instagram.com/talesofhark/reels/';
       soundBtn.dataset.on = String(!video.muted);
       // State first, then what a tap does. The label is the whole story, so
       // the button needs no aria-pressed on top of it.
-      soundLabel.textContent = video.muted ? 'Sound off, tap to unmute' : 'Sound on, tap to mute';
+      soundLabel.textContent = (video.muted ? soundLabel.dataset.off : soundLabel.dataset.on) ?? '';
     };
     video.addEventListener('play', paint);
     video.addEventListener('pause', paint);

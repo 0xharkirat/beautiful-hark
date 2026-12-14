@@ -33,7 +33,12 @@ const isClip = (n?: string | null): n is ClipName => !!n && n in clips;
  * `stop.image &&`. An image with no file would pass that test and render a
  * broken picture, so empties are dropped here, once, rather than in 4 places.
  */
-export async function getHomeSections(): Promise<{ journey: Stop[]; wall: WallItem[] }> {
+type HomeDoc = Awaited<ReturnType<typeof client.queries.home>>['data']['home'];
+
+/** The words around the lists: headings, card text, link labels. */
+export type HomeCopy = Pick<HomeDoc, 'tabla' | 'journeyIntro' | 'found' | 'work' | 'wallIntro' | 'lists'>;
+
+export async function getHomeSections(): Promise<{ journey: Stop[]; wall: WallItem[]; copy: HomeCopy }> {
   const res = await client.queries.home({ relativePath: 'index.json' });
   const doc = res.data.home;
 
@@ -52,5 +57,6 @@ export async function getHomeSections(): Promise<{ journey: Stop[]; wall: WallIt
     return [];
   });
 
-  return { journey, wall };
+  const { tabla, journeyIntro, found, work, wallIntro, lists } = doc;
+  return { journey, wall, copy: { tabla, journeyIntro, found, work, wallIntro, lists } };
 }

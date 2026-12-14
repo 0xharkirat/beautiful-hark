@@ -11,9 +11,12 @@ import TablaReel from '../components/TablaReel.astro';
 import Icon from '../components/ui/Icon.astro';
 import PoemTitle from '../components/ui/PoemTitle.astro';
 import { islands } from '../lib/islands';
+import { inlineText } from '../../../lib/inline-text';
 
 const home = await getPage('home');
-const { journey, wall } = await getHomeSections();
+const { journey, wall, copy } = await getHomeSections();
+const { journeyIntro, found, work, wallIntro, lists } = copy;
+const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();
@@ -41,10 +44,10 @@ const fmt = (d?: string | null) =>
   <section class="container block" aria-labelledby="path">
     <div class="section-head">
       <div>
-        <h2 id="path" class="h2">Amritsar to Newcastle</h2>
-        <p>How I ended up at SSW.</p>
+        <h2 id="path" class="h2">{journeyIntro?.heading}</h2>
+        {journeyIntro?.sub && <p>{journeyIntro.sub}</p>}
       </div>
-      <a class="btn outline sm" href="/about">The long version <Icon name="arrowRight" /></a>
+      {journeyIntro?.moreLabel && <a class="btn outline sm" href="/about">{journeyIntro.moreLabel} <Icon name="arrowRight" /></a>}
     </div>
 
     <ol class="stops">
@@ -59,17 +62,15 @@ const fmt = (d?: string | null) =>
     </ol>
 
     <div class="found" data-reveal>
-      <p class="found-meta"><span class="year tabular">2024</span> <span class="muted"><Icon name="mapPin" size={13} /> Newcastle, waiting for a tram</span></p>
+      <p class="found-meta"><span class="year tabular">2024</span> <span class="muted"><Icon name="mapPin" size={13} /> {found?.where}</span></p>
       <p class="sign">
-        <span class="sr-only">The sign on the SSW office wall said: Error 404 - Developer Not Found, with the word Not crossed out.</span>
+        {found?.signLabel && <span class="sr-only">{found.signLabel}</span>}
         <span aria-hidden="true"><span class="l1">Error 404 -</span> <span class="l2">Developer <s class="not">Not</s> Found</span></span>
       </p>
       <ol class="log">
-        <li><span class="when tabular">Jan 2024</span><span>I finally read the sign on the SSW office wall. My tram was 8 minutes away, so I went in.</span></li>
-        <li><span class="when tabular">10 min later</span><span>I emailed the hiring manager, from the tram.</span></li>
-        <li><span class="when tabular">That year</span><span>The spots were full. I kept emailing, about every 3 months, for a year.</span></li>
-        <li><span class="when tabular">Apr 2025</span><span>Intern at SSW.</span></li>
-        <li class="last"><span class="when tabular">5 months on</span><span>Full time at SSW.</span></li>
+        {(found?.steps ?? []).filter((st) => st?.when && st.text).map((st, i, all) => (
+          <li class:list={{ last: i === all.length - 1 }}><span class="when tabular">{st!.when}</span><span>{st!.text}</span></li>
+        ))}
       </ol>
     </div>
   </section>
@@ -78,8 +79,8 @@ const fmt = (d?: string | null) =>
   <section class="container block" aria-labelledby="now">
     <div class="section-head">
       <div>
-        <h2 id="now" class="h2">What I'm up to</h2>
-        <p>What I spend my time on.</p>
+        <h2 id="now" class="h2">{work?.heading}</h2>
+        {work?.sub && <p>{work.sub}</p>}
       </div>
     </div>
 
@@ -87,65 +88,81 @@ const fmt = (d?: string | null) =>
       <article class="card work" data-reveal>
         <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 1000px) 780px, 92vw" />
         <div class="card-header">
-          <span class="eyebrow"><Icon name="code" size={14} /> Software</span>
-          <h3 class="card-title">I work on EagleEye at SSW</h3>
-          <p class="card-description">
-            Full time since 2025. I also do developer relations for TinaCMS.
-          </p>
+          <span class="eyebrow"><Icon name="code" size={14} /> {work?.software?.title}</span>
+          <h3 class="card-title">{work?.software?.headline}</h3>
+          {inlineText(work?.software?.body).map((para) => (
+            <p class="card-description">{para.map((x) => (x.url ? <a class="link" href={x.url} {...ext(x.url)}>{x.text}</a> : x.text))}</p>
+          ))}
         </div>
-        <div class="card-content">
-          <ul class="badges" aria-label="What I work with">
-            {['C#', '.NET', 'Azure', 'Playwright', 'Flutter'].map((t) => <li class="badge secondary">{t}</li>)}
-          </ul>
-        </div>
+        {(work?.software?.stack ?? []).length > 0 && (
+          <div class="card-content">
+            <ul class="badges" aria-label="What I work with">
+              {(work?.software?.stack ?? []).filter(Boolean).map((t) => <li class="badge secondary">{t}</li>)}
+            </ul>
+          </div>
+        )}
         <div class="card-footer">
-          <a class="btn sm" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye <Icon name="arrowUpRight" /></a>
-          <a class="btn outline sm" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer"><Icon name="github" /> GitHub</a>
+          {work?.software?.productLabel && work.software.productUrl && (
+            <a class="btn sm" href={work.software.productUrl} {...ext(work.software.productUrl)}>{work.software.productLabel} <Icon name="arrowUpRight" /></a>
+          )}
+          {work?.software?.linkLabel && work.software.linkUrl && (
+            <a class="btn outline sm" href={work.software.linkUrl} {...ext(work.software.linkUrl)}><Icon name="github" /> {work.software.linkLabel}</a>
+          )}
         </div>
       </article>
 
       <article class="card video" data-reveal style="--i:1">
         <Photo class="shot" name="slashnew-camera" sizes="(min-width: 1000px) 390px, 92vw" />
         <div class="card-header">
-          <span class="eyebrow"><Icon name="film" size={14} /> Videos</span>
-          <h3 class="card-title">Videos with SSW TV</h3>
-          <p class="card-description">I make videos with the SSW TV team.</p>
+          <span class="eyebrow"><Icon name="film" size={14} /> {work?.videos?.title}</span>
+          <h3 class="card-title">{work?.videos?.headline}</h3>
+          {work?.videos?.body && <p class="card-description">{work.videos.body}</p>}
         </div>
-        <div class="card-footer">
-          <a class="btn outline sm" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer"><Icon name="youtube" /> YouTube</a>
-        </div>
+        {work?.videos?.linkLabel && work.videos.linkUrl && (
+          <div class="card-footer">
+            <a class="btn outline sm" href={work.videos.linkUrl} {...ext(work.videos.linkUrl)}><Icon name="youtube" /> {work.videos.linkLabel}</a>
+          </div>
+        )}
       </article>
 
       <article class="card words" data-reveal style="--i:2">
         <div class="card-header">
-          <span class="eyebrow"><Icon name="feather" size={14} /> Words</span>
-          <h3 class="card-title">Posts and poems</h3>
-          <p class="card-description">Posts about code, AI and Azure. Poems in Punjabi and English.</p>
+          <span class="eyebrow"><Icon name="feather" size={14} /> {work?.words?.title}</span>
+          <h3 class="card-title">{work?.words?.headline}</h3>
+          {work?.words?.body && <p class="card-description">{work.words.body}</p>}
         </div>
-        <div class="card-content">
-          <p class="verse gurmukhi" lang="pa">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
-          <p class="verse-src muted">from <a class="link" href="/poems/bhua">Bhua</a></p>
-        </div>
-        <div class="card-footer">
-          <a class="btn outline sm" href="/poems">Read the poems <Icon name="arrowRight" /></a>
-        </div>
+        {work?.words?.verse && (
+          <div class="card-content">
+            <p class="verse gurmukhi" lang="pa">{work.words.verse}</p>
+            {work.words.verseFrom && (
+              <p class="verse-src muted">from {work.words.verseHref ? <a class="link" href={work.words.verseHref}>{work.words.verseFrom}</a> : work.words.verseFrom}</p>
+            )}
+          </div>
+        )}
+        {work?.words?.linkLabel && (
+          <div class="card-footer">
+            <a class="btn outline sm" href={work.words.linkUrl ?? '/poems'}>{work.words.linkLabel} <Icon name="arrowRight" /></a>
+          </div>
+        )}
       </article>
 
       <article class="card tea" data-reveal style="--i:3">
         <div class="tea-body">
           <div class="card-header">
-            <span class="eyebrow"><Icon name="coffee" size={14} /> Tea with strangers</span>
+            <span class="eyebrow"><Icon name="coffee" size={14} /> {work?.tea?.title}</span>
             {tea?.quote && (
               <blockquote class="quote">
                 <p>"{tea.quote}"</p>
                 {tea.quoteSource && <cite class="muted">{tea.quoteSource}</cite>}
               </blockquote>
             )}
-            <p class="card-description">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
+            {work?.tea?.body && <p class="card-description">{work.tea.body}</p>}
           </div>
-          <div class="card-footer">
-            <a class="btn sm" href="/tea">Book a tea <Icon name="arrowRight" /></a>
-          </div>
+          {work?.tea?.linkLabel && (
+            <div class="card-footer">
+              <a class="btn sm" href="/tea">{work.tea.linkLabel} <Icon name="arrowRight" /></a>
+            </div>
+          )}
         </div>
         <Photo class="tea-photo" name="hark-point" sizes="200px" />
       </article>
@@ -157,15 +174,15 @@ const fmt = (d?: string | null) =>
     <div class="latest" data-tabs>
       <div class="section-head">
         <div>
-          <h2 id="latest" class="h2">Latest</h2>
+          <h2 id="latest" class="h2">{lists?.latest}</h2>
           <p>{allPosts.length} posts and {allPoems.length} poems so far.</p>
         </div>
         <div class="tabs-list" role="tablist" aria-label="Latest writing">
           <button type="button" class="tab" role="tab" id="t-posts" data-panel="p-posts" aria-selected="true" tabindex="0">
-            Posts <span class="count">{allPosts.length}</span>
+            {lists?.writing} <span class="count">{allPosts.length}</span>
           </button>
           <button type="button" class="tab" role="tab" id="t-poems" data-panel="p-poems" aria-selected="false" tabindex="-1">
-            Poems <span class="count">{allPoems.length}</span>
+            {lists?.poems} <span class="count">{allPoems.length}</span>
           </button>
         </div>
       </div>
@@ -188,7 +205,7 @@ const fmt = (d?: string | null) =>
             </li>
           ))}
         </ul>
-        <div class="list-foot"><a class="btn ghost sm" href="/posts">All posts <Icon name="arrowRight" /></a></div>
+        <div class="list-foot"><a class="btn ghost sm" href="/posts">{lists?.all} {allPosts.length} <Icon name="arrowRight" /></a></div>
       </div>
 
       <div class="card" id="p-poems" role="tabpanel" aria-labelledby="t-poems" hidden>
@@ -207,7 +224,7 @@ const fmt = (d?: string | null) =>
             </li>
           ))}
         </ul>
-        <div class="list-foot"><a class="btn ghost sm" href="/poems">All poems <Icon name="arrowRight" /></a></div>
+        <div class="list-foot"><a class="btn ghost sm" href="/poems">{lists?.all} {allPoems.length} <Icon name="arrowRight" /></a></div>
       </div>
     </div>
   </section>
@@ -215,8 +232,8 @@ const fmt = (d?: string | null) =>
   <section class="container block" aria-labelledby="life">
     <div class="section-head">
       <div>
-        <h2 id="life" class="h2">Life at SSW</h2>
-        <p>Stands, talks, pizza nights, and one quad bike.</p>
+        <h2 id="life" class="h2">{wallIntro?.heading}</h2>
+        {wallIntro?.sub && <p>{wallIntro.sub}</p>}
       </div>
     </div>
     <ul class="wall">

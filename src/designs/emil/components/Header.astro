@@ -13,6 +13,7 @@ interface Props {
 
 const { config } = Astro.props;
 const header = config?.header ?? null;
+const ui = config?.ui;
 const nav = (header?.nav ?? []).filter((n) => n !== null);
 const path = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/');
 
@@ -65,7 +66,7 @@ const isActive = (href: string) => {
       <ThemeToggle />
       <button type="button" class="menu-btn" data-sheet-open="menu-sheet" aria-haspopup="dialog" aria-controls="menu-sheet">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5h11M2.5 10.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-        <span>Menu</span>
+        <span>{ui?.menu}</span>
       </button>
     </div>
   </div>
@@ -93,11 +94,11 @@ const isActive = (href: string) => {
         );
       })}
       <button type="button" class="nav sheet-link ds-menu-item ds-menu-always" style={`--i:${nav.length}`} data-ds-open>
-        <span>Change design</span>
+        <span>{ui?.changeDesign}</span>
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" /></svg>
       </button>
       <a href="/tea" class="nav sheet-link" style={`--i:${nav.length + 1}`} data-sheet-close>
-        <span>Tea with me</span>
+        <span>{ui?.teaLink}</span>
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </a>
     </nav>

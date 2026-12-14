@@ -14,6 +14,7 @@ interface Props {
 
 const { config } = Astro.props;
 const header = config?.header ?? null;
+const ui = config?.ui;
 const nav = (header?.nav ?? []).filter((n) => n !== null);
 const path = (Astro.url.pathname.replace(/^\/_d\/[^/]+/, '') || '/');
 
@@ -67,14 +68,14 @@ const isActive = (href: string) => {
     <div class="actions">
       <button type="button" class="search" data-cmdk-open>
         <Icon name="search" />
-        <span class="search-label">Search</span>
+        <span class="search-label">{ui?.search}</span>
         <Kbd class="search-kbd" />
       </button>
       <DesignButton />
       <ThemeToggle />
       <button type="button" class="menu-btn" data-menu-open aria-haspopup="dialog" aria-controls="site-menu">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
-        <span class="menu-word">Menu</span>
+        <span class="menu-word">{ui?.menu}</span>
       </button>
     </div>
   </div>
@@ -82,7 +83,7 @@ const isActive = (href: string) => {
   <!-- Phones: the links live in a sheet, every one whole. -->
   <dialog class="sheet" id="site-menu" data-menu aria-label="Menu" closedby="any">
     <div class="sheet-head">
-      <span class="sheet-title">Menu</span>
+      <span class="sheet-title">{ui?.menu}</span>
       <button type="button" class="btn ghost icon" data-menu-close aria-label="Close the menu">
         <Icon name="x" />
       </button>
@@ -110,7 +111,7 @@ const isActive = (href: string) => {
         })}
         <li>
           <button type="button" class="sheet-link nav-link ds-menu-item ds-menu-always" data-ds-open>
-            Change design
+            {ui?.changeDesign}
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" /></svg>
           </button>
         </li>

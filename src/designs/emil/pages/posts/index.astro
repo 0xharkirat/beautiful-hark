@@ -15,13 +15,15 @@ for (const p of posts) {
 
 const shortDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Writing" description="Posts by Hark Singh on engineering, AI, Azure, and life.">
+<Base title={ui.posts?.heading ?? ''} description="Posts by Hark Singh on engineering, AI, Azure, and life.">
   <div class="column">
     <header class="page-head" data-enter>
-      <h1>Writing</h1>
-      <p>Mostly code, AI and Azure. Sometimes life. {posts.length} posts.</p>
+      <h1>{ui.posts?.heading}</h1>
+      <p>{ui.posts?.intro} {posts.length} posts.</p>
     </header>
 
     {[...byYear.entries()].map(([year, group]) => (

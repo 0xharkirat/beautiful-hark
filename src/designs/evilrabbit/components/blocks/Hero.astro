@@ -20,20 +20,8 @@ const posterOf = (src: string) => src.replace(/\.webm$/, '-poster.webp');
 const mp4Of = (src: string) => src.replace(/\.webm$/, '.mp4');
 const tallScreen = '(orientation: portrait) and (max-width: 699px)';
 
-/*
-  The spec sheet. Every line is from src/content/pages/about.mdx. If the two
-  ever disagree, the about page is right.
-*/
-const spec: [string, string, string?][] = [
-  ['Name', 'ਹਰਕੀਰਤ ਸਿੰਘ', 'pa'],
-  ['Role', 'Software engineer, SSW'],
-  ['Works on', 'EagleEye'],
-  ['Stack', 'C#, .NET, Azure, Playwright, Flutter'],
-  ['Lives', 'Newcastle, Australia'],
-  ['Born', 'Amritsar, India'],
-  ['Plays', 'Tabla, since Year 5'],
-  ['Drinks', 'Tea, all day'],
-];
+// The fact sheet, from the hero block in Tina (Home page > Hero > Fact sheet).
+const spec = (data.facts ?? []).flatMap((f) => (f?.label && f.value ? [f] : []));
 ---
 
 <section class="hero wide">
@@ -45,23 +33,25 @@ const spec: [string, string, string?][] = [
 
   <div class="sheet">
     <div class="copy">
-      {data.tagline && (
-        <p data-tina-field={tinaField(data, 'tagline')} class="tagline whitespace-pre-line">
-          {`I write software at SSW in Newcastle. Outside work I play tabla, write the odd poem, and drink tea all day.\n${data.tagline.trim()}`}
+      {(data.lede || data.tagline) && (
+        <p class="tagline whitespace-pre-line">
+          {data.lede && <span data-tina-field={tinaField(data, 'lede')}>{data.lede.trim()}</span>}
+          {data.lede && data.tagline && '\n'}
+          {data.tagline && <span data-tina-field={tinaField(data, 'tagline')}>{data.tagline.trim()}</span>}
         </p>
       )}
 
       <div class="actions">
-        <a class="btn" href="/about">Read my story <span class="arr" aria-hidden="true">→</span></a>
-        <a class="tea" href="/tea">Book a tea <span class="arr" aria-hidden="true">→</span></a>
-        <a class="tea" href="#tabla">Watch me play <span class="arr" aria-hidden="true">↓</span></a>
+        {data.primaryLabel && <a class="btn" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'primaryLabel')}>{data.primaryLabel} <span class="arr" aria-hidden="true">→</span></a>}
+        {data.secondaryLabel && <a class="tea" href={data.secondaryHref ?? '/tea'} data-tina-field={tinaField(data, 'secondaryLabel')}>{data.secondaryLabel} <span class="arr" aria-hidden="true">→</span></a>}
+        {data.tertiaryLabel && <a class="tea" href={data.tertiaryHref ?? '#tabla'} data-tina-field={tinaField(data, 'tertiaryLabel')}>{data.tertiaryLabel} <span class="arr" aria-hidden="true">↓</span></a>}
       </div>
 
       <dl class="spec">
-        {spec.map(([k, v, lang]) => (
-          <div>
-            <dt>{k}</dt>
-            <dd lang={lang} class:list={{ gurmukhi: lang === 'pa' }}>{v}</dd>
+        {spec.map((f) => (
+          <div data-tina-field={tinaField(f, 'value')}>
+            <dt>{f.label}</dt>
+            <dd lang={f.punjabi ? 'pa' : undefined} class:list={{ gurmukhi: f.punjabi }}>{f.value}</dd>
           </div>
         ))}
       </dl>
@@ -103,8 +93,8 @@ const spec: [string, string, string?][] = [
           </button>
         </div>
         <figcaption>
-          <span>Me, sitting still</span>
-          <span class="hint">Hover for colour and sound</span>
+          <span data-tina-field={tinaField(data, 'filmCaption')}>{data.filmCaption}</span>
+          {data.filmHint && <span class="hint" data-tina-field={tinaField(data, 'filmHint')}>{data.filmHint}</span>}
         </figcaption>
       </figure>
     )}

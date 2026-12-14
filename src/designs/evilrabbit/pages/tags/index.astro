@@ -12,14 +12,16 @@ for (const p of posts) {
 }
 const all = [...counts.entries()].sort((a, b) => b[1] - a[1]);
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
-<Base title="Tags" description="Hark Singh's writing, by tag.">
+<Base title={ui.tags?.heading ?? ''} description="Hark Singh's writing, by tag.">
   <div class="wide">
     <header class="masthead">
-      <h1 class="display">Tags</h1>
+      <h1 class="display">{ui.tags?.heading}</h1>
       <div>
-        <p class="lede">The same posts, sorted by what they are about.</p>
+        {ui.tags?.intro && <p class="lede">{ui.tags.intro}</p>}
         <p class="count">{all.length} tags across {posts.length} posts.</p>
       </div>
     </header>

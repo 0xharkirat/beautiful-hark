@@ -9,9 +9,12 @@ import Clip from '../components/Clip.astro';
 import TablaReel from '../components/TablaReel.astro';
 import PoemTitle from '../components/PoemTitle.astro';
 import { islands } from '../lib/islands';
+import { inlineText } from '../../../lib/inline-text';
 
 const home = await getPage('home');
-const { journey, wall } = await getHomeSections();
+const { journey, wall, copy } = await getHomeSections();
+const { journeyIntro, work, wallIntro, lists } = copy;
+const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();
@@ -39,8 +42,8 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
   <!-- A real sequence, so the years are the markers. -->
   <section class="wide journey" aria-labelledby="journey-title">
     <div class="head" data-reveal>
-      <h2 id="journey-title">Amritsar to Newcastle</h2>
-      <p>How I ended up at SSW.</p>
+      <h2 id="journey-title">{journeyIntro?.heading}</h2>
+      {journeyIntro?.sub && <p>{journeyIntro.sub}</p>}
     </div>
     <ol class="ledger">
       {journey.map((stop, i) => (
@@ -66,25 +69,25 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
         </li>
       ))}
     </ol>
-    <a class="cta more" href="/about">The long version <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    {journeyIntro?.moreLabel && <a class="cta more" href="/about">{journeyIntro.moreLabel} <span class="arrow" aria-hidden="true">&rarr;</span></a>}
   </section>
 
   <section class="wide make" aria-labelledby="make-title">
-    <h2 id="make-title" data-reveal>What I do</h2>
+    <h2 id="make-title" data-reveal>{work?.heading}</h2>
     <div class="bento">
       <article class="card code" data-tilt="3" data-reveal>
         <span class="glare" aria-hidden="true"></span>
         <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 900px) 640px, 92vw" />
         <div class="card-body">
-          <h3>Software</h3>
-          <p>
-            At SSW I work on
-            <a class="link" href="https://ssweagleeye.com" target="_blank" rel="noopener noreferrer">EagleEye</a>, in C#, .NET and
-            Azure, with Playwright for tests and Flutter for mobile. I also do developer relations for TinaCMS.
-          </p>
-          <a class="cta" href="https://github.com/0xharkirat" target="_blank" rel="noopener noreferrer">
-            Projects on GitHub <span class="arrow" aria-hidden="true">&nearr;</span>
-          </a>
+          <h3>{work?.software?.title}</h3>
+          {inlineText(work?.software?.body).map((para) => (
+            <p>{para.map((x) => (x.url ? <a class="link" href={x.url} {...ext(x.url)}>{x.text}</a> : x.text))}</p>
+          ))}
+          {work?.software?.linkLabel && work.software.linkUrl && (
+            <a class="cta" href={work.software.linkUrl} {...ext(work.software.linkUrl)}>
+              {work.software.linkLabel} <span class="arrow" aria-hidden="true">&nearr;</span>
+            </a>
+          )}
         </div>
       </article>
 
@@ -92,21 +95,23 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
         <span class="glare" aria-hidden="true"></span>
         <Photo class="shot" name="slashnew-camera" sizes="(min-width: 900px) 420px, 92vw" />
         <div class="card-body">
-          <h3>Videos</h3>
-          <p>I make videos with the SSW TV team.</p>
-          <a class="cta" href="https://www.youtube.com/@TalesofHark" target="_blank" rel="noopener noreferrer">
-            Watch on YouTube <span class="arrow" aria-hidden="true">&nearr;</span>
-          </a>
+          <h3>{work?.videos?.title}</h3>
+          {work?.videos?.body && <p>{work.videos.body}</p>}
+          {work?.videos?.linkLabel && work.videos.linkUrl && (
+            <a class="cta" href={work.videos.linkUrl} {...ext(work.videos.linkUrl)}>
+              {work.videos.linkLabel} <span class="arrow" aria-hidden="true">&nearr;</span>
+            </a>
+          )}
         </div>
       </article>
 
       <article class="card wordsc" data-tilt="4" data-reveal style="--i:2">
         <span class="glare" aria-hidden="true"></span>
         <div class="card-body">
-          <p class="verse gurmukhi" lang="pa">ਦਾਦੀ ਦੀ ਝਾਤ ਹੈ ਭੂਆ</p>
-          <h3>Words</h3>
-          <p>Posts about code, AI and life. Poems in Punjabi and English.</p>
-          <a class="cta" href="/poems">Read the poems <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          {work?.words?.verse && <p class="verse gurmukhi" lang="pa">{work.words.verse}</p>}
+          <h3>{work?.words?.title}</h3>
+          {work?.words?.body && <p>{work.words.body}</p>}
+          {work?.words?.linkLabel && <a class="cta" href={work.words.linkUrl ?? '/poems'}>{work.words.linkLabel} <span class="arrow" aria-hidden="true">&rarr;</span></a>}
         </div>
       </article>
     </div>
@@ -115,8 +120,8 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
   <!-- Photos and short loops pinned to a wall. No order to them, so no numbers. -->
   <section class="wide life" aria-labelledby="life-title">
     <div class="head" data-reveal>
-      <h2 id="life-title">Life at SSW</h2>
-      <p>Photos and short clips from the office and SSW events.</p>
+      <h2 id="life-title">{wallIntro?.heading}</h2>
+      {wallIntro?.sub && <p>{wallIntro.sub}</p>}
     </div>
     <ul class="wall">
       {wall.map((item, i) => (
@@ -139,8 +144,8 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
     {posts.length > 0 && (
       <div class="list surface" data-reveal>
         <div class="section-head">
-          <h2>Writing <span class="count">{allPosts.length}</span></h2>
-          <a class="cta" href="/posts">All <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          <h2>{lists?.writing} <span class="count">{allPosts.length}</span></h2>
+          <a class="cta" href="/posts">{lists?.all} <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
         <ul class="rows">
           {posts.map((p) => (
@@ -158,8 +163,8 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
     {poems.length > 0 && (
       <div class="list surface poems" data-reveal style="--i:1">
         <div class="section-head">
-          <h2>Poems <span class="count">{allPoems.length}</span></h2>
-          <a class="cta" href="/poems">All <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          <h2>{lists?.poems} <span class="count">{allPoems.length}</span></h2>
+          <a class="cta" href="/poems">{lists?.all} <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
         <ul class="rows">
           {poems.map((p) => {
@@ -195,8 +200,8 @@ const tilts = [-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5];
             {tea.quoteSource && <cite>{tea.quoteSource}</cite>}
           </blockquote>
         )}
-        <p class="offer">I agree with him. Tea or coffee is on me, in Newcastle or online.</p>
-        <a class="btn kesri" href="/tea">Book a tea <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        {work?.tea?.body && <p class="offer">{work.tea.body}</p>}
+        {work?.tea?.linkLabel && <a class="btn kesri" href="/tea">{work.tea.linkLabel} <span class="arrow" aria-hidden="true">&rarr;</span></a>}
       </div>
       <figure class="you">
         <Photo name="hark-point" sizes="(min-width: 900px) 220px, 50vw" />

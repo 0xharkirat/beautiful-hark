@@ -27,13 +27,12 @@ const tagline = footer?.tagline ?? null;
 const colophon = footer?.colophon ?? null;
 const ext = (u?: string | null) => isExternal(u, Astro.site);
 
-// Hardcoded, not in Tina: the easter eggs and standing invitations.
-const more = [
-  { label: 'Recommendations', href: '/recommendations' },
-  { label: 'Tea with me', href: '/tea' },
-  { label: 'Hawky the phoenix', href: '/hawky' },
-  { label: 'Tags', href: '/tags' },
-];
+// The easter eggs and standing invitations, and the painting's captions.
+const more = footer?.more ?? null;
+const moreLinks = (more?.links ?? []).filter((l) => l !== null);
+const painting = footer?.painting ?? null;
+const place = (name?: string | null, note?: string | null) => [name, note].filter(Boolean).join(', ');
+const ui = config?.ui;
 ---
 
 <footer class="site-footer">
@@ -52,7 +51,7 @@ const more = [
         </p>
       )}
       <button type="button" class="btn outline sm jump" data-cmdk-open>
-        <Icon name="search" size={14} /> Search <Kbd />
+        <Icon name="search" size={14} /> {ui?.search} <Kbd />
       </button>
     </div>
 
@@ -68,15 +67,15 @@ const more = [
     ))}
 
     <div class="col">
-      <p class="col-head">More</p>
+      <p class="col-head">{more?.heading}</p>
       <ul>
-        {more.map((l) => <li><a href={l.href} class="tap">{l.label}</a></li>)}
+        {moreLinks.map((l) => <li><a href={l.href ?? '#'} class="tap" data-tina-field={tinaField(l, 'label')}>{l.label}</a></li>)}
       </ul>
     </div>
   </div>
 
   <div class="container bottom">
-    <ul class="social" aria-label="Elsewhere">
+    <ul class="social" aria-label={footer?.elsewhere ?? undefined}>
       {social.map((s) => {
         const meta = SOCIAL[s.icon?.name ?? ''] ?? { label: s.icon?.name ?? 'Link', icon: 'globe' as IconName };
         return (
@@ -121,8 +120,8 @@ const more = [
   -->
   <figure class="art">
     <div class="container art-head">
-      <p class="what">One water, two homes</p>
-      <p class="sub">Amritsar, where I was born. Newcastle, where I live.</p>
+      <p class="what">{painting?.title}</p>
+      <p class="sub">{[place(painting?.left, painting?.leftNote), place(painting?.right, painting?.rightNote)].filter(Boolean).map((t) => `${t}.`).join(' ')}</p>
     </div>
     <div class="canvas">
       <div class="pane west">
@@ -148,7 +147,7 @@ const more = [
           loading="lazy"
           decoding="async"
         />
-        <span class="chip"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar</span>
+        <span class="chip">{painting?.leftPunjabi && <span class="gurmukhi" lang="pa">{painting.leftPunjabi}</span>} {painting?.left}</span>
       </div>
       <div class="pane east" aria-hidden="true">
         <img
@@ -173,12 +172,12 @@ const more = [
           loading="lazy"
           decoding="async"
         />
-        <span class="chip">Newcastle <span class="dot"></span></span>
+        <span class="chip">{painting?.right} <span class="dot"></span></span>
       </div>
     </div>
     <figcaption class="container caption">
-      <span class="badge"><span class="gurmukhi" lang="pa">ਅੰਮ੍ਰਿਤਸਰ</span> Amritsar, where I was born</span>
-      <span class="badge end">Newcastle, where I live <span class="dot" aria-hidden="true"></span></span>
+      <span class="badge">{painting?.leftPunjabi && <span class="gurmukhi" lang="pa">{painting.leftPunjabi}</span>} {place(painting?.left, painting?.leftNote)}</span>
+      <span class="badge end">{place(painting?.right, painting?.rightNote)} <span class="dot" aria-hidden="true"></span></span>
     </figcaption>
   </figure>
 </footer>

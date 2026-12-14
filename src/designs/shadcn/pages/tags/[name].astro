@@ -26,6 +26,8 @@ const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-AU', 
 const counts = new Map<string, number>();
 for (const p of all) for (const t of p.tags ?? []) if (t?.tag?.name) counts.set(t.tag.name, (counts.get(t.tag.name) ?? 0) + 1);
 const others = [...counts.keys()].filter((t) => slugify(t) !== name).sort();
+import { getUi } from '../../../../lib/ui';
+const ui = await getUi();
 ---
 
 <Base title={`#${pretty} | Tales of Hark`} description={`Posts tagged ${pretty}.`}>
@@ -33,7 +35,7 @@ const others = [...counts.keys()].filter((t) => slugify(t) !== name).sort();
     <nav aria-label="Breadcrumb">
       <ol class="crumbs">
         <li><a href="/">Home</a></li>
-        <li><a href="/tags">Tags</a></li>
+        <li><a href="/tags">{ui.tags?.heading}</a></li>
         <li><span aria-current="page">{pretty}</span></li>
       </ol>
     </nav>

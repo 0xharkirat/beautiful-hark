@@ -396,7 +396,9 @@ video.bloom {
   transition: filter var(--time-3) ease;
 }
 .bloom:hover :is(img, video),
-.bloom:focus-within :is(img, video),
+/* :focus-visible, not :focus-within. A mouse click on the film's Pause button
+   left focus inside, so the film stayed in colour after the pointer left. */
+.bloom:has(:focus-visible) :is(img, video),
 .bloom.is-lit :is(img, video),
 img.bloom:hover,
 img.bloom.is-lit,

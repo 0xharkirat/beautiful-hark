@@ -93,6 +93,16 @@ const mp4Of = (src: string) => src.replace(/\.webm$/, '.mp4');
 </section>
 
 <script>
+  import { heroSound } from '../../../../lib/hero-sound';
+
+  // Sound on hover, or on a click on the film (see lib/hero-sound.ts).
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('figure.film').forEach((fig) => {
+      const v = fig.querySelector<HTMLVideoElement>('video[data-film]');
+      if (v) heroSound(fig, v);
+    });
+  });
+
   document.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-film-pause]');
     if (!btn) return;

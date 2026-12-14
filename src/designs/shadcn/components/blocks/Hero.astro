@@ -102,6 +102,7 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefine
 
 <script>
   import { afterLoad } from '../../../../lib/after-load';
+  import { heroSound } from '../../../../lib/hero-sound';
 
   function wireFilm() {
     document.querySelectorAll<HTMLElement>('[data-film]').forEach((fig) => {
@@ -131,6 +132,7 @@ const poster = videoSrc ? videoSrc.replace(/\.webm$/, '-poster.webp') : undefine
       paint();
       if (fig.dataset.bound) return;
       fig.dataset.bound = '1';
+      heroSound(video, video, { onChange: () => requestAnimationFrame(paint) });
       sound.addEventListener('click', () => {
         video.muted = !video.muted;
         if (!video.muted) void video.play().catch(() => {});

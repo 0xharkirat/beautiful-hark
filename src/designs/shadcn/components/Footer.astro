@@ -4,7 +4,6 @@ import type { CmsGlobal } from '../../../lib/data';
 import { isExternal } from '../../../lib/links';
 import Icon from './ui/Icon.astro';
 import type { IconName } from '../../../lib/icons';
-import Kbd from './ui/Kbd.astro';
 
 interface Props {
   config?: CmsGlobal | null;
@@ -32,7 +31,6 @@ const more = footer?.more ?? null;
 const moreLinks = (more?.links ?? []).filter((l) => l !== null);
 const painting = footer?.painting ?? null;
 const place = (name?: string | null, note?: string | null) => [name, note].filter(Boolean).join(', ');
-const ui = config?.ui;
 ---
 
 <footer class="site-footer">
@@ -50,9 +48,6 @@ const ui = config?.ui;
           >{tagline.label}</a>{tagline.suffix && <span data-tina-field={tinaField(tagline, 'suffix')}>{tagline.suffix}</span>}
         </p>
       )}
-      <button type="button" class="btn outline sm jump" data-cmdk-open>
-        <Icon name="search" size={14} /> {ui?.search} <Kbd />
-      </button>
     </div>
 
     {columns.map((col) => (
@@ -132,7 +127,7 @@ const ui = config?.ui;
           sizes="(min-width: 760px) 100vw, 200vw"
           width="1920"
           height="440"
-          alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
+          alt="Watercolour. On the left, Amritsar by its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
           loading="lazy"
           decoding="async"
         />
@@ -143,7 +138,7 @@ const ui = config?.ui;
           sizes="(min-width: 760px) 100vw, 200vw"
           width="1920"
           height="440"
-          alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
+          alt="The same painting at night. Amritsar is lit gold and Nobbys Lighthouse throws a beam over the harbour."
           loading="lazy"
           decoding="async"
         />
@@ -177,7 +172,7 @@ const ui = config?.ui;
     </div>
     <figcaption class="container caption">
       <span class="badge">{painting?.leftPunjabi && <span class="gurmukhi" lang="pa">{painting.leftPunjabi}</span>} {place(painting?.left, painting?.leftNote)}</span>
-      <span class="badge end">{place(painting?.right, painting?.rightNote)} <span class="dot" aria-hidden="true"></span></span>
+      <span class="badge end">{place(painting?.right, painting?.rightNote)}</span>
     </figcaption>
   </figure>
 </footer>

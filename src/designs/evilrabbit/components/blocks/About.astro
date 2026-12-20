@@ -44,7 +44,7 @@ const idOf = (t?: string | null, i = 0) =>
     </div>
 
     {data.profileImage && (
-      <figure class="portrait reg bloom" data-tina-field={tinaField(data, 'profileImage')}>
+      <figure class="portrait bloom" data-tina-field={tinaField(data, 'profileImage')}>
         <Image
           src={data.profileImage}
           alt={data.imageCaption ?? ''}
@@ -66,7 +66,7 @@ const idOf = (t?: string | null, i = 0) =>
   </div>
 
   {sections.map((section, i) => (
-    <section class="part sec" id={idOf(section.title, i)} data-reveal data-tina-field={tinaField(section)}>
+    <section class="part sec" id={idOf(section.title, i)} data-tina-field={tinaField(section)}>
       {section.title && <h2>{section.title}</h2>}
       {section.content && (
         <div class="prose mt-3">
@@ -172,12 +172,6 @@ const idOf = (t?: string | null, i = 0) =>
     color: var(--ink-2);
     text-decoration: none;
     border-bottom: 1px solid var(--rule);
-  }
-  .toc a::before {
-    content: counter(toc, decimal-leading-zero);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-3);
   }
   .toc a:hover { color: var(--ink); }
 

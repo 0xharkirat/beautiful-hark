@@ -29,7 +29,7 @@ const ui = await getUi();
   <section class="wide sec">
     <ul class="cells grid">
       {all.map(([name, n], i) => (
-        <li data-reveal style={`--i:${i % 6}`}>
+        <li style={`--i:${i % 6}`}>
           <a href={`/tags/${slug(name)}`} class="tag-cell">
             <span class="name">{name}</span>
             <span class="meta">{n} {n === 1 ? 'post' : 'posts'}</span>
@@ -47,7 +47,6 @@ const ui = await getUi();
   .grid { margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (max-width: 899px) { .fill { display: none; } }
-  .fill { background-image: radial-gradient(var(--rule-2) 1px, transparent 1px) !important; background-size: 16px 16px !important; }
   .tag-cell {
     display: grid;
     gap: 6px;

@@ -164,13 +164,6 @@ const teas = (data?.teas ?? []).flatMap((t) =>
     gap: 16px;
   }
   .tea-name { font-size: 19px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; }
-  .tea-name::after {
-    content: ' →';
-    font-family: var(--font-mono);
-    color: var(--ink-3);
-    transition: color var(--time-1) ease;
-  }
-  .tea:hover .tea-name::after { color: var(--accent); }
   .tea-len { flex: none; }
   .tea-where { font-size: 15px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 </style>

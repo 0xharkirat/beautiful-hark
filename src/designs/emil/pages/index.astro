@@ -24,8 +24,6 @@ const shortDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }) : '';
 
 const strip = wall.filter((w) => w.photo).slice(0, 4);
-const arrow =
-  '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
 const out =
   '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>';
 ---
@@ -71,7 +69,7 @@ const out =
       <section class="section" aria-labelledby="writing-h">
         <div class="section-head">
           <h2 id="writing-h">{lists?.writing}</h2>
-          <a class="more" href="/posts">{lists?.all} {allPosts.length} <Fragment set:html={arrow} /></a>
+          <a class="more" href="/posts">{lists?.all} {allPosts.length}</a>
         </div>
         <ul class="rows">
           {posts.map((p) => (
@@ -90,7 +88,7 @@ const out =
       <section class="section" aria-labelledby="poems-h">
         <div class="section-head">
           <h2 id="poems-h">{lists?.poems}</h2>
-          <a class="more" href="/poems">{lists?.all} {allPoems.length} <Fragment set:html={arrow} /></a>
+          <a class="more" href="/poems">{lists?.all} {allPoems.length}</a>
         </div>
         <ul class="rows">
           {poems.map((p) => {
@@ -111,7 +109,7 @@ const out =
     <section class="section" aria-labelledby="road-h">
       <div class="section-head">
         <h2 id="road-h">{journeyIntro?.heading}</h2>
-        {journeyIntro?.moreLabel && <a class="more" href="/about">{journeyIntro.moreLabel} <Fragment set:html={arrow} /></a>}
+        {journeyIntro?.moreLabel && <a class="more" href="/about">{journeyIntro.moreLabel}</a>}
       </div>
       <ol class="road">
         {journey.map((stop) => (
@@ -128,15 +126,9 @@ const out =
 
     <section class="section" aria-labelledby="recs-h">
       <div class="section-head">
-        <h2 id="recs-h">{work?.recs?.title}</h2>
+        <h2 id="recs-h"><a class="recs-link" href="/recommendations">{work?.recs?.title}</a></h2>
       </div>
-      <a class="recs-card" href="/recommendations">
-        <span>
-          <span class="rc-title">{work?.recs?.title}</span>
-          <span class="meta">{work?.recs?.body}</span>
-        </span>
-        <span class="rc-go" aria-hidden="true"><Fragment set:html={arrow} /></span>
-      </a>
+      <p class="recs-body">{work?.recs?.body}</p>
     </section>
 
     <section class="section tea" aria-labelledby="tea-h">
@@ -224,36 +216,9 @@ const out =
     color: var(--ink-2);
   }
 
-  .recs-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 14px 16px;
-    border-radius: var(--radius-lg);
-    background: var(--raised);
-    box-shadow: var(--shadow-sm);
-    text-decoration: none;
-    transition: box-shadow var(--time-2) ease, scale var(--time-press) var(--ease-out);
-  }
-  .recs-card > span:first-child { display: grid; gap: 2px; }
-  .rc-title { font-weight: 500; }
-  .rc-go {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
-    background: var(--sunken);
-    color: var(--ink-2);
-    transition: translate var(--time-2) var(--ease-out);
-  }
-  .recs-card:active { scale: 0.985; }
-  @media (hover: hover) and (pointer: fine) {
-    .recs-card:hover { box-shadow: var(--shadow-md); }
-    .recs-card:hover .rc-go { translate: 3px 0; }
-  }
+  .recs-link { color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
+  .recs-link:hover { text-decoration-color: currentColor; }
+  .recs-body { margin: 0; color: var(--ink-2); }
 
   .tea blockquote {
     margin: 0 0 12px;

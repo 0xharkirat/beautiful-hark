@@ -47,12 +47,12 @@ const fmt = (d?: string | null) =>
         <h2 id="path" class="h2">{journeyIntro?.heading}</h2>
         {journeyIntro?.sub && <p>{journeyIntro.sub}</p>}
       </div>
-      {journeyIntro?.moreLabel && <a class="btn outline sm" href="/about">{journeyIntro.moreLabel} <Icon name="arrowRight" /></a>}
+      {journeyIntro?.moreLabel && <a class="btn outline sm" href="/about">{journeyIntro.moreLabel}</a>}
     </div>
 
     <ol class="stops">
       {early.map((stop, i) => (
-        <li class="stop" data-reveal style={`--i:${i}`}>
+        <li class="stop" style={`--i:${i}`}>
           <p class="year tabular">{stop.year}</p>
           <p class="place"><Icon name="mapPin" size={13} /> {stop.place}</p>
           <h3 class="stop-title">{stop.title}</h3>
@@ -61,7 +61,7 @@ const fmt = (d?: string | null) =>
       ))}
     </ol>
 
-    <div class="found" data-reveal>
+    <div class="found">
       <p class="found-meta"><span class="year tabular">2024</span> <span class="muted"><Icon name="mapPin" size={13} /> {found?.where}</span></p>
       <p class="sign">
         {found?.signLabel && <span class="sr-only">{found.signLabel}</span>}
@@ -85,7 +85,7 @@ const fmt = (d?: string | null) =>
     </div>
 
     <div class="bento">
-      <article class="card work" data-reveal>
+      <article class="card work">
         <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 1000px) 780px, 92vw" />
         <div class="card-header">
           <span class="eyebrow"><Icon name="code" size={14} /> {work?.software?.title}</span>
@@ -96,9 +96,7 @@ const fmt = (d?: string | null) =>
         </div>
         {(work?.software?.stack ?? []).length > 0 && (
           <div class="card-content">
-            <ul class="badges" aria-label="What I work with">
-              {(work?.software?.stack ?? []).filter(Boolean).map((t) => <li class="badge secondary">{t}</li>)}
-            </ul>
+            <p class="stack">{(work?.software?.stack ?? []).filter(Boolean).join(', ')}</p>
           </div>
         )}
         <div class="card-footer">
@@ -111,7 +109,7 @@ const fmt = (d?: string | null) =>
         </div>
       </article>
 
-      <article class="card video" data-reveal style="--i:1">
+      <article class="card video" style="--i:1">
         <Photo class="shot" name="slashnew-camera" sizes="(min-width: 1000px) 390px, 92vw" />
         <div class="card-header">
           <span class="eyebrow"><Icon name="film" size={14} /> {work?.videos?.title}</span>
@@ -125,7 +123,7 @@ const fmt = (d?: string | null) =>
         )}
       </article>
 
-      <article class="card words" data-reveal style="--i:2">
+      <article class="card words" style="--i:2">
         <div class="card-header">
           <span class="eyebrow"><Icon name="feather" size={14} /> {work?.words?.title}</span>
           <h3 class="card-title">{work?.words?.headline}</h3>
@@ -141,12 +139,12 @@ const fmt = (d?: string | null) =>
         )}
         {work?.words?.linkLabel && (
           <div class="card-footer">
-            <a class="btn outline sm" href={work.words.linkUrl ?? '/poems'}>{work.words.linkLabel} <Icon name="arrowRight" /></a>
+            <a class="btn outline sm" href={work.words.linkUrl ?? '/poems'}>{work.words.linkLabel}</a>
           </div>
         )}
       </article>
 
-      <article class="card tea" data-reveal style="--i:3">
+      <article class="card tea" style="--i:3">
         <div class="tea-body">
           <div class="card-header">
             <span class="eyebrow"><Icon name="coffee" size={14} /> {work?.tea?.title}</span>
@@ -160,7 +158,7 @@ const fmt = (d?: string | null) =>
           </div>
           {work?.tea?.linkLabel && (
             <div class="card-footer">
-              <a class="btn sm" href="/tea">{work.tea.linkLabel} <Icon name="arrowRight" /></a>
+              <a class="btn sm" href="/tea">{work.tea.linkLabel}</a>
             </div>
           )}
         </div>
@@ -175,7 +173,6 @@ const fmt = (d?: string | null) =>
       <div class="section-head">
         <div>
           <h2 id="latest" class="h2">{lists?.latest}</h2>
-          <p>{allPosts.length} posts and {allPoems.length} poems so far.</p>
         </div>
         <div class="tabs-list" role="tablist" aria-label="Latest writing">
           <button type="button" class="tab" role="tab" id="t-posts" data-panel="p-posts" aria-selected="true" tabindex="0">
@@ -200,12 +197,11 @@ const fmt = (d?: string | null) =>
                   )}
                 </span>
                 <span class="end">{fmt(p.date)}</span>
-                <Icon name="chevronRight" class="chev" />
               </a>
             </li>
           ))}
         </ul>
-        <div class="list-foot"><a class="btn ghost sm" href="/posts">{lists?.all} {allPosts.length} <Icon name="arrowRight" /></a></div>
+        <div class="list-foot"><a class="btn ghost sm" href="/posts">{lists?.all} {allPosts.length}</a></div>
       </div>
 
       <div class="card" id="p-poems" role="tabpanel" aria-labelledby="t-poems" hidden>
@@ -219,12 +215,11 @@ const fmt = (d?: string | null) =>
                   <span class="sub">{p.language}</span>
                 </span>
                 <span class="end">{fmt(p.date)}</span>
-                <Icon name="chevronRight" class="chev" />
               </a>
             </li>
           ))}
         </ul>
-        <div class="list-foot"><a class="btn ghost sm" href="/poems">{lists?.all} {allPoems.length} <Icon name="arrowRight" /></a></div>
+        <div class="list-foot"><a class="btn ghost sm" href="/poems">{lists?.all} {allPoems.length}</a></div>
       </div>
     </div>
   </section>
@@ -238,7 +233,7 @@ const fmt = (d?: string | null) =>
     </div>
     <ul class="wall">
       {wall.map((item, i) => (
-        <li data-reveal style={`--i:${i % 4}`}>
+        <li style={`--i:${i % 4}`}>
           <figure>
             {item.clip ? <Clip name={item.clip} /> : <Photo name={item.photo!} sizes="(min-width: 1100px) 280px, (min-width: 700px) 32vw, 46vw" />}
             <figcaption>{item.caption}</figcaption>
@@ -369,7 +364,7 @@ const fmt = (d?: string | null) =>
     .video :global(.shot) { flex: 1 1 auto; aspect-ratio: auto; height: 0; min-height: 220px; }
   }
   .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
-  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .stack { margin: 0; font-size: 14px; color: var(--muted-foreground); }
   .verse { margin: 0; font-size: 28px; line-height: 1.6; font-weight: 500; }
   .verse-src { margin: 4px 0 0; font-size: 13px; }
 

@@ -37,8 +37,7 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     </div>
 
     {data.profileImage && (
-      <figure class="portrait" data-tilt="5" data-tina-field={tinaField(data, 'profileImage')}>
-        <span class="glare" aria-hidden="true"></span>
+      <figure class="portrait" data-tina-field={tinaField(data, 'profileImage')}>
         <Image
           src={data.profileImage}
           alt={data.imageCaption ?? ''}
@@ -58,7 +57,7 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
 
   <div class="parts">
     {sections.map((section, i) => (
-      <section class="part" id={`s-${i + 1}`} data-reveal data-tina-field={tinaField(section)}>
+      <section class="part" id={`s-${i + 1}`} data-tina-field={tinaField(section)}>
         {section.title && (
           <h2>
             {section.title}
@@ -77,8 +76,8 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     <div class="gallery-wrap">
       <h2 class="g-title">More photos</h2>
       <div data-tina-field={tinaField(data, 'gallery')} class="gallery">
-        {gallery.map((g, i) => (
-          <figure style={`--t:${[-3, 2, -1.5, 3][i % 4]}deg`}>
+        {gallery.map((g) => (
+          <figure>
             {g.url && (
               <Image src={g.url} alt={g.alt ?? ''} width={800} height={600} format="webp" quality={80} data-blur />
             )}
@@ -130,7 +129,6 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     border-radius: 28px;
     background: var(--raised);
     box-shadow: var(--shadow-3), var(--lip);
-    rotate: 2deg;
     width: min(100%, 460px);
     justify-self: center;
   }
@@ -155,16 +153,6 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     align-items: baseline;
     gap: 12px;
     font-size: clamp(24px, 2.6vw, 30px);
-  }
-  .part h2::before {
-    content: '';
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    translate: 0 -0.12em;
-    background: radial-gradient(circle at 35% 35%, #ffe2a8, var(--kesri) 60%);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--kesri) 20%, transparent);
   }
   .part :global(.prose) { margin-top: 16px; max-width: var(--measure); }
   @media (min-width: 960px) {
@@ -191,10 +179,7 @@ const gallery = (data.gallery ?? []).filter((g) => g !== null);
     border-radius: 8px;
     background: var(--raised);
     box-shadow: var(--shadow-2), var(--lip);
-    rotate: var(--t);
-    transition: rotate 600ms var(--spring), scale 600ms var(--spring), box-shadow 300ms ease;
   }
-  .gallery figure:hover { rotate: 0deg; scale: 1.04; box-shadow: var(--shadow-3), var(--lip); }
   .gallery :global(img) {
     --pic-r: 4px;
     display: block;

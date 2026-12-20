@@ -17,7 +17,6 @@ const { journey, wall, copy } = await getHomeSections();
 const { tabla, journeyIntro, work, wallIntro, lists } = copy;
 // This design ends its section headings with a full stop; the shared words in Tina don't.
 const media = (await getUi()).media;
-const dot = (s?: string | null) => (s && !/[.!?]$/.test(s) ? `${s}.` : s);
 const data = home.data?.page;
 const allPosts = await listPosts();
 const allPoems = await listPoems();
@@ -51,8 +50,8 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
 
   <!-- ── The tabla reel, hung like an exhibit on the grid ── -->
   <section class="wide sec exhibit" id="tabla" aria-labelledby="tabla-title">
-    <div class="ex-copy" data-reveal>
-      <h2 id="tabla-title">{dot(tabla?.heading)}</h2>
+    <div class="ex-copy">
+      <h2 id="tabla-title">{tabla?.heading}</h2>
       {tabla?.body && <p>{tabla.body}</p>}
 
       <div class="controls">
@@ -87,9 +86,8 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
       </div>
     </div>
 
-    <!-- The plate: a dot grid, the reel at its centre, crop marks on its
-         corners and dimension lines along two edges, like a drawing. -->
-    <figure class="plate" data-reveal style="--i:1">
+    <!-- The plate: the reel, its picker, and its caption. -->
+    <figure class="plate" style="--i:1">
       {hostedReels.length > 1 && (
         <div class="pick cells" role="group" aria-label="Choose a reel">
           {hostedReels.map((r, i) => (
@@ -107,14 +105,13 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
               data-note={r.note}
               data-label={spoken(r)}
             >
-              <span class="n">{String(i + 1).padStart(2, '0')}</span>
               <span class="pt">{r.title}</span>
               <span class="pd">{clock(r.seconds ?? 0)}</span>
             </button>
           ))}
         </div>
       )}
-      <div class="mount reg bloom" data-reel style={`--ar: ${ratio(reel)}`}>
+      <div class="mount bloom" data-reel style={`--ar: ${ratio(reel)}`}>
         <video
           poster={`${reel.src}-poster.webp`}
           width={reel.w}
@@ -147,7 +144,7 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
       </figcaption>
     </figure>
 
-    <div class="more" data-reveal style="--i:2">
+    <div class="more" style="--i:2">
       <h3>More on Instagram</h3>
       <ul>
         {others.map((r) => (
@@ -168,15 +165,15 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
 
   <!-- ── The route. A real sequence, so the years are the index. ── -->
   <section class="wide sec route" aria-labelledby="route-title">
-    <div class="head" data-reveal>
-      <h2 id="route-title">{dot(journeyIntro?.heading)}</h2>
-      {journeyIntro?.moreLabel && <a class="note" href="/about">{journeyIntro.moreLabel} <span class="arr" aria-hidden="true">→</span></a>}
+    <div class="head">
+      <h2 id="route-title">{journeyIntro?.heading}</h2>
+      {journeyIntro?.moreLabel && <a class="note" href="/about">{journeyIntro.moreLabel}</a>}
     </div>
-    {journeyIntro?.sub && <p class="sub" data-reveal>{journeyIntro.sub}</p>}
+    {journeyIntro?.sub && <p class="sub">{journeyIntro.sub}</p>}
 
     <ol class="legs">
       {journey.map((stop, i) => (
-        <li data-reveal style={`--i:${i}`}>
+        <li style={`--i:${i}`}>
           <span class="yr">{stop.year}</span>
           <span class="place">{stop.place}</span>
           <div class="what">
@@ -196,12 +193,12 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
 
   <!-- ── What I make: an uneven grid, two rows. ── -->
   <section class="wide sec make" aria-labelledby="make-title">
-    <div class="head" data-reveal>
-      <h2 id="make-title">{dot(work?.heading)}</h2>
+    <div class="head">
+      <h2 id="make-title">{work?.heading}</h2>
     </div>
 
     <div class="cells bench">
-      <article class="cell sw bloom" data-reveal>
+      <article class="cell sw bloom">
         <Photo class="shot" name="ssw-tv-code" sizes="(min-width: 900px) 640px, 92vw" />
         <div class="body">
           <h3>{work?.software?.title}</h3>
@@ -212,7 +209,7 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
         </div>
       </article>
 
-      <article class="cell vid bloom" data-reveal style="--i:1">
+      <article class="cell vid bloom" style="--i:1">
         <Photo class="shot" name="slashnew-camera" sizes="(min-width: 900px) 460px, 92vw" />
         <div class="body">
           <h3>{work?.videos?.title}</h3>
@@ -221,16 +218,16 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
         </div>
       </article>
 
-      <article class="cell words" data-reveal style="--i:2">
+      <article class="cell words" style="--i:2">
         <div class="body">
           <h3>{work?.words?.title}</h3>
           {work?.words?.body && <p>{work.words.body}</p>}
           {work?.words?.verse && <p class="verse gurmukhi" lang="pa">{work.words.verse}</p>}
-          {work?.words?.linkLabel && <a class="go" href={work.words.linkUrl ?? '/poems'}>{work.words.linkLabel} <span class="arr" aria-hidden="true">→</span></a>}
+          {work?.words?.linkLabel && <a class="go" href={work.words.linkUrl ?? '/poems'}>{work.words.linkLabel}</a>}
         </div>
       </article>
 
-      <article class="cell tea bloom" data-reveal style="--i:3">
+      <article class="cell tea bloom" style="--i:3">
         <div class="body">
           <h3>{work?.tea?.title}</h3>
           {tea?.quote && (
@@ -240,7 +237,7 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
             </blockquote>
           )}
           {work?.tea?.body && <p>{work.tea.body}</p>}
-          {work?.tea?.linkLabel && <a class="btn" href="/tea">{work.tea.linkLabel} <span class="arr" aria-hidden="true">→</span></a>}
+          {work?.tea?.linkLabel && <a class="btn" href="/tea">{work.tea.linkLabel}</a>}
         </div>
         <Photo class="you" name="hark-point" sizes="(min-width: 900px) 220px, 40vw" />
       </article>
@@ -251,17 +248,17 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
   <section class="wide sec shelf" aria-label="Writing and poems">
     {posts.length > 0 && (
       <div class="writing">
-        <div class="head" data-reveal>
+        <div class="head">
           <h2>{lists?.writing}</h2>
-          <a class="note" href="/posts">{lists?.all} {allPosts.length} <span class="arr" aria-hidden="true">→</span></a>
+          <a class="note" href="/posts">{lists?.all} {allPosts.length}</a>
         </div>
         <ul class="rows">
           {posts.map((p, i) => (
-            <li data-reveal style={`--i:${i}`}>
+            <li style={`--i:${i}`}>
               <a href={`/posts/${p._sys.filename}`} class="row dated">
                 <span class="meta">{short(p.date)}</span>
                 <span class="title">{p.title}</span>
-                <span class="arr" aria-hidden="true">→</span>
+               
               </a>
             </li>
           ))}
@@ -271,15 +268,15 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
 
     {poems.length > 0 && (
       <div class="poems">
-        <div class="head" data-reveal>
+        <div class="head">
           <h2>{lists?.poems}</h2>
-          <a class="note" href="/poems">{lists?.all} {allPoems.length} <span class="arr" aria-hidden="true">→</span></a>
+          <a class="note" href="/poems">{lists?.all} {allPoems.length}</a>
         </div>
         <ul class="rows">
           {poems.map((p, i) => {
             const pa = (p.language ?? '').toLowerCase() === 'punjabi';
             return (
-              <li data-reveal style={`--i:${i}`}>
+              <li style={`--i:${i}`}>
                 <a href={`/poems/${p._sys.filename}`} class="row">
                   <span class:list={['title', { pa }]}><PoemTitle title={p.title} pa={pa} /></span>
                   <span class="meta">{year(p.date)}</span>
@@ -294,8 +291,8 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
 
   <!-- ── Life at SSW: a contact sheet. No order, so no numbers. ── -->
   <section class="wide sec life" aria-labelledby="life-title">
-    <div class="head" data-reveal>
-      <h2 id="life-title">{dot(wallIntro?.heading)}</h2>
+    <div class="head">
+      <h2 id="life-title">{wallIntro?.heading}</h2>
       {wallIntro?.hint && <span class="note">{wallIntro.hint}</span>}
     </div>
     <ul class="cells sheet">
@@ -608,9 +605,6 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
     gap: 8px;
     margin: 0;
     padding: clamp(16px, 2vw, 28px) clamp(16px, 3vw, 40px);
-    background-image: radial-gradient(var(--rule-2) 1px, transparent 1px);
-    background-size: 16px 16px;
-    background-position: center;
   }
   /* The switch: two hairline cells over the plate, the live one marked by a
      red rule along its top edge. */
@@ -690,9 +684,6 @@ const ratio = (r: typeof reel) => `${r.w ?? 9} / ${r.h ?? 16}`;
     width: min(100%, 380px);
     padding: 6px 0 4px;
     font-size: 14px;
-    /* Paper behind the words, so the dot grid never runs through them. */
-    background: var(--paper);
-    box-shadow: 0 0 0 4px var(--paper);
   }
   .plate .t { font-weight: 500; }
   .plate figcaption .note { flex-basis: 100%; color: var(--ink-3); }

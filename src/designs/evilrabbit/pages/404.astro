@@ -8,7 +8,6 @@ const links = (nf?.links ?? []).filter((l) => l?.href && l.label);
 
 <Base title={nf?.heading ?? '404'} description={nf?.body ?? ''}>
   <section class="wide nf">
-    <div class="code" aria-hidden="true">404</div>
     <div class="cells grid">
       <div class="msg">
         <h1>Error 404 - {nf?.heading}</h1>
@@ -18,7 +17,7 @@ const links = (nf?.links ?? []).filter((l) => l?.href && l.label);
           {links.map((l) => <li><a href={l!.href} class="btn ghost">{l!.label}</a></li>)}
         </ul>
       </div>
-      <figure class="pic reg bloom">
+      <figure class="pic bloom">
         <Photo name="hark-shrug" sizes="(min-width: 900px) 420px, 80vw" eager />
       </figure>
     </div>
@@ -27,17 +26,6 @@ const links = (nf?.links ?? []).filter((l) => l?.href && l.label);
 
 <style>
   .nf { padding-top: clamp(24px, 4vw, 48px); }
-  .code {
-    font-family: var(--font-mono);
-    font-size: clamp(120px, 30vw, 380px);
-    font-weight: 500;
-    line-height: 0.8;
-    letter-spacing: -0.08em;
-    color: transparent;
-    -webkit-text-stroke: 1px var(--ink-3);
-    margin: 0 0 clamp(24px, 4vw, 48px) -0.06em;
-    user-select: none;
-  }
   .grid { grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 900px) { .grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
   .msg { display: grid; align-content: start; gap: 16px; padding: clamp(20px, 3vw, 40px); }

@@ -178,9 +178,7 @@ const isActive = (href: string) => {
 
 <style>
   /*
-    A floating bar of frosted glass. It sticks a few pixels under the top edge,
-    with a hairline ring, a highlight along its top lip and a soft fall of
-    shadow, so it reads as an object resting above the page.
+    A sticky bar a few pixels under the top edge, with a hairline ring.
   */
   .site-head {
     position: sticky;
@@ -197,10 +195,8 @@ const isActive = (href: string) => {
     gap: 12px;
     padding: 6px 6px 6px 8px;
     border-radius: 22px;
-    background: color-mix(in oklab, var(--raised) 76%, transparent);
-    backdrop-filter: blur(18px) saturate(1.6);
-    -webkit-backdrop-filter: blur(18px) saturate(1.6);
-    box-shadow: var(--shadow-2), var(--lip);
+    background: var(--raised);
+    box-shadow: 0 0 0 1px var(--hair);
   }
 
   .wordmark {

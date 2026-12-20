@@ -33,7 +33,7 @@ const ui = await getUi();
   </div>
 
   {[...byYear.entries()].map(([year, group]) => (
-    <section class="wide sec year" data-reveal>
+    <section class="wide sec year">
       <h2 class="y">{year}<span class="n">{group.length}</span></h2>
       <ul class="rows">
         {group.map((p) => (

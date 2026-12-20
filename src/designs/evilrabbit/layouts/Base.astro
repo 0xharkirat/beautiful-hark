@@ -44,7 +44,6 @@ const config = (await getGlobal()).data?.global ?? null;
     <a href="#main" class="skip-link">Skip to content</a>
     <DesignHint />
     <NoScript current="evilrabbit" />
-    <div class="progress" aria-hidden="true"></div>
     <TinaIsland name="global" wrapper={islands.global.wrapper}>
       <Header config={config} />
     </TinaIsland>
@@ -60,37 +59,6 @@ const config = (await getGlobal()).data?.global ?? null;
 
     <script>
       import { slowNetwork } from '../../../lib/after-load';
-      /*
-        Small behaviours every page shares.
-
-        Reveal: anything with data-reveal gets .in the first time it is on
-        screen. One observer per page load, dropped on the next navigation.
-
-      */
-      let io: IntersectionObserver | null = null;
-
-      function reveal() {
-        io?.disconnect();
-        const items = document.querySelectorAll<HTMLElement>('[data-reveal]:not(.in)');
-        if (!('IntersectionObserver' in window)) {
-          items.forEach((el) => el.classList.add('in'));
-          return;
-        }
-        io = new IntersectionObserver(
-          (entries) => {
-            for (const e of entries) {
-              if (!e.isIntersecting) continue;
-              e.target.classList.add('in');
-              io?.unobserve(e.target);
-            }
-          },
-          { rootMargin: '0px 0px -12% 0px' },
-        );
-        items.forEach((el) => io?.observe(el));
-      }
-
-      document.addEventListener('astro:page-load', reveal);
-
       // Loop: a [data-loop] block runs its animations only while on screen.
       let loops: IntersectionObserver | null = null;
       function pauseHidden() {

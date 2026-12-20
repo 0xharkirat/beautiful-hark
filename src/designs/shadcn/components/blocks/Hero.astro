@@ -4,7 +4,6 @@ import { Image } from 'astro:assets';
 import { tinaField } from '@tinacms/astro/tina-field';
 import type { HeroBlock } from '../../../../lib/data';
 import Icon from '../ui/Icon.astro';
-import Kbd from '../ui/Kbd.astro';
 
 interface Props { data: HeroBlock }
 
@@ -24,11 +23,7 @@ const words = (await getUi()).media;
 <section class="hero container">
   <div class="copy">
     {data.role && (
-      <a class="badge announce" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'role')}>
-        <span class="dot" aria-hidden="true"></span>
-        {data.role}
-        <Icon name="arrowRight" size={12} />
-      </a>
+      <p class="role" data-tina-field={tinaField(data, 'role')}>{data.role}</p>
     )}
 
     {data.headline && (
@@ -43,15 +38,10 @@ const words = (await getUi()).media;
     {data.lede && <p class="hello" data-tina-field={tinaField(data, 'lede')}>{data.lede}</p>}
 
     <div class="actions">
-      {data.primaryLabel && <a class="btn lg" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'primaryLabel')}>{data.primaryLabel} <Icon name="arrowRight" /></a>}
+      {data.primaryLabel && <a class="btn lg" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'primaryLabel')}>{data.primaryLabel}</a>}
       {data.secondaryLabel && <a class="btn outline lg" href={data.secondaryHref ?? '/tea'} data-tina-field={tinaField(data, 'secondaryLabel')}><Icon name="coffee" /> {data.secondaryLabel}</a>}
     </div>
 
-    <p class="hint">
-      <button type="button" class="hint-btn" data-cmdk-open>
-        Press <Kbd /> to search posts, poems and films.
-      </button>
-    </p>
   </div>
 
   {videoSrc && (
@@ -165,8 +155,7 @@ const words = (await getUi()).media;
 
   /* minmax(0, 1fr): an auto column grows to its widest child, which pushed the copy off a 280px screen. */
   .copy { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 0; }
-  .announce { max-width: 100%; height: auto; min-height: 28px; white-space: normal; text-align: left; padding: 0 12px; font-size: 13px; color: var(--muted-foreground); }
-  .announce:hover { color: var(--foreground); }
+  .role { margin: 0; font-size: 14px; color: var(--muted-foreground); }
 
   h1 {
     margin-top: 22px;
@@ -196,21 +185,6 @@ const words = (await getUi()).media;
     color: var(--muted-foreground);
   }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
-  .hint { margin: 18px 0 0; }
-  .hint-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 28px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--muted-foreground);
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-  }
-  .hint-btn:hover { color: var(--foreground); }
 
   .film { margin: 0; }
   .film video,

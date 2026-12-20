@@ -494,25 +494,6 @@ html.sheet-dragging .app { transition: none; }
 .is-off * { animation-play-state: paused !important; }
 
 /* How far down a post or poem the reader is. CSS only. */
-.progress {
-  display: none;
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: 2px;
-  z-index: 70;
-  background: var(--ink);
-  transform-origin: 0 50%;
-  scale: 0 1;
-  pointer-events: none;
-}
-@supports (animation-timeline: scroll()) {
-  body:has(main article) .progress {
-    display: block;
-    animation: hark-progress linear both;
-    animation-timeline: scroll(root);
-  }
-}
-@keyframes hark-progress { to { scale: 1 1; } }
 
 /* ── Reading ────────────────────────────────────────────────────────── */
 

@@ -12,7 +12,6 @@ const taste = (p: unknown) =>
     .map((l) => (l?.text ?? '').trim())
     .filter(Boolean)
     .slice(0, 2);
-const tilts = [-1.2, 0.8, -0.6, 1.1, -0.9];
 import { getUi } from '../../../../lib/ui';
 const ui = await getUi();
 ---
@@ -31,7 +30,7 @@ const ui = await getUi();
       {poems.map((p, i) => {
         const pa = (p.language ?? '').toLowerCase() === 'punjabi';
         return (
-          <li data-reveal style={`--i:${i % 3};--t:${tilts[i % tilts.length]}deg`}>
+          <li style={`--i:${i % 3}`}>
             <a href={`/poems/${p._sys.filename}`} class="slip">
               <span class:list={['title', { pa }]}><PoemTitle title={p.title} pa={pa} stack /></span>
               <span class:list={['taste', pa ? 'gurmukhi' : 'serif']} lang={pa ? 'pa' : undefined}>
@@ -58,26 +57,21 @@ const ui = await getUi();
     padding: 0;
     list-style: none;
   }
-  /* Each poem is a slip of paper: faint ruled lines, a kesri margin, a tilt
-     that straightens under the cursor. */
+  /* Each poem is a plain card. */
   .slip {
     position: relative;
     display: grid;
     grid-template-rows: auto 1fr auto;
     gap: 14px;
     height: 100%;
-    padding: 26px 26px 20px 34px;
+    padding: 26px 26px 20px;
     border-radius: var(--r-md);
     text-decoration: none;
-    background:
-      linear-gradient(90deg, transparent 18px, color-mix(in oklab, var(--kesri) 55%, transparent) 18px 19.5px, transparent 19.5px),
-      repeating-linear-gradient(180deg, transparent 0 31px, color-mix(in oklab, var(--ink) 5%, transparent) 31px 32px),
-      var(--raised);
+    background: var(--raised);
     box-shadow: var(--shadow-1), var(--lip);
-    rotate: var(--t);
-    transition: rotate 600ms var(--spring), box-shadow 300ms ease, translate 500ms var(--spring);
+    transition: box-shadow 300ms ease;
   }
-  .slip:hover { rotate: 0deg; translate: 0 -4px; box-shadow: var(--shadow-3), var(--lip); }
+  .slip:hover { box-shadow: var(--shadow-2), var(--lip); }
   .title { font-size: 22px; line-height: 1.4; color: var(--ink); text-wrap: balance; }
   .title.pa { font-weight: 500; font-size: 22px; line-height: 1.6; }
   .title :global(.serif) { font-size: 22px; }

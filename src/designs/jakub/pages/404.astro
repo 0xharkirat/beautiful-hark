@@ -8,8 +8,7 @@ const links = (nf?.links ?? []).filter((l) => l?.href && l.label);
 
 <Base title={nf?.heading ?? '404'} description={nf?.body ?? ''}>
   <div class="wide lost">
-    <figure class="print" data-tilt="6">
-      <span class="glare" aria-hidden="true"></span>
+    <figure class="print">
       <Photo name="hark-shrug" sizes="(min-width: 700px) 420px, 80vw" eager />
       <figcaption>
         <span>Error 404</span>
@@ -20,7 +19,7 @@ const links = (nf?.links ?? []).filter((l) => l?.href && l.label);
       <h1>{nf?.heading}</h1>
       {nf?.body && <p class="lede">{nf.body}</p>}
       <nav class="ways" aria-label="Places that do exist">
-        <a class="btn" href="/">{nf?.home} <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <a class="btn" href="/">{nf?.home}</a>
         {links.map((l) => <a class="chip" href={l!.href}>{l!.label}</a>)}
       </nav>
     </div>
@@ -44,7 +43,6 @@ const links = (nf?.links ?? []).filter((l) => l?.href && l.label);
     border-radius: 26px;
     background: var(--raised);
     box-shadow: var(--shadow-3), var(--lip);
-    rotate: -3deg;
   }
   .print :global(img) {
     --pic-r: 18px;

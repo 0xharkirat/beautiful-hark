@@ -61,7 +61,7 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
             sizes="(min-width: 900px) 1200px, 900px"
             width="1920"
             height="440"
-            alt="Watercolour. On the left the Golden Temple of Amritsar stands in its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
+            alt="Watercolour. On the left, Amritsar by its pool. The water runs right and becomes the sea at Nobbys Lighthouse in Newcastle."
             loading="lazy"
             decoding="async"
           />
@@ -72,12 +72,11 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
             sizes="(min-width: 900px) 1200px, 900px"
             width="1920"
             height="440"
-            alt="The same painting at night. The Golden Temple is lit gold and Nobbys Lighthouse throws a beam over the harbour."
+            alt="The same painting at night. Amritsar is lit gold and Nobbys Lighthouse throws a beam over the harbour."
             loading="lazy"
             decoding="async"
           />
           <span class="lamp" aria-hidden="true"></span>
-          <span class="shimmer" aria-hidden="true"></span>
         </div>
       </div>
       <figcaption>
@@ -242,19 +241,6 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     74% { opacity: 1; scale: 1; }
     86% { opacity: 0.25; scale: 0.7; }
   }
-  .shimmer {
-    position: absolute;
-    inset: 52% 0 6% 0;
-    background: linear-gradient(100deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%);
-    background-size: 300% 100%;
-    mix-blend-mode: soft-light;
-    animation: shimmer 11s linear infinite;
-    pointer-events: none;
-  }
-  @keyframes shimmer {
-    from { background-position: 120% 0; }
-    to { background-position: -60% 0; }
-  }
 
   figcaption {
     display: grid;
@@ -265,16 +251,15 @@ const ext = (u?: string | null) => isExternal(u, Astro.site);
     font-size: var(--type-1);
     color: var(--ink-3);
   }
-  /* A small brass-coloured plate, like the label under a hung painting. */
+  /* The painting's title, like the label under a hung painting. */
   .plate {
     padding: 5px 14px;
     border-radius: var(--r-pill);
     font-family: var(--font-serif);
     font-size: 15px;
     font-style: italic;
-    color: var(--on-kesri);
-    background: linear-gradient(#fbd38f, var(--kesri));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0 0 1px rgb(120 70 0 / 0.25), 0 2px 6px -2px rgb(120 70 0 / 0.4);
+    color: var(--ink-2);
+    box-shadow: 0 0 0 1px var(--rule);
     white-space: nowrap;
   }
   .place .gurmukhi { color: var(--accent); margin-right: 6px; font-weight: 500; }

@@ -10,14 +10,13 @@ interface Props { data: HeroBlock }
 const { data } = Astro.props;
 
 /*
-  A stack of prints you can flick through. Drag the top one sideways, tap it,
+  A stack of photos you can flick through. Drag the top one sideways, tap it,
   or press the button. Photos and captions come from the hero block in Tina
   (Home page > Hero > Photo stack).
 */
 const stack = (data.photos ?? []).flatMap((p) =>
   p?.photo && p.photo in photos ? [{ photo: p.photo as PhotoName, caption: p.caption ?? '', pos: p.focus ?? undefined, src: p }] : [],
 );
-const tilts = [-3, 4, -6, 2, -1, 3];
 // The hero film goes on top of the stack as the first print. It is the
 // tall cut, cropped to the print's 4:5 by object-fit.
 const film = localMedia((data.image as { videoSrc?: string } | null | undefined)?.videoSrc);
@@ -28,8 +27,8 @@ const off = tallFilm ? 1 : 0;
 
 <section class="wide hero">
   <div class="intro">
-    <p class="kicker"><span class="dot" aria-hidden="true"></span><span data-tina-field={tinaField(data, 'location')}>{data.location}</span> {data.nativeName && <span class="gurmukhi" lang="pa" data-tina-field={tinaField(data, 'nativeName')}>{data.nativeName}</span>}</p>
-    <h1>{data.greeting ? `${data.greeting} ` : ''}<span class="name" data-tina-field={tinaField(data, 'headline')}>{data.headline ?? 'Hark Singh'}</span>.</h1>
+    <p class="kicker"><span data-tina-field={tinaField(data, 'location')}>{data.location}</span> {data.nativeName && <span class="gurmukhi" lang="pa" data-tina-field={tinaField(data, 'nativeName')}>{data.nativeName}</span>}</p>
+    <h1>{data.greeting ? `${data.greeting} ` : ''}<span class="name" data-tina-field={tinaField(data, 'headline')}>{data.headline ?? 'Hark Singh'}</span></h1>
 
     {data.lede && <p class="lede" data-tina-field={tinaField(data, 'lede')}>{data.lede}</p>}
     {data.tagline && (
@@ -37,8 +36,8 @@ const off = tallFilm ? 1 : 0;
     )}
 
     <div class="actions">
-      {data.primaryLabel && <a class="btn" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'primaryLabel')}>{data.primaryLabel} <span class="arrow" aria-hidden="true">&rarr;</span></a>}
-      {data.secondaryLabel && <a class="cta" href={data.secondaryHref ?? '/tea'} data-tina-field={tinaField(data, 'secondaryLabel')}>{data.secondaryLabel} <span class="arrow" aria-hidden="true">&rarr;</span></a>}
+      {data.primaryLabel && <a class="btn" href={data.primaryHref ?? '/about'} data-tina-field={tinaField(data, 'primaryLabel')}>{data.primaryLabel}</a>}
+      {data.secondaryLabel && <a class="cta" href={data.secondaryHref ?? '/tea'} data-tina-field={tinaField(data, 'secondaryLabel')}>{data.secondaryLabel}</a>}
     </div>
   </div>
 
@@ -47,7 +46,7 @@ const off = tallFilm ? 1 : 0;
   <div class="deck" data-deck role="group" aria-roledescription="photo stack" aria-label="Photos of Hark">
     <div class="cards">
       {tallFilm && (
-        <figure class="print film" data-card style={`--pos:0;--tilt:${tilts[0]}deg;--obj:50% 30%`} data-tina-field={tinaField(data, 'image')}>
+        <figure class="print film" data-card style={`--pos:0;--obj:50% 30%`} data-tina-field={tinaField(data, 'image')}>
           <video
             poster={tallFilm.replace(/\.webm$/, '-poster.webp')}
             muted
@@ -71,7 +70,7 @@ const off = tallFilm ? 1 : 0;
         <figure
           class="print"
           data-card
-          style={`--pos:${i};--tilt:${tilts[i]}deg;--obj:${s.pos ?? '50% 40%'}`}
+          style={`--pos:${i};--obj:${s.pos ?? '50% 40%'}`}
           aria-hidden={i === 0 ? undefined : 'true'}
         >
           <Photo name={s.photo} sizes="(min-width: 900px) 380px, 80vw" eager={i < 2} />
@@ -154,25 +153,21 @@ const off = tallFilm ? 1 : 0;
         const top = cards[order[0]];
         top.classList.add('is-flying');
         top.style.setProperty('--dx', `${fromX >= 0 ? 115 : -115}%`);
-        top.style.setProperty('--dn', fromX >= 0 ? '14' : '-14');
         setTimeout(() => {
           order = [...order.slice(1), order[0]];
           paint();
           top.style.removeProperty('--dx');
           top.style.removeProperty('--drag');
-          top.style.removeProperty('--dn');
           setTimeout(() => { top.classList.remove('is-flying'); busy = false; }, 380);
         }, 240);
       } else {
         const back = cards[order[order.length - 1]];
         back.classList.add('is-flying');
         back.style.setProperty('--dx', '-115%');
-        back.style.setProperty('--dn', '-14');
         order = [order[order.length - 1], ...order.slice(0, -1)];
         paint();
         requestAnimationFrame(() => {
           back.style.removeProperty('--dx');
-          back.style.removeProperty('--dn');
           setTimeout(() => { back.classList.remove('is-flying'); busy = false; }, 420);
         });
       }
@@ -199,7 +194,6 @@ const off = tallFilm ? 1 : 0;
       if (!dragging) return;
       dx = e.clientX - startX;
       dragging.style.setProperty('--drag', `${dx}px`);
-      dragging.style.setProperty('--dn', (dx / 18).toFixed(2));
     });
     const end = () => {
       if (!dragging) return;
@@ -209,7 +203,6 @@ const off = tallFilm ? 1 : 0;
       if (Math.abs(dx) > 70) go(1, dx);
       else {
         card.style.removeProperty('--drag');
-        card.style.removeProperty('--dn');
         if (Math.abs(dx) < 5) go(1);
       }
     };
@@ -266,14 +259,6 @@ const off = tallFilm ? 1 : 0;
     line-height: 1.5;
     color: var(--ink-3);
   }
-  /* A tiny kesri lamp, lit, with a soft halo. Not a status light. */
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #ffe2a8, var(--kesri) 60%);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--kesri) 22%, transparent);
-  }
 
   .actions {
     display: flex;
@@ -305,20 +290,18 @@ const off = tallFilm ? 1 : 0;
     z-index: calc(10 - var(--pos));
     transform-origin: 50% 110%;
     translate: calc(var(--drag, 0px) + var(--dx, 0%)) calc(var(--pos) * -10px);
-    rotate: calc(var(--tilt) * min(var(--pos), 1) + var(--dn, 0) * 1deg);
     scale: calc(1 - var(--pos) * 0.04);
     opacity: calc(1 - max(var(--pos) - 2, 0) * 0.5);
     cursor: grab;
     transition:
       translate 520ms var(--spring),
-      rotate 520ms var(--spring),
       scale 520ms var(--spring),
       opacity 300ms ease,
       box-shadow 300ms ease;
   }
   .print:not([aria-hidden]) { box-shadow: var(--shadow-3), var(--lip); }
   .print.is-dragging { cursor: grabbing; transition: box-shadow 300ms ease; }
-  .print.is-flying { transition-duration: 260ms, 260ms, 520ms, 300ms, 300ms; transition-timing-function: var(--ease-out); }
+  .print.is-flying { transition-duration: 260ms, 520ms, 300ms, 300ms; transition-timing-function: var(--ease-out); }
   .print video {
     display: block;
     width: 100%;

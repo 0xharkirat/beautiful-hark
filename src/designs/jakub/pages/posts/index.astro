@@ -46,8 +46,7 @@ const ui = await getUi();
     </nav>
 
     {latest && (
-      <a class="latest" href={`/posts/${latest._sys.filename}`} data-tilt="2">
-        <span class="glare" aria-hidden="true"></span>
+      <a class="latest" href={`/posts/${latest._sys.filename}`}>
         <span class="label">Latest</span>
         <span class="l-title">{latest.title}</span>
         {latestExcerpt && <span class="l-ex">{latestExcerpt.slice(0, 220)}{latestExcerpt.length > 220 ? '...' : ''}</span>}
@@ -57,7 +56,7 @@ const ui = await getUi();
 
     <div class="years">
       {[...byYear.entries()].map(([year, group]) => (
-        <section data-reveal>
+        <section>
           <h2 class="year num">{year}</h2>
           <ul class="rows">
             {group.map((p) => (
@@ -87,7 +86,7 @@ const ui = await getUi();
     border-radius: var(--r-lg);
     text-decoration: none;
     overflow: hidden;
-    background: radial-gradient(120% 120% at 100% 0%, var(--kesri-soft), var(--raised) 60%);
+    background: var(--raised);
     box-shadow: var(--shadow-2), var(--lip);
   }
   .latest:hover { box-shadow: var(--shadow-3), var(--lip); }

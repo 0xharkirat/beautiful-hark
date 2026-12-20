@@ -67,11 +67,7 @@ const ui = await getUi();
                   <span class="main">
                     <span class="title">{p.title}</span>
                     {excerpt(p) && <span class="ex">{excerpt(p)}</span>}
-                    {tagsOf(p).length > 0 && (
-                      <span class="tags">{tagsOf(p).map((t) => <span class="badge secondary">{t}</span>)}</span>
-                    )}
                   </span>
-                  <Icon name="chevronRight" class="chev" />
                 </a>
               </li>
             ))}
@@ -173,7 +169,6 @@ const ui = await getUi();
   .main { display: grid; gap: 6px; }
   .title { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.35; }
   .ex { font-size: 14px; line-height: 1.55; color: var(--muted-foreground); }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .post :global(.chev) { margin-top: 4px; color: var(--muted-foreground); transition: translate 200ms var(--ease-out); }
   .post:hover :global(.chev) { translate: 2px 0; color: var(--foreground); }
   @media (max-width: 600px) {

@@ -106,12 +106,6 @@ const ICONS: Record<string, 'film' | 'monitor' | 'file' | 'code' | 'music' | 'us
 ---
 
 <div class="recs page container" data-recs>
-  <nav aria-label="Breadcrumb">
-    <ol class="crumbs">
-      <li><a href="/">Home</a></li>
-      <li><span aria-current="page">{data.title}</span></li>
-    </ol>
-  </nav>
 
   <header class="page-head head">
     {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}

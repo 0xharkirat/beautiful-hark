@@ -2,19 +2,14 @@
 import Base from '../layouts/Base.astro';
 import Photo from '../components/Photo.astro';
 import Icon from '../components/ui/Icon.astro';
-import Kbd from '../components/ui/Kbd.astro';
 
 import { getUi } from '../../../lib/ui';
-import type { IconName } from '../../../lib/icons';
 const nf = (await getUi()).notFound;
-// The words come from Tina; the icon is this design's, picked by where a link goes.
-const icons: Record<string, IconName> = {
-  '/': 'home', '/posts': 'file', '/poems': 'feather', '/recommendations': 'list', '/about': 'user', '/tea': 'coffee',
-};
+// The words come from Tina.
 const links = [
   { href: '/', label: nf?.home, note: nf?.homeNote },
   ...(nf?.links ?? []).filter((l) => l?.href && l.label).map((l) => ({ href: l!.href!, label: l!.label, note: l!.note })),
-].map((l) => ({ ...l, icon: icons[l.href] ?? ('file' as IconName) }));
+];
 ---
 
 <Base title={`404 | ${nf?.heading ?? ''}`} description={nf?.body ?? ''}>
@@ -22,11 +17,11 @@ const links = [
     <div class="card box">
       <Photo class="shrug" name="hark-shrug" sizes="(min-width: 700px) 320px, 80vw" eager />
       <div class="text">
-        <span class="badge"><span class="dot" aria-hidden="true"></span>Error 404</span>
+        <p class="code">Error 404</p>
         <h1 class="h1">{nf?.heading}</h1>
         {nf?.body && <p class="lead">{nf.body}</p>}
         <button type="button" class="btn outline search" data-cmdk-open>
-          <Icon name="search" /> {nf?.search} <Kbd />
+          <Icon name="search" /> {nf?.search}
         </button>
       </div>
     </div>
@@ -34,10 +29,7 @@ const links = [
     <ul class="links">
       {links.map((l) => (
         <li>
-          <a class="card link-card" href={l.href}>
-            <Icon name={l.icon} />
-            <span><span class="label">{l.label}</span><span class="muted">{l.note}</span></span>
-          </a>
+          <a class="link-row" href={l.href}><span class="label">{l.label}</span> <span class="muted">{l.note}</span></a>
         </li>
       ))}
     </ul>
@@ -52,9 +44,9 @@ const links = [
   @media (min-width: 700px) { .box :global(.shrug) { border-right: 1px solid var(--border); max-height: none; } }
   .text { display: grid; justify-items: start; gap: 14px; padding: clamp(24px, 4vw, 40px); }
   .search { margin-top: 8px; }
-  .links { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin: 16px 0 0; padding: 0; list-style: none; }
-  .link-card { flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; }
-  .link-card :global(svg) { flex: none; color: var(--muted-foreground); }
-  .link-card > span { display: grid; }
-  .link-card .muted { font-size: 13px; }
+  .code { margin: 0; font-size: 14px; color: var(--muted-foreground); }
+  .links { display: grid; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
+  .link-row { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--border); }
+  .link-row:hover { text-decoration-color: currentColor; }
+  .link-row .muted { font-size: 13px; text-decoration: none; }
 </style>

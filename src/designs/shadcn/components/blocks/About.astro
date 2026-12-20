@@ -13,24 +13,10 @@ const { data } = Astro.props;
 const sections = (data.sections ?? []).filter((s) => s !== null);
 const gallery = (data.gallery ?? []).filter((g) => g !== null);
 
-// Facts only, each one from the About text itself.
-const facts = [
-  { k: 'Lives in', v: 'Newcastle, Australia' },
-  { k: 'Born in', v: 'Amritsar, India' },
-  { k: 'Works at', v: 'SSW, on EagleEye' },
-  { k: 'Plays', v: 'Tabla, since Year 5' },
-  { k: 'Drinks', v: 'Tea, all day' },
-];
 ---
 
 <div class="docs about page">
   <div class="docs-main">
-    <nav aria-label="Breadcrumb">
-      <ol class="crumbs">
-        <li><a href="/">Home</a></li>
-        <li><span aria-current="page">About</span></li>
-      </ol>
-    </nav>
 
     <header class="page-head head">
       {data.title && <h1 data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}
@@ -55,12 +41,6 @@ const facts = [
         <TinaMarkdown content={data.summary} components={richTextComponents} />
       </div>
     )}
-
-    <dl class="card facts">
-      {facts.map((f) => (
-        <div><dt>{f.k}</dt><dd>{f.v}</dd></div>
-      ))}
-    </dl>
 
     {sections.map((section) => (
       <section class="part" data-tina-field={tinaField(section)}>
@@ -137,17 +117,6 @@ const facts = [
 
   .summary { margin-top: 32px; font-size: 18px; }
 
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
-    margin: 28px 0 0;
-    padding: 0;
-  }
-  .facts > div { padding: 14px 16px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: -1px -1px 0 0; }
-  .facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  @media (min-width: 700px) { .facts > div:last-child:nth-child(odd) { grid-column: auto; } }
-  .facts dt { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
-  .facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; }
 
   .part { margin-top: 8px; }
   .part h2 {
